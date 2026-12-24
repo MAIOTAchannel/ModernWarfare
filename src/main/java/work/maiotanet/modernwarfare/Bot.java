@@ -186,6 +186,9 @@ final class Bot extends Fighter {
         if (now - hurtAt > 160 && now % 20 == 0 && body.getHealth() < 20) body.setHealth(Math.min(20, body.getHealth() + 2));
     }
 
+    /** クライアントは標準の設定で 64 ブロックより遠い NPC を描かない。歩兵どうしでは、プレイヤーから見えない距離で狙わない */
+    private static final double SEEN = 62;
+
     /** 目標を選ぶ。見えている敵のうち近いもの */
     private void think(int now) {
         Location eye = body.getEyeLocation();
@@ -198,6 +201,7 @@ final class Bot extends Fighter {
             if (v != null && v.def().enclosed()) continue;
             Vector to = f.location().toVector().subtract(eye.toVector());
             double d = to.length();
+            if (f instanceof Trooper && v == null && vehicle == null && d > SEEN) continue;
             if (vehicle == null && d > 12 && f != target && now - hurtAt > 40 && to.angle(look()) > Math.toRadians(75)) continue;     // 背後は気づきにくい
             if (d >= bd || checks++ > 5) continue;
             if (visible(vehicle == null ? eye : vehicle.muzzle(), f)) { best = f; bd = d; }

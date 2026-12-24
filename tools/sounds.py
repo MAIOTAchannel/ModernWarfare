@@ -80,34 +80,43 @@ def finish(x, peak=.9, drive=1.0, fade=.03):
 
 def click(r, f=2600, tau=.012, dur=.08):
     """小さな機械音"""
-    return ring(dur, [(f, 1), (f * 1.53, .7), (f * 2.31, .5), (f * .47, .5)], tau) * .6 + noise(r, dur, 1200, 9000) * decay(dur, .004) * .9
+    f, tau = f * .62, tau * 1.25
+    return ring(dur, [(f, 1), (f * 1.53, .7), (f * 2.31, .5), (f * .47, .5)], tau) * .6 + noise(r, dur, 500, 5000) * decay(dur, .005) * .9
 
 
 # ---- 発射・爆発 ----
 def gun(r, crack=.02, body=.06, thump=90, power=1.0, tail=.12, wet=.3, bolt=.055, bright=8000, drive=3.0):
-    d = max(.3, body * 5 + tail)
-    x = noise(r, d, 1400, bright) * decay(d, crack) * 1.0
-    x += noise(r, d, 160, 1500) * decay(d, body) * 1.5 * power + noise(r, d, 50, 400) * decay(d, body * .8) * 1.1 * power
-    x += sweep(d, thump * 3.5, thump, .015) * decay(d, body * .45) * .7 * power
-    x[:int(.0012 * SR)] += r.uniform(-1, 1, int(.0012 * SR)) * 1.5
-    x = np.tanh(x * drive * .5)
-    if bolt: x = add(x, click(r, r.uniform(2300, 2900)), bolt, .16)
-    return finish(reverb(r, x, tail, wet), .92, 1.4)
+    """銃声: 一瞬の破裂 + 胸に来る低い圧 + 屋外に転がる残響。音程が動く成分は栓を抜く音に聞こえるので入れない"""
+    f, long = 30 + thump * .35, .25 + tail * 2.2
+    d = body * 6 + long
+    t = t_(d)
+    x = noise(r, d, 700, bright * .55) * decay(d, crack * .7) * .9                                 # 破裂
+    x += noise(r, d, 110, 620) * decay(d, body * 1.1, .0015) * 2.2 * power                        # 圧
+    x += noise(r, d, 38, 170) * decay(d, body * 1.8, .003) * 1.9 * power                          # 低い響き
+    x += np.sin(2 * np.pi * f * t + .6) * decay(d, body * 1.3, .002) * 1.0 * power
+    x[:int(.0015 * SR)] += r.uniform(-1, 1, int(.0015 * SR)) * 1.6
+    x = np.tanh(x * drive * .45)
+    roll = noise(r, d, 60, 900) * decay(d, long * .3, .03) + noise(r, d, 45, 260) * decay(d, long * .42, .06) * 1.2
+    for at, g in ((.07, .5), (.13, .38), (.21, .26)):                                              # 地面や建物からの照り返し
+        roll = add(roll, noise(r, .2, 90, 700) * decay(.2, .04, .004), at * r.uniform(.85, 1.15) * (1 + tail), g)[:len(x)]
+    x += roll * wet * 1.1
+    if bolt: x = add(x, click(r, r.uniform(1000, 1300), .014), bolt, .13)
+    return finish(x, .95, 1.5, .08)
 
 
 def cannon(r, f=45, body=.22, tail=.5, wet=.55, metal=.12):
     d = body * 5
-    x = noise(r, d, 700, 6000) * decay(d, .03) + noise(r, d, 50, 700) * decay(d, body) * 1.5
+    x = noise(r, d, 500, 4000) * decay(d, .03) * .9 + noise(r, d, 45, 600) * decay(d, body) * 2.0
     x += sweep(d, f * 4, f, .05) * decay(d, body * 1.4) * 1.6
     x = np.tanh(x * 2.2)
-    if metal: x = add(x, ring(.5, [(410, 1), (663, .8), (1090, .5)], .12), .06, metal)
+    if metal: x = add(x, ring(.5, [(230, 1), (391, .8), (640, .5)], .12), .06, metal)
     return finish(reverb(r, x, tail, wet, 1400), .95, 1.6, .15)
 
 
 def blast(r, f=38, body=.35, tail=.6, wet=.6):
     d = body * 5
     t = t_(d)
-    x = noise(r, d, 900, 7000) * decay(d, .05) * .8 + noise(r, d, 35, 500) * decay(d, body, .004) * 1.8
+    x = noise(r, d, 600, 4500) * decay(d, .05) * .7 + noise(r, d, 32, 500) * decay(d, body, .004) * 2.3
     x += sweep(d, f * 3.5, f, .09) * decay(d, body * 1.3) * 1.5
     crackle = (r.random(len(t)) > .9992) * r.uniform(-1, 1, len(t))           # 破片・土砂
     x += band(crackle, 600, 6000) * 7 * decay(d, body * 1.5, .08)
@@ -125,16 +134,16 @@ def launch(r, dur=1.1, hiss=.35, f=70, bang=.7, bright=5000):
 
 
 def tube(r):
-    """擲弾・迫撃砲の「ポン」"""
-    d = .5
-    x = sweep(d, 420, 130, .03) * decay(d, .07) + noise(r, d, 200, 2200) * decay(d, .035)
+    """擲弾・迫撃砲の鈍い発射音"""
+    d = .6
+    x = sweep(d, 150, 70, .04) * decay(d, .1) + noise(r, d, 90, 900) * decay(d, .05) * 1.3
     return finish(reverb(r, x, .16, .3), .9, 1.8)
 
 
 def mortar(r):
     d = .9
-    x = sweep(d, 300, 75, .05) * decay(d, .16) * 1.3 + noise(r, d, 120, 2600) * decay(d, .07)
-    x = add(x, ring(.6, [(520, 1), (1310, .6), (2140, .35)], .16), .01, .22)
+    x = sweep(d, 160, 55, .05) * decay(d, .18) * 1.3 + noise(r, d, 70, 1300) * decay(d, .09) * 1.3
+    x = add(x, ring(.6, [(330, 1), (810, .6), (1340, .3)], .16), .01, .2)
     return finish(reverb(r, x, .4, .4, 1500), .93, 2, .1)
 
 
@@ -189,19 +198,19 @@ def breech(r):
 def ricochet(r):
     d = .5
     t = t_(d)
-    f = 2600 * np.exp(-t * r.uniform(1.6, 2.6)) + 300
+    f = 1700 * np.exp(-t * r.uniform(1.6, 2.6)) + 220
     x = np.sin(2 * np.pi * np.cumsum(f) / SR + 2 * np.sin(2 * np.pi * 31 * t)) * decay(d, .13) * .6
-    return finish(x + ring(d, [(1850, 1), (2910, .7), (4400, .4)], .05) + noise(r, d, 2000, 9000) * decay(d, .008), .75)
+    return finish(x + ring(d, [(1100, 1), (1750, .7), (2700, .3)], .05) + noise(r, d, 900, 6000) * decay(d, .008), .75)
 
 
 def metal(r):
     d = .4
     k = r.uniform(.9, 1.1)
-    return finish(ring(d, [(430 * k, 1), (790 * k, .8), (1410 * k, .6), (2600 * k, .4)], .07) + noise(r, d, 300, 5000) * decay(d, .015) * 1.3, .8, 1.6)
+    return finish(ring(d, [(240 * k, 1), (450 * k, .8), (820 * k, .6), (1500 * k, .35)], .08) + noise(r, d, 150, 3000) * decay(d, .015) * 1.3, .8, 1.6)
 
 
-def marker(r): return finish(ring(.09, [(1750, 1), (2620, .5)], .018) + noise(r, .09, 2000, 8000) * decay(.09, .003), .55)
-def head(r): return finish(seq(r, .3, [(0, ring(.25, [(2350, 1), (3530, .6), (5900, .25)], .06), 1), (.05, ring(.25, [(3130, 1), (4700, .5)], .06), .7)]), .6)
+def marker(r): return finish(ring(.09, [(950, 1), (1420, .5)], .02) + noise(r, .09, 800, 5000) * decay(.09, .003), .55)
+def head(r): return finish(seq(r, .3, [(0, ring(.25, [(1350, 1), (2030, .6), (3380, .2)], .06), 1), (.05, ring(.25, [(1800, 1), (2700, .4)], .06), .7)]), .6)
 
 
 def crash(r):
@@ -226,7 +235,7 @@ def tones(notes, wave_="sq", gap=0.0, vol=.45):
 def suppressed(r):
     """消音器付き: 高域の破裂音を落とし、こもったガスの音と遊底の音だけを残す"""
     d = .32
-    x = noise(r, d, 180, 2400) * decay(d, .028, .002) + noise(r, d, 60, 400) * decay(d, .05) * .8
+    x = noise(r, d, 140, 1500) * decay(d, .03, .002) + noise(r, d, 50, 300) * decay(d, .06) * 1.4
     x = add(x, click(r, 1900, .01, .07), .035, .35)
     return finish(reverb(r, x, .08, .12), .7, 1.3, .05)
 
@@ -236,7 +245,7 @@ def throw(r):
     return finish(seq(r, .45, [(0, pin, .5), (.12, slide(r, .3, 250, 1800), .8)]), .6)
 
 
-def bounce(r): return finish(ring(.22, [(1150, 1), (1930, .6), (3100, .35)], .03) + noise(r, .22, 300, 3000) * decay(.22, .008), .6)
+def bounce(r): return finish(ring(.22, [(620, 1), (1050, .6), (1700, .3)], .03) + noise(r, .22, 150, 2000) * decay(.22, .008), .6)
 def smoke(r): return finish(noise(r, 2.2, 1300, 9000) * decay(2.2, .8, .06) + noise(r, 2.2, 200, 900) * decay(2.2, .05), .7, fade=.3)
 
 
@@ -271,24 +280,22 @@ def thud(r): return finish(reverb(r, sweep(.5, 160, 55, .03) * decay(.5, .08) + 
 def servo_yelp(r): return finish(sweep(.3, 900, 260, .08) * decay(.3, .1) * .6 + metal(r)[:int(.3 * SR)], .7)
 
 
-# ---- エンジン(1.0 秒ごとに重ねて鳴らす。前後 0.25 秒を重ね合わせる) ----
-LOOP, FADE = 1.0, .25
+# ---- エンジン(3 秒の音を 1 秒ごとに重ね、常に 3 つが鳴る。山形の音量なので、間隔が多少ずれても谷ができない) ----
+HOP, VOICES = 1.0, 3
 
 
-def looped(make, r, peak=.8, drive=1.3):
-    d = LOOP + FADE
-    x = make(r, t_(d))
+def looped(make, r, peak=.62, drive=1.3):
+    d = HOP * VOICES
+    t = t_(d)
+    x = make(r, t)
     x = np.tanh(x / (np.std(x) * 3) * drive)
-    n = int(FADE * SR)
-    ramp = np.sin(np.linspace(0, np.pi / 2, n))
-    x = band(x, 25, 14000)
-    x[:n] *= ramp
-    x[-n:] *= ramp[::-1]
-    return x / np.max(np.abs(x)) * peak
+    x = band(x, 25, 9000)
+    x = x / np.max(np.abs(x)) * peak * np.sin(np.pi * t / d) ** 2
+    return np.concatenate([x, np.zeros(64)])
 
 
 def harm(t, f, amps, r):
-    """基本周波数 f は整数にして、1 秒後の重ね合わせで位相が揃うようにする"""
+    """基本周波数 f は整数にして、1 秒後に重ねたとき位相が揃うようにする"""
     return sum(a * np.sin(2 * np.pi * f * (i + 1) * t + (i * 2.4) % 6.28) for i, a in enumerate(amps))
 
 
@@ -296,29 +303,29 @@ def nz(r, t, lo, hi): return noise(r, len(t) / SR, lo, hi)
 
 
 def eng_tracked(r, t):
-    clatter = np.abs(np.sin(np.pi * 11 * t)) ** 14
-    return harm(t, 32, [1, .9, .7, .5, .35, .25, .18, .12], r) * (1 + .25 * np.sin(2 * np.pi * 8 * t)) + nz(r, t, 300, 2600) * clatter * 2.2 + nz(r, t, 40, 400) * 1.1 + .16 * np.sin(2 * np.pi * 1180 * t)
+    clatter = np.abs(np.sin(np.pi * 11 * t)) ** 10
+    return harm(t, 27, [.9, 1, .9, .7, .5, .4, .3, .2, .15], r) * (1 + .2 * np.sin(2 * np.pi * 9 * t)) + nz(r, t, 130, 1100) * clatter * 1.7 + nz(r, t, 35, 260) * 1.5
 
 
 def eng_wheeled(r, t):
-    return harm(t, 46, [1, .8, .75, .4, .35, .2, .15, .1], r) * (1 + .18 * np.sin(2 * np.pi * 23 * t)) + nz(r, t, 80, 900) * 1.0 + nz(r, t, 1000, 4000) * .25
+    return harm(t, 38, [1, .9, .8, .5, .4, .25, .15, .1], r) * (1 + .15 * np.sin(2 * np.pi * 19 * t)) + nz(r, t, 50, 550) * 1.2 + nz(r, t, 600, 2200) * .22
 
 
 def eng_heli(r, t):
-    chop = np.maximum(0, np.sin(2 * np.pi * 11 * t)) ** 5
-    return nz(r, t, 40, 700) * chop * 4.5 + np.sin(2 * np.pi * 44 * t) * chop * 2.4 + nz(r, t, 500, 5000) * (.25 + chop * .5) + .22 * np.sin(2 * np.pi * 920 * t) + .12 * np.sin(2 * np.pi * 1843 * t)
+    chop = np.maximum(0, np.sin(2 * np.pi * 11 * t)) ** 4
+    return nz(r, t, 35, 420) * chop * 4.8 + np.sin(2 * np.pi * 33 * t) * chop * 2.6 + nz(r, t, 60, 500) * .7 + nz(r, t, 500, 2600) * (.12 + chop * .3) + .10 * np.sin(2 * np.pi * 430 * t)
 
 
 def eng_quad(r, t):
-    return sum(harm(t, f, [1, .55, .5, .3, .2], r) for f in (196, 203, 211, 218)) * .4 + nz(r, t, 1200, 7000) * .5
+    return sum(harm(t, f, [1, .6, .45, .25, .12], r) for f in (128, 133, 139, 144)) * .45 + nz(r, t, 500, 3500) * .4
 
 
 def eng_jet(r, t):
-    return nz(r, t, 40, 500) * 2.0 * (1 + .3 * nz(r, t, 4, 30)) + nz(r, t, 500, 6000) * 1.1 + .2 * np.sin(2 * np.pi * 2350 * t) + .1 * np.sin(2 * np.pi * 3517 * t)
+    return nz(r, t, 32, 260) * 2.6 * (1 + .3 * nz(r, t, 3, 14)) + nz(r, t, 200, 1500) * 1.2 + nz(r, t, 1500, 5000) * .22 + .10 * np.sin(2 * np.pi * 1130 * t)
 
 
 def eng_prop(r, t):
-    return harm(t, 74, [1, .8, .6, .5, .35, .25, .15], r) * (1 + .2 * np.sin(2 * np.pi * 37 * t)) + nz(r, t, 200, 2500) * .5
+    return harm(t, 52, [1, .9, .7, .5, .35, .2, .12], r) * (1 + .2 * np.sin(2 * np.pi * 26 * t)) + nz(r, t, 80, 1100) * .7
 
 
 def eng(make): return lambda r: looped(make, r)
@@ -358,7 +365,7 @@ S = {
     "game.death": (lambda r: finish(sweep(.7, 160, 45, .2) * decay(.7, .2) + noise(r, .7, 60, 500) * decay(.7, .09), .8, 1.4, .1), 1, "戦死"),
     "game.win": (lambda r: tones([(523, .15), (523, .08), (659, .15), (784, .15), (1047, .6)], "sin", .02), 1, "勝利の合図"),
     "game.lose": (lambda r: tones([(440, .22), (392, .22), (349, .22), (294, .6)], "sin", .02), 1, "敗北の合図"),
-    "gun.arm": (lambda r: tones([(2100, .05), (2800, .09)], gap=.02), 1, "起爆信号"),
+    "gun.arm": (lambda r: tones([(1300, .05), (1750, .09)], gap=.02), 1, "起爆信号"),
     "gun.reload_out": (mag_out, 2, "弾倉を外す音"),
     "gun.reload_in": (mag_in, 2, "弾倉を入れる音"),
     "gun.empty": (empty, 1, "空撃ちの音"),
@@ -374,9 +381,9 @@ S = {
     "vehicle.switch": (switch, 1, "武器の切替音"),
     "vehicle.place": (thud, 1, "車両を置く音"),
     "vehicle.pack": (ratchet, 1, "車両をしまう音"),
-    "lock.search": (lambda r: tones([(1350, .06)]), 1, "捕捉中"),
-    "lock.on": (lambda r: tones([(2050, .16)]), 1, "捕捉完了"),
-    "lock.warning": (lambda r: tones([(1750, .07), (1250, .07)] * 2, vol=.55), 1, "ミサイル警報"),
+    "lock.search": (lambda r: tones([(900, .06)]), 1, "捕捉中"),
+    "lock.on": (lambda r: tones([(1350, .16)]), 1, "捕捉完了"),
+    "lock.warning": (lambda r: tones([(1200, .07), (850, .07)] * 2, vol=.55), 1, "ミサイル警報"),
     "remote.link": (lambda r: tones([(700, .07), (1050, .07), (1570, .13)], "sin", .02), 1, "無人機に接続"),
     "remote.unlink": (lambda r: tones([(1570, .07), (1050, .07), (600, .15)], "sin", .02), 1, "無人機から切断"),
     "dog.command": (lambda r: tones([(1500, .05), (1900, .07)], "sin", .03), 1, "ロボット犬の応答音"),

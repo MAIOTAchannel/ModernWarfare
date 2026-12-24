@@ -9,10 +9,12 @@ import java.net.*;
 import java.nio.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.util.*;
 import java.util.concurrent.*;
 
 /** 紹介動画の撮影用。26.3 のクライアントを窓を隠して起動し、127.0.0.1 の命令で視点とキーを動かし、描いた画面を ffmpeg へ流す。
- * 命令(1行1つ): wait ms / look yaw pitch ms / turn dyaw dpitch ms / key 名前 0|1 / tap 名前 / cmd 文字 / gui 0|1 / fly|line x y z yaw pitch ms / slot 番号 / close / shot 出力.png / rec 出力.mp4 / stop / pos / quit */
+ * 命令(1行1つ): wait ms / look yaw pitch ms / turn dyaw dpitch ms / key 名前 0|1 / tap 名前 / cmd 文字 / gui 0|1 / fly|line x y z yaw pitch ms / slot 番号 / close / shot 出力.png / rec 出力.mp4 / stop / pos / quit
+ * snd 名前の一部 秒(直近に再生された回数) / track 0|1(見えている敵へ視線を向け続ける)。rec した場面には、鳴った音の記録 <名前>.snd も残す */
 public final class Cam {
     static final int FPS = 30;
     static volatile float fromYaw, fromPitch, toYaw, toPitch;
@@ -22,6 +24,48 @@ public final class Cam {
     static volatile Process enc;
     static BlockingQueue<int[]> frames;
     static Thread writer;
+    static final Deque<Object[]> heard = new ConcurrentLinkedDeque<>();          // 再生された音: 時刻(ns), 内容
+    static volatile long recAt;
+    static volatile boolean track;
+    static net.minecraft.world.entity.Entity foe;
+
+    static boolean clear(Minecraft m, net.minecraft.world.entity.Entity e) {
+        var eye = m.player.getEyePosition();
+        var to = e.position().add(0, e.getBbHeight() * .75, 0);
+        return m.level.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, m.player)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    static void aim(Minecraft m) {
+        if (m.player == null || m.level == null) return;
+        if (foe == null || foe.isRemoved() || !foe.isAlive() || !clear(m, foe)) {
+            foe = null; double bd = 55;
+            for (var e : m.level.entitiesForRendering()) {
+                if (!(e instanceof net.minecraft.world.entity.decoration.Mannequin) || !e.isAlive() || e.getTeam() == null || m.player.getTeam() == null || e.getTeam().getName().equals(m.player.getTeam().getName())) continue;
+                var d = e.position().subtract(m.player.position());
+                double turn = Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(-d.x, d.z)) - m.player.getYRot())), q = d.length() + turn * .5;
+                if (turn < 70 && q < bd && clear(m, e)) { bd = q; foe = e; }
+            }
+        }
+        if (foe == null) return;
+        var d = foe.position().add(0, foe.getBbHeight() * .72, 0).subtract(m.player.getEyePosition());
+        float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+        m.player.setYRot(m.player.getYRot() + net.minecraft.util.Mth.wrapDegrees(yaw - m.player.getYRot()) * .14f);
+        m.player.setXRot(m.player.getXRot() + (pitch - m.player.getXRot()) * .14f);
+    }
+    static volatile String recTo;
+
+    /** クライアントが実際に再生した音を記録する。撮影したら <名前>.snd に「録画開始からの ms, ファイル, 音量, 高さ, 右, 前, 距離, 届く距離」で残す */
+    static void hear(Minecraft m) {
+        m.getSoundManager().addListener((i, e, range) -> {
+            if (m.player == null || i.getSound() == null) return;
+            var c = m.gameRenderer.mainCamera().position();
+            double x = i.getX() - c.x, y = i.getY() - c.y, z = i.getZ() - c.z, yaw = Math.toRadians(m.player.getYRot());
+            if (i.isRelative()) x = y = z = 0;
+            heard.add(new Object[]{System.nanoTime(), String.format(Locale.ROOT, "%s %.4f %.4f %.2f %.2f %.2f %d", i.getSound().getLocation(), i.getVolume(), i.getPitch(),
+                    -x * Math.cos(yaw) - z * Math.sin(yaw), -x * Math.sin(yaw) + z * Math.cos(yaw), Math.sqrt(x * x + y * y + z * z), i.isRelative() ? 0 : i.getSound().getAttenuationDistance())});
+            while (heard.size() > 20000) heard.poll();
+        });
+    }
 
     public static void main(String[] a) throws Exception {
         Thread t = new Thread(Cam::serve, "cam");
@@ -36,6 +80,8 @@ public final class Cam {
             while ((mc = Minecraft.getInstance()) == null || mc.getWindow() == null) Thread.sleep(20);
             Minecraft m = mc;
             m.execute(() -> SDLVideo.SDL_HideWindow(m.getWindow().handle()));
+            while (m.getSoundManager() == null) Thread.sleep(20);
+            hear(m);
             Thread look = new Thread(() -> loop(m), "cam-frame");
             look.setDaemon(true);
             look.start();
@@ -44,7 +90,7 @@ public final class Cam {
                     BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
                     PrintWriter w = new PrintWriter(new OutputStreamWriter(c.getOutputStream(), StandardCharsets.UTF_8), true);
                     for (String l; (l = r.readLine()) != null; ) if (!l.isBlank()) try { w.println(run(m, l.trim())); } catch (Exception e) { w.println("ERR " + e); }
-                }
+                } catch (IOException e) { }              // 相手が途中で切っても受け付けを続ける
             }
         } catch (Exception e) { e.printStackTrace(); }
     }
@@ -104,8 +150,18 @@ public final class Cam {
                     } catch (Exception e) { e.printStackTrace(); }
                 });
                 writer.start();
+                recAt = System.nanoTime(); recTo = a[1];
             }
-            case "stop" -> { Process p = enc; enc = null; Thread.sleep(300); frames.put(new int[0]); writer.join(); p.waitFor(); }
+            case "snd" -> {               // 直近 <秒> に再生された <名前> を含む音の数
+                long from = System.nanoTime() - (long) (Double.parseDouble(a[2]) * 1e9);
+                return "" + heard.stream().filter(h -> (long) h[0] > from && h[1].toString().contains(a[1])).count();
+            }
+            case "stop" -> {
+                StringBuilder b = new StringBuilder();
+                for (Object[] h : heard) if ((long) h[0] > recAt - 4_000_000_000L) b.append(((long) h[0] - recAt) / 1_000_000).append(' ').append(h[1]).append('\n');
+                Files.writeString(Path.of(recTo.replaceAll("\\.mp4$", ".snd")), b);
+                Process p = enc; enc = null; Thread.sleep(300); frames.put(new int[0]); writer.join(); p.waitFor(); }
+            case "track" -> { track = a[1].equals("1"); }        // 見えている敵へ視線を向け続ける
             case "quit" -> m.execute(m::stop);
             default -> { return "?"; }
         }
@@ -118,6 +174,7 @@ public final class Cam {
         while (true) {
             try {
                 on(m, () -> {
+                    if (track) aim(m);
                     if (lookFor > 0 && m.player != null) {
                         double t = Math.min(1, (System.nanoTime() - lookAt) / 1e6 / lookFor), e = smooth ? t * t * (3 - 2 * t) : t;
                         m.player.setYRot((float) (fromYaw + (toYaw - fromYaw) * e)); m.player.setXRot((float) (fromPitch + (toPitch - fromPitch) * e));

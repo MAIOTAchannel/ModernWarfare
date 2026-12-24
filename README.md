@@ -2,9 +2,9 @@
 
 **English** | [日本語](README.ja.md)
 
-https://github.com/user-attachments/assets/2fcdbab6-59aa-438f-8b58-28d4237c3ae1
+https://github.com/user-attachments/assets/92e71649-918e-40f0-a260-de5edc5e0cc2
 
-▶ [Full-quality trailer (1080p, 67 seconds)](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare.mp4)
+▶ [Full-quality trailer (1080p, 77 seconds)](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.1/ModernWarfare.mp4)
 
 A Spigot plugin for large **64 vs 64** battles that players can join with an unmodified client. NPCs fill the empty slots, so you can start a match on your own.
 
@@ -28,11 +28,12 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 
 ## Installation
 
-1. Put `ModernWarfare-1.0.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
+1. Put `ModernWarfare-1.0.1.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
 2. Players are sent the resource pack automatically when they join. The built-in pack server uses **TCP 8163**, so open that port too on a public server.
 3. If you cannot open the port, host the pack elsewhere and set its URL as `resource-pack.url` in `plugins/ModernWarfare/config.yml`.
    The pack itself is `ModernWarfare-ResourcePack.zip` in Releases.
-4. Run `/mw` in game to open the armory. Operators can take items for free. Other players craft them from the materials shown.
+4. To see soldiers farther away, players can raise **Options > Video Settings > Entity Distance**. At the default 100%, the client stops drawing NPC soldiers beyond about 64 blocks.
+5. Run `/mw` in game to open the armory. Operators can take items for free. Other players craft them from the materials shown.
 
 **If the server also has a normal survival world, set `lobby.on-join: false`.** By default, everyone who joins the server is moved to the lobby world.
 

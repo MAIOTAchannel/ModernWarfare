@@ -770,7 +770,7 @@ public final class Vehicle {
         if (now % 6 == 0 && def.ground() && Math.abs(speed) > 0.2 && root.isOnGround()) w.spawnParticle(Particle.POOF, l.clone().subtract(forward().multiply(def.len() / 2 * Math.signum(speed))), 2, def.wid() / 3, 0.1, def.wid() / 3, 0.01);
     }
 
-    /** 走行・飛行音。1秒(20tick)ごとに重ねると途切れずに続く長さの音なので、高さを変えたぶん間隔も変える */
+    /** 走行・飛行音。3秒の音を1秒(20tick)ごとに重ね、常に3つ鳴らして途切れさせない。高さは間隔がちょうど整数tickになる値に丸め、重ねた音の拍を揃える */
     private void engine(int now) {
         if (now < nextEngine) return;
         String name;
@@ -803,15 +803,19 @@ public final class Vehicle {
             }
             default -> { return; }
         }
-        nextEngine = now + (int) Math.round(20 / pitch);
+        int hop = Math.clamp(Math.round(20 / pitch), 12, 40);
+        pitch = 20.0 / hop;
+        nextEngine = now + hop;
         // 機体に付いて動く音は、機体が表示されている相手にしか鳴らない。遠くの相手には今の位置から鳴らす
-        Location at = root.getLocation();
+        // 土台(root)は無音に設定してあり、そこに付けた音をクライアントは鳴らさないので、表示パーツに付ける
+        Entity from = displays.values().iterator().next();
+        Location at = root.getLocation().add(vel.clone().multiply(hop * 1.5));      // 音の山が来る頃の位置
         double far = reach * 16;
         String key = "modernwarfare:engine." + name;
         for (Player p : world().getPlayers()) {
             double q = p.getLocation().distanceSquared(at);
             if (q > far * far) continue;
-            if (q < 40 * 40) p.playSound(root, key, SoundCategory.PLAYERS, (float) (reach * loud), (float) pitch);
+            if (q < 40 * 40) p.playSound(from, key, SoundCategory.PLAYERS, (float) (reach * loud), (float) pitch);
             else p.playSound(at, key, SoundCategory.PLAYERS, (float) (reach * loud), (float) pitch);
         }
     }

@@ -2,9 +2,9 @@
 
 [English](README.md) | **日本語**
 
-https://github.com/user-attachments/assets/9f76cadf-8c6c-4082-8916-66cbad6d3aeb
+https://github.com/user-attachments/assets/df47370c-1b70-4465-9640-58c8c99cc1c9
 
-▶ [高画質版の紹介動画（1080p・67秒）](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare-ja.mp4)
+▶ [高画質版の紹介動画（1080p・77秒）](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.1/ModernWarfare-ja.mp4)
 
 **64対64**の大規模戦を、MODなしのクライアントで遊べる Spigot プラグインです。足りない人数は NPC が埋めるので、1人でも始められます。
 
@@ -26,11 +26,12 @@ Spigot **26.3**（Java 25）用の近代戦プラグインです。車両・航�
 
 ## 導入
 
-1. [Releases](../../releases/latest) の `ModernWarfare-1.0.0.jar` をサーバーの `plugins/` に入れて起動します。
+1. [Releases](../../releases/latest) の `ModernWarfare-1.0.1.jar` をサーバーの `plugins/` に入れて起動します。
 2. 参加したプレイヤーへ、リソースパックが自動で配られます。内蔵の配布サーバーは **TCP 8163** を使うので、外部公開するサーバーではこのポートも開放してください。
 3. ポートを開けられない場合は、`plugins/ModernWarfare/config.yml` の `resource-pack.url` に、別の場所へ置いたパックのURLを書きます。
    パック本体は Releases の `ModernWarfare-ResourcePack.zip` です。
-4. ゲーム内で `/mw` を実行すると兵器庫が開きます。OPは素材なしで取り出せます。一般プレイヤーは表示された素材を消費して製造します。
+4. 遠くの兵士まで見たい人は、**設定 > ビデオ設定 > エンティティの距離** を上げてください。初期値の100%では、NPC の兵士は約64ブロックより先でクライアントが描かなくなります。
+5. ゲーム内で `/mw` を実行すると兵器庫が開きます。OPは素材なしで取り出せます。一般プレイヤーは表示された素材を消費して製造します。
 
 ## 内容
 

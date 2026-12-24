@@ -25,7 +25,7 @@ game = ROOT / "run" / "client"
 (game / "resourcepacks").mkdir(parents=True, exist_ok=True)
 shutil.copy(ROOT / "src" / "main" / "resources" / "ModernWarfare-ResourcePack.zip", game / "resourcepacks" / "mw.zip")
 opts = {"version": 5023, "pauseOnLostFocus": "false", "resourcePacks": '["vanilla","file/mw.zip"]', "guiScale": 3, "renderDistance": 24, "simulationDistance": 8, "maxFps": 60, "enableVsync": "false",
-        "fov": 0.0, "soundCategory_master": 0.0, "tutorialStep": "none", "skipMultiplayerWarning": "true", "onboardAccessibility": "false", "joinedFirstServer": "true", "lang": "ja_jp", "narrator": 0,
+        "fov": 0.0, "entityDistanceScaling": 5.0, "soundCategory_master": 0.0, "tutorialStep": "none", "skipMultiplayerWarning": "true", "onboardAccessibility": "false", "joinedFirstServer": "true", "lang": "ja_jp", "narrator": 0,
         "inactivityFpsLimit": '"minimized"', "bobView": "true", "gamma": 0.6, "chatVisibility": 0}
 (game / "options.txt").write_text("".join(f"{k}:{v}\n" for k, v in opts.items()), encoding="utf-8")
 nat = out / "natives"

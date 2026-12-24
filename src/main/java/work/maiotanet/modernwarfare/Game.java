@@ -124,6 +124,7 @@ public final class Game implements Listener {
         World w = new WorldCreator(name).environment(World.Environment.NORMAL).generator(g).generateStructures(false).seed(1).createWorld();
         if (w == null) { host.sendMessage(ChatColor.RED + "ワールドを作れませんでした"); return; }
         w.setAutoSave(false);
+        Nms.tracking(w, 160);
         for (GameRule<Boolean> r : List.of(GameRule.SPAWN_MOBS, GameRule.ADVANCE_TIME, GameRule.ADVANCE_WEATHER, GameRule.NATURAL_HEALTH_REGENERATION, GameRule.LOCATOR_BAR,
                 GameRule.SHOW_ADVANCEMENT_MESSAGES, GameRule.RAIDS, GameRule.MOB_GRIEFING, GameRule.SPAWN_WANDERING_TRADERS, GameRule.SPAWN_PATROLS, GameRule.SPAWN_PHANTOMS)) w.setGameRule(r, false);
         w.setGameRule(GameRule.IMMEDIATE_RESPAWN, true);

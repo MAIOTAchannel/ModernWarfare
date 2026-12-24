@@ -27,6 +27,19 @@ final class Nms {
         for (Object k : packets) m.invoke(c, k);
     }
 
+    /** このワールドで、人・車両をクライアントへ送る距離を range 以上にする。Spigot の初期値(人 48、NPC 64)では、遠くの兵士が画面に出ない */
+    static void tracking(org.bukkit.World w, int range) {
+        try {
+            Object level = w.getClass().getMethod("getHandle").invoke(w), c = level.getClass().getField("spigotConfig").get(level);
+            for (String n : new String[]{"playerTrackingRange", "otherTrackingRange", "displayTrackingRange"}) {
+                Field f = c.getClass().getField(n);
+                f.setInt(c, Math.max(range, f.getInt(c)));
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Logger.getLogger("ModernWarfare").log(Level.WARNING, "兵士を表示する距離を変えられませんでした", e);
+        }
+    }
+
     private static Constructor<?> score;
     private static Method text;
     private static Object blank;

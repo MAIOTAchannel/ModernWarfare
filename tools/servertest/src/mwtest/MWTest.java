@@ -565,13 +565,87 @@ public final class MWTest extends JavaPlugin {
             @org.bukkit.event.EventHandler public void on(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
                 if (!e.getMessage().startsWith("/cam")) return;
                 e.setCancelled(true);
+                if (e.getMessage().contains("guns")) { wall(e.getPlayer()); return; }
+                if (e.getMessage().contains("charge")) { charge(e.getPlayer()); return; }
+                if (e.getMessage().contains("crowd")) { crowd(e.getPlayer(), e.getMessage().contains("fight")); return; }
                 boolean watch = e.getMessage().contains("watch");
                 int[] n = {0};
-                Bukkit.getScheduler().runTaskTimer(MWTest.this, k -> { if (look(e.getPlayer(), watch) || ++n[0] > 400) k.cancel(); }, 0, 2);
+                Bukkit.getScheduler().runTaskTimer(MWTest.this, k -> { tries = n[0]; if (look(e.getPlayer(), watch) || ++n[0] > 400) k.cancel(); }, 0, 2);
+            }
+            /** 全種類の銃を灰色の壁に並べる。/cam guns の後、(0,200,0) から見る */
+            private void wall(Player to) {
+                org.bukkit.World w = to.getWorld(); int cols = 14, i = 0;
+                List<String> ids = new ArrayList<>();
+                for (Object d : ((Map<?, ?>) get2(call(mw, "defs"), "items")).values()) if (call(d, "type").toString().equalsIgnoreCase("gun")) ids.add((String) call(d, "id"));
+                int rows = (ids.size() + cols - 1) / cols;
+                for (int x = -46; x <= 46; x++) for (int y = -26; y <= 26; y++) w.getBlockAt(x, 200 + y, 14).setType(Material.LIGHT_GRAY_CONCRETE, false);
+                for (String id : ids) {
+                    int c = i % cols, row = i / cols; i++;
+                    Location l = new Location(w, (cols - 1) * 1.45 - c * 2.9 + .5, 200 + (rows - 1) * 1.1 - row * 2.2, 13.2);
+                    ItemDisplay d = w.spawn(l, ItemDisplay.class);
+                    d.setItemStack((ItemStack) call(call(mw, "items"), "create", id));
+                    d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED); d.setBrightness(new Display.Brightness(15, 15)); d.setViewRange(8);
+                    d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf(), new org.joml.Vector3f(2.6f), new org.joml.Quaternionf()));
+                }
+                getLogger().info("MWCAM guns " + ids.size());
+            }
+            /** 走っている青軍の一団の行く手に立ち、向かってくる兵士を正面から見る */
+            private void charge(Player to) {
+                List<LivingEntity> run = new ArrayList<>(); List<Vector> go = new ArrayList<>();
+                for (Object f : fighters()) if (alive(f) && f.getClass().getSimpleName().equals("Bot") && get2(f, "side") == side(0) && get2(f, "vehicle") == null) {
+                    Vector v = ((Vector) get2(f, "vel")).clone().setY(0);
+                    if (v.length() > .08) { run.add((LivingEntity) call(f, "entity")); go.add(v.normalize()); }
+                }
+                Location best = null; int bn = 0;
+                for (int i = 0; i < run.size(); i++) for (int back = 10; back <= 26; back += 4) for (double up = 1.6; up < 5; up += 1.1) {
+                    Location l = run.get(i).getLocation().add(go.get(i).clone().multiply(back)).add(0, up, 0);
+                    if (!l.getBlock().isPassable()) continue;
+                    l.setDirection(go.get(i).clone().multiply(-1).setY(-.12)); int n = 0;
+                    if (!open(l, 7, .5) || !open(l.clone().add(go.get(i).clone().multiply(6)), 5, .5)) continue;
+                    for (int j = 0; j < run.size(); j++) {
+                        Vector d = run.get(j).getEyeLocation().toVector().subtract(l.toVector()); double len = d.length();
+                        if (len > 5 && len < 45 && d.angle(l.getDirection()) < .6 && go.get(j).dot(go.get(i)) > .5 && l.getWorld().rayTraceBlocks(l, d, len, FluidCollisionMode.NEVER, true) == null) n++;
+                    }
+                    if (n > bn) { bn = n; best = l; }
+                }
+                getLogger().info("MWCAM charge " + bn + " / " + run.size());
+                if (best != null) to.teleport(best);
+            }
+            /** 兵士が最も多く見える低空の場所へ移る。fight: 両軍がぶつかっている所だけ */
+            private void crowd(Player to, boolean fight) {
+                List<LivingEntity> all = new ArrayList<>(), blue = new ArrayList<>();
+                for (Object f : fighters()) if (alive(f) && f.getClass().getSimpleName().equals("Bot")) { all.add((LivingEntity) call(f, "entity")); if (get2(f, "side") == side(0)) blue.add((LivingEntity) call(f, "entity")); }
+                Location best = null; int bn = 0;
+                for (int k = 0; k < 500; k++) {
+                    LivingEntity c = all.get((int) (Math.random() * all.size()));
+                    double a = Math.random() * 6.283, far = 9 + Math.random() * 9, up = 2.5 + Math.random() * 4.5;
+                    Location l = c.getLocation().add(Math.cos(a) * far, up, Math.sin(a) * far);
+                    if (!l.getBlock().isPassable()) continue;
+                    l.setDirection(c.getLocation().toVector().subtract(l.toVector()));
+                    if (!open(l, 6, .5)) continue;
+                    Vector see = l.getDirection(); int n = 0, bl = 0;
+                    for (LivingEntity o : all) {
+                        Vector d = o.getEyeLocation().toVector().subtract(l.toVector()); double len = d.length();
+                        if (len < 48 && d.angle(see) < .65 && l.getWorld().rayTraceBlocks(l, d, len, FluidCollisionMode.NEVER, true) == null) { n++; if (blue.contains(o)) bl++; }
+                    }
+                    if (fight) n = Math.min(bl, n - bl) * 3 + n / 3;
+                    if (n > bn) { bn = n; best = l; }
+                }
+                getLogger().info("MWCAM crowd " + bn + " / " + all.size());
+                if (best != null) to.teleport(best);
+            }
+            private int tries;
+            /** カメラの前 dist ブロックに、草や葉も含めて何も無いか */
+            private boolean open(Location eye, double dist, double wide) {
+                for (double a = -wide; a <= wide + .01; a += wide / 2) for (double b = -.15; b <= .16; b += .15) {
+                    Vector v = eye.getDirection().rotateAroundY(a).add(new Vector(0, b, 0)).normalize();
+                    for (double t = 0; t < dist; t += .5) if (!eye.clone().add(v.clone().multiply(t)).getBlock().getType().isAir()) return false;
+                }
+                return true;
             }
             private boolean look(Player to, boolean watch) {
                 Location best = null; double bs = 1e9;
-                for (Object f : fighters()) {
+                for (int again = 0; again < 6; again++) for (Object f : fighters()) {
                     if (!f.getClass().getSimpleName().equals("Bot") || !alive(f) || get2(f, "side") != side(0) || get2(f, "vehicle") != null) continue;
                     Object t = get2(f, "target");
                     if (t == null || !alive(t) || get2(t, "vehicle") != null) continue;
@@ -580,12 +654,21 @@ public final class MWTest extends JavaPlugin {
                     double len = d.length(), q = Math.abs(len - (watch ? 22 : 16)) + Math.random() * 8;
                     if (len < 6 || len > 45 || q > bs) continue;
                     Vector n = d.clone().setY(0).normalize(), r = new Vector(-n.getZ(), 0, n.getX());
-                    Location l = watch ? me.getEyeLocation().subtract(n.clone().multiply(6)).add(r.multiply(2.5)).add(0, 2.5, 0) : me.getLocation().add(r.multiply(0.9));
+                    Location l = watch ? me.getEyeLocation().subtract(n.clone().multiply(6)).add(r.multiply(2.5)).add(0, 2.5, 0) : me.getLocation().add(r.multiply(Math.random() * 7 - 3.5)).subtract(n.clone().multiply(1 + Math.random() * 5));
+                    if (!watch && l.clone().subtract(0, .3, 0).getBlock().isPassable()) continue;
                     if (!l.getBlock().isPassable() || !l.clone().add(0, 1, 0).getBlock().isPassable()) continue;
                     l.setDirection(foe.getEyeLocation().subtract(0, 0.4, 0).toVector().subtract(watch ? l.toVector() : l.toVector().add(new Vector(0, 1.62, 0))));
                     Location eye = l.clone().add(0, watch ? 0 : 1.62, 0);           // 目の前が塞がらず、敵まで射線が通る所だけ
                     Vector to2 = foe.getEyeLocation().toVector().subtract(eye.toVector());
                     if (l.getWorld().rayTraceBlocks(eye, to2, to2.length(), FluidCollisionMode.NEVER, true) != null) continue;
+                    if (!open(eye.clone().setDirection(to2), 4, .3)) continue;
+                    int seen = 0, pals = 0;                                                    // 周りにも敵が見える所を優先
+                    for (Object o : fighters()) if (alive(o) && o.getClass().getSimpleName().equals("Bot") && get2(o, "vehicle") == null) {
+                        Vector v = ((LivingEntity) call(o, "entity")).getEyeLocation().toVector().subtract(eye.toVector()); double z = v.length();
+                        if (z < 50 && v.angle(to2) < .6 && l.getWorld().rayTraceBlocks(eye, v, z, FluidCollisionMode.NEVER, true) == null) { if (get2(o, "side") != side(0)) seen++; else if (z > 2.5) pals++; }
+                    }
+                    if (seen < 3 && tries < 60) continue;
+                    q -= seen * 6 + Math.min(4, pals) * 4; if (q > bs) continue;
                     bs = q; best = l;
                 }
                 if (best == null) return false;
