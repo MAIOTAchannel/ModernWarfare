@@ -190,6 +190,10 @@ python tools/build.py --no-preview
 - `tools/camera/`: 紹介動画の撮影用クライアントと台本
 - `tools/servertest/run.sh <段階>`: 実サーバーでの自動テスト。段階は `ground air guns auto dog`、全銃 `arms0`〜`arms3`、全車両 `motor0`〜`motor7`、対戦 `warc_<地図>` `warb_<地図>`、待機ワールド `lobby` `lobby2`、姿勢 `stance`、地図の俯瞰図 `chart`、128人の負荷 `bigc<地図>`、試合の長さ `longc0<地図>`（Git Bashで実行。`run/spigot-26.3.jar` が必要）
 
+## ライセンス
+
+[MIT License](LICENSE)
+
 ---
 
 このプラグインは非公式のもので、Mojang Studios および Microsoft とは関係ありません。実在の兵器の名称は説明のために使っており、各メーカーの承認や提携を示すものではありません。
