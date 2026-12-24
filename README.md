@@ -1,178 +1,183 @@
 # ModernWarfare
 
-[![紹介動画を見る](docs/preview.gif)](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare.mp4)
+**English** | [日本語](README.ja.md)
 
-▶ [紹介動画（67秒・音あり）](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare.mp4)
+[![Watch the trailer](docs/preview.gif)](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare.mp4)
 
-**64対64**の大規模戦を、MODなしのクライアントで遊べる Spigot プラグインです。足りない人数は NPC が埋めるので、1人でも始められます。
+▶ [Trailer (67 seconds, with sound)](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare.mp4)
 
-- 640×640ブロックの専用マップ4枚、拠点7つ。コンクエストとブレークスルーの2モード
-- 戦車・ヘリ・戦闘機など64種の乗り物と固定兵器、133種の銃、覗き込むADS
-- マップで場所を選ぶ出撃画面（拠点・分隊員・車両に乗って出撃）と、味方・分隊・拠点が出るミニマップ
-- 匍匐、スライディング、仮死と蘇生、分隊、無線
+A Spigot plugin for large **64 vs 64** battles that players can join with an unmodified client. NPCs fill the empty slots, so you can start a match on your own.
 
-| 黒土の平原 | 乾いた峡谷 |
+- Four custom 640×640 maps with seven flags each, and two modes: Conquest and Breakthrough
+- 64 vehicles, aircraft and emplacements, 133 guns, and aiming down real iron sights
+- A deploy screen where you pick your spawn on the map (a flag, a squadmate or a seat in a vehicle), and a minimap showing allies, squad and flags
+- Going prone, sliding, being downed and revived, squads and radio calls
+
+> **The in-game text (menus, item names and messages) is currently Japanese only.**
+
+| Black Earth Steppe | Arid Gorge |
 | --- | --- |
-| ![黒土の平原](docs/steppe.jpg) | ![乾いた峡谷](docs/zagros.jpg) |
-| **海峡の島** | **地中海の岸辺** |
-| ![海峡の島](docs/strait.jpg) | ![地中海の岸辺](docs/levant.jpg) |
+| ![Black Earth Steppe](docs/steppe.jpg) | ![Arid Gorge](docs/zagros.jpg) |
+| **Strait Island** | **Mediterranean Shore** |
+| ![Strait Island](docs/strait.jpg) | ![Mediterranean Shore](docs/levant.jpg) |
 
 ---
 
-Spigot **26.3**（Java 25）用の近代戦プラグインです。車両・航空機・固定兵器・個人火器・装備・次世代兵器と、NPC も参加する対戦モードを追加します。
-3Dモデルとテクスチャ（車両・固定兵器64種、個人火器133種、アタッチメント17種ほか）、効果音（72種）、兵士のスキン、対戦用の地図はすべて自作で、リソースパックはプラグインに同梱しています。クライアント側のMODは不要です。
+For Spigot **26.3** (Java 25). It adds modern vehicles, aircraft, emplacements, small arms, gear and next-generation weapons, plus a match mode with NPC soldiers.
+All 3D models and textures, the 72 sound effects, the soldier skins and the match maps are original work. The resource pack is bundled with the plugin, and no client mods are needed.
 
-## 導入
+## Installation
 
-1. [Releases](../../releases/latest) の `ModernWarfare-1.0.0.jar` をサーバーの `plugins/` に入れて起動します。
-2. 参加したプレイヤーへ、リソースパックが自動で配られます。内蔵の配布サーバーは **TCP 8163** を使うので、外部公開するサーバーではこのポートも開放してください。
-3. ポートを開けられない場合は、`plugins/ModernWarfare/config.yml` の `resource-pack.url` に、別の場所へ置いたパックのURLを書きます。
-   パック本体は Releases の `ModernWarfare-ResourcePack.zip` です。
-4. ゲーム内で `/mw` を実行すると兵器庫が開きます。OPは素材なしで取り出せます。一般プレイヤーは表示された素材を消費して製造します。
+1. Put `ModernWarfare-1.0.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
+2. Players are sent the resource pack automatically when they join. The built-in pack server uses **TCP 8163**, so open that port too on a public server.
+3. If you cannot open the port, host the pack elsewhere and set its URL as `resource-pack.url` in `plugins/ModernWarfare/config.yml`.
+   The pack itself is `ModernWarfare-ResourcePack.zip` in Releases.
+4. Run `/mw` in game to open the armory. Operators can take items for free. Other players craft them from the materials shown.
 
-## 内容
+**If the server also has a normal survival world, set `lobby.on-join: false`.** By default, everyone who joins the server is moved to the lobby world.
 
-| 分類 | 収録 |
+## Contents
+
+| Category | Included |
 | --- | --- |
-| 地上車両 | M1A2・レオパルト2・10式・T-90M・メルカバ・K2 などの戦車、歩兵戦闘車、装輪装甲車、HIMARS、カエサル、パーンツィリ、ハンヴィー、テクニカル、偵察バイクほか。汎用の主力戦車、機動戦闘車、歩兵戦闘車、対空ミサイル車両、自走対空砲、多連装ロケット砲、自走榴弾砲、軽装甲機動車、輸送トラック |
-| 航空機 | F-16、F-15、F-35B、Su-27、MiG-29、Su-25、AC-130、AH-1Z、Mi-24、Ka-52、Mi-8、MH-6、TB2。汎用のステルス戦闘機、攻撃機、戦闘ヘリコプター、輸送ヘリコプター |
-| 固定兵器 | 重機関銃、野砲、迫撃砲、対戦車ミサイル発射機、連装対空機関砲、地対空ミサイル発射機、近接防御システム（自動） |
-| 次世代兵器 | 軍用ロボット犬、偵察ドローン、自爆ドローン、無人攻撃機、無人戦闘車、レーザー迎撃砲（自動）、携行レールガン |
-| 個人火器 | 計133種。アサルト29、バトル7、マークスマン8、狙撃11、SMG・PDW 15、軽機関銃12、散弾9、拳銃17、発射器9の実在型と、汎用16種（アサルト／バトル／マークスマン／スナイパー／対物ライフル、SMG、PDW、拳銃2種、ショットガン、軽機関銃、グレネード／ロケットランチャー、対戦車誘導弾、携帯対空ミサイル）。ほかにナイフ |
-| アタッチメント | 照準器5種（ドット、ホロ、ACOG、狙撃用、熱線映像）、銃口3種（消音器ほか）、下部3種、側面2種（レーザー、ライト）、弾倉・弾薬4種 |
-| 投擲・設置 | 破片・発煙・閃光・焼夷手りゅう弾、C4、地雷 |
-| 装備・用具 | ヘルメット3種、ガスマスク、防弾ベスト2種、戦闘ズボン、戦闘靴、救急キット、修理キット、弾薬箱、双眼鏡、無人機コントローラー |
+| Ground vehicles | Tanks such as the M1A2, Leopard 2, Type 10, T-90M, Merkava and K2, infantry fighting vehicles, wheeled APCs, HIMARS, CAESAR, Pantsir, Humvee, technicals, recon bikes and more. Also generic versions: main battle tank, mobile gun, IFV, SAM vehicle, self-propelled AA gun, rocket artillery, howitzer, light armored vehicle and transport truck |
+| Aircraft | F-16, F-15, F-35B, Su-27, MiG-29, Su-25, AC-130, AH-1Z, Mi-24, Ka-52, Mi-8, MH-6 and TB2. Generic stealth fighter, attack aircraft, attack helicopter and transport helicopter |
+| Emplacements | Heavy machine gun, field gun, mortar, anti-tank missile launcher, multi-barrel AA gun, SAM launcher, close-in weapon system (automatic) |
+| Next-generation weapons | Military robot dog, recon drone, suicide drone, attack UAV, unmanned combat vehicle, laser interceptor (automatic), portable railgun |
+| Small arms | 133 in total. Real-world types: 29 assault rifles, 7 battle rifles, 8 marksman rifles, 11 sniper rifles, 15 SMGs and PDWs, 12 light machine guns, 9 shotguns, 17 pistols and 9 launchers, plus 16 generic guns. There is also a knife |
+| Attachments | 5 optics (red dot, holographic, ACOG, sniper scope, thermal), 3 muzzle devices including a suppressor, 3 underbarrel, 2 side rail (laser, light), 4 magazines and ammo types |
+| Throwables and charges | Frag, smoke, flash and incendiary grenades, C4, mines |
+| Gear and tools | 3 helmets, gas mask, 2 vests, combat trousers, combat boots, medkit, repair kit, ammo box, binoculars, drone controller |
 
-## 操作
+## Controls
 
-| 場面 | 操作 |
+| Situation | Controls |
 | --- | --- |
-| 銃 | 左クリック（長押しで連射）: 射撃 ／ 右クリック: 構える・戻す ／ F: 装填 ／ しゃがみ+F: 射撃モード ／ しゃがみ+Q: 部品の付け替え |
-| 匍匐 | しゃがみを素早く2回、または `/mw prone` ／ しゃがむかジャンプ: 起き上がる。反動と散らばりが小さくなる |
-| スライディング | ダッシュ中にしゃがむ（離すと止まる）。続けてもう一度しゃがむと、そのまま伏せる |
-| 誘導弾 | 構えたまま目標を捉え続け、「捕捉」と出てから撃つ |
-| 手りゅう弾 | 右クリック: 投げる ／ しゃがみ+右クリック: 足元へ転がす |
-| C4 | 右クリック: 設置 ／ 左クリック: すべて起爆 |
-| 車両の設置・乗車 | 地面を右クリックで設置 ／ 車両を右クリックで乗車 ／ Shiftで降車 |
-| 車両共通 | 左クリック・右クリック・Space（地上と固定翼）: 射撃 ／ F: 武器切替 |
-| 地上車両 | W/S: 前後 ／ A/D: 旋回 ／ 視線: 砲塔 |
-| ヘリ・ドローン | WASD: 移動 ／ 視線: 旋回 ／ Space: 上昇 ／ ダッシュキー: 下降 |
-| 固定翼機 | W/S: 推力 ／ 視線: 操縦。速度が出てから上を向くと離陸 |
-| 無人機 | コントローラーで機体を右クリックすると接続と操縦開始。Shiftで切断して元の場所へ戻る |
-| 整備 | 修理キットで右クリック: 修理 ／ 弾薬箱で右クリック: 補給 ／ 修理キットでしゃがみ+右クリック: 収納 |
-| ロボット犬 | 右クリック: 待機と追従の切替 |
+| Guns | Left click (hold for automatic fire): shoot / Right click: aim on or off / F: reload / Sneak+F: fire mode / Sneak+Q: change attachments |
+| Prone | Tap sneak twice, or `/mw prone` / Sneak or jump to get up. Reduces recoil and spread |
+| Slide | Sneak while sprinting (release to stop). Sneak again to go straight to prone |
+| Guided missiles | Aim and keep the target in view, then fire when 「捕捉」 (locked) appears |
+| Grenades | Right click: throw / Sneak + right click: roll it at your feet |
+| C4 | Right click: place / Left click: detonate all |
+| Placing and boarding vehicles | Right click the ground to place / Right click the vehicle to board / Shift to get out |
+| All vehicles | Left click, right click or Space (ground vehicles and planes): fire / F: switch weapon |
+| Ground vehicles | W/S: forward and back / A/D: turn / Look: turret |
+| Helicopters and drones | WASD: move / Look: turn / Space: climb / Sprint key: descend |
+| Planes | W/S: throttle / Look: steer. Look up once you have enough speed to take off |
+| Unmanned vehicles | Right click one with the controller to connect and take control. Shift disconnects and returns you to where you were |
+| Maintenance | Repair kit, right click: repair / Ammo box, right click: resupply / Repair kit, sneak + right click: pack up |
+| Robot dog | Right click: switch between stay and follow |
 
-最初に乗った人が操縦と射撃を担当します。ダッシュすると銃を体の前に寄せて走り、撃つと構え直します。
+The first person to board drives and shoots. While sprinting you carry the gun across your body, and firing brings it back up.
 
-性能は、兵器庫の各アイテムの説明にグラフと数値で出ます。銃を持って開くと、その銃との差も表示されます。
+Each item in the armory shows its stats as bars and numbers. Open it while holding a gun to see the difference from that gun.
 
-## 対戦モード
+## Matches
 
-1チーム4〜64人（既定64人）です。128体が動いても、手元の環境では1 tick（50msまで）平均3ms前後でした。重い場合は `game.team-size` を減らしてください。1試合は15分〜1時間が目安です。
+Each team has 4 to 64 soldiers (64 by default). With 128 soldiers active, our test machine averaged about 3 ms per tick (the limit is 50 ms). If your server struggles, lower `game.team-size`. A match is designed to last 15 minutes to 1 hour.
 
-参加したプレイヤーは、まず**待機ワールド** `mw_lobby` に入ります。元の持ち物と場所は退避され、`/mw leave` か扉のアイテムで戻ります。
+Players first enter the **lobby world** `mw_lobby`. Their items and location are saved, and they return with `/mw leave` or the door item.
 
-- 射撃場: 10〜100m の標的25体（一部は動く）と標的車両3台。当てると威力と距離が出ます。弾は自動で補充されます。
-- 兵器庫（`/mw menu`）はここでは無料で、車両も出して試乗できます。体力は減りません。
-- 試合が始まると全員が自動で参加し、終わるとここへ戻ります。
-- **生活用ワールドと併用するサーバーでは `lobby.on-join: false` にしてください。** 既定では、サーバーに参加した全員をここへ移します。
+- Shooting range: 25 targets at 10 to 100 m (some moving) and 3 target vehicles. Hits show damage and distance, and ammo refills automatically.
+- The armory (`/mw menu`) is free here, and you can bring out vehicles to try. You take no damage.
+- When a match starts, everyone in the lobby joins automatically, and returns here when it ends.
 
-`/mw play` で開きます。試合が無ければ地図とモードを選んで開催、あれば参加です。足りない人数は NPC が埋めるので、1人でも遊べます。
+Open the match screen with `/mw play`. If no match is running, choose a map and mode to host one. Otherwise you join the current match.
 
-| モード | 内容 |
+| Mode | Rules |
 | --- | --- |
-| コンクエスト | 7つの拠点を奪い合う。拠点数が多いほど相手の戦力が減り、尽きた側の負け |
-| ブレークスルー | 青軍が3つの区画（拠点 A・B → F・C・G → D・E）を順に突破し、赤軍が守る。青軍の戦力が尽きるか時間切れで赤軍の勝ち |
+| Conquest | Fight over seven flags. Holding more flags drains the other team's tickets, and the team that runs out loses |
+| Breakthrough | Blue breaks through three sectors in order (flags A and B, then F, C and G, then D and E) while Red defends. Red wins if Blue runs out of tickets or time |
 
-| 地図 | 参考にした地域 |
+| Map | Regional inspiration |
 | --- | --- |
-| 黒土の平原 | ウクライナ |
-| 乾いた峡谷 | イラン |
-| 海峡の島 | 台湾 |
-| 地中海の岸辺 | イスラエル |
+| Black Earth Steppe | Ukraine |
+| Arid Gorge | Iran |
+| Strait Island | Taiwan |
+| Mediterranean Shore | Israel |
 
-どれも地形と街並みの雰囲気だけを参考にした架空の土地で、登場するのは青軍と赤軍だけです。
+All maps are fictional places that borrow only the feel of the terrain and towns. The only sides are the Blue and Red armies.
 
-- 兵科は突撃兵・工兵・援護兵・衛生兵・偵察兵。出撃メニューで主武器を選べ、付けた部品は次の出撃にも引き継がれます。出撃待ちの間は、しゃがむとメニューが開きます。
-- 出撃メニューは**左が地図**で、拠点（文字の旗印）・本拠地（ベッド）・分隊員（頭）が実際の位置に並びます。印を選ぶと、右にその場所から出る方法が出ます。同じ印をもう一度押すか「ここから出撃」で徒歩の出撃です。
-- 画面右の**ミニマップ**に、自分の向き（矢印）、分隊員（緑のひし形）、味方（点）、倒れた味方（×）、拠点（文字）が出ます。敵は出ません。
-- 右の一覧から、**車両に乗った状態で出撃**できます。本拠地の駐機車両と、一部の拠点の車両置き場（所有中で、交戦していないとき）が対象です。残り台数、補充待ち、陣営の上限、次に要請できるまでの時間が表示されます。
-- 戦場にいるときの `/mw menu` は、60m以内の置き場から車両を受け取る画面です。使えるのは権限 `modernwarfare.menu.match`（既定は OP）を持つ人だけです。被弾から5秒間は使えません。
-- 一定の間隔で、無人の車両が戦場に現れます。場所の目安がチャットに出て、どちらの軍でも乗れます。敵の車両も、誰も乗っていなければ奪えます。
-- 名前が見えるのは味方だけです。撃破と戦死はチャットに記録されます。
-- 体力が尽きると、すぐには死なず**仮死**になります。30秒の間に、同じ分隊の仲間か衛生兵がしゃがんで（または伏せて）近づき続けると起き上がれます。仲間なら5秒で体力はハート3個、衛生兵なら2.5秒で半分です。戦車砲の直撃や、乗り物に乗ったままの被弾では即死します。仮死の間は「あきらめる」で出撃画面へ移れます。NPC も助け合い、プレイヤーも起こします。
-- 対戦中の **Q** で無線（簡易チャット）が開きます。拠点の攻撃と防衛、集合、敵の発見、衛生兵の要請などを選ぶだけで送れます。分隊長の指示には NPC の分隊員も従い、「敵を発見」は視線の先の敵に、味方だけに見える目印を付けます。
-- 分隊は最大4人。分隊員の位置から出撃でき、分隊長は `/mw squad` で向かう拠点を指示できます。
-- NPC は、撃たれるか敵を見つけると近くの遮蔽へ走り、陰から出て短く撃っては隠れます。装填と回復も陰で行い、隠れた敵には手りゅう弾を投げます。拠点の攻防、手りゅう弾、対戦車ロケット、戦闘車両の操縦を行います。味方の NPC が操縦する車両を右クリックすると席を譲ります。
-- 参加前の持ち物・場所・体力は退避され、終了・退出・再接続のときに戻ります。
-- 専用ワールド `mw_<地図>` は試合のたびに作り、終わると保存せずに閉じます。
+- Classes are Assault, Engineer, Support, Medic and Recon. Choose your main weapon on the deploy screen. Attachments carry over to your next deployment. While waiting to deploy, sneak to open the screen.
+- The **left side of the deploy screen is the map**, with flags (lettered markers), your base (bed) and squadmates (heads) at their real positions. Select a marker to see the ways to deploy from it on the right. Click the same marker again to deploy on foot.
+- The **minimap** on the right of the screen shows your heading (arrow), squadmates (green diamonds), allies (dots), downed allies (×) and flags (letters). Enemies are not shown.
+- You can **deploy already seated in a vehicle**, from those parked at your base or from vehicle depots at some flags (while your team holds the flag and it is not contested). The list shows how many are left, the restock time, the team limit and the wait before your next request.
+- During a match, `/mw menu` lets you collect a vehicle from a depot within 60 m. It needs the `modernwarfare.menu.match` permission (operators by default) and is blocked for 5 seconds after taking damage.
+- Unmanned vehicles appear on the battlefield at intervals. Chat gives a rough location, and either team can take them. You can also steal enemy vehicles when nobody is inside.
+- Only allies' names are visible. Kills and deaths are logged in chat.
+- When your health runs out you are **downed** instead of dying at once. For 30 seconds, a squadmate or a medic can revive you by staying close while sneaking or prone. A squadmate takes 5 seconds and restores 3 hearts, and a medic takes 2.5 seconds and restores half your health. Direct hits from tank guns, and damage taken inside a vehicle, kill outright. You can give up while downed to go to the deploy screen. NPCs revive each other, and players too.
+- Press **Q** in a match to open the radio (quick chat): attack or defend a flag, regroup, enemy spotted, need a medic and more. NPC squadmates follow their leader's orders, and "enemy spotted" marks the enemy you are looking at for your team only.
+- Squads have up to 4 members. You can deploy on a squadmate, and the leader can set a target flag with `/mw squad`.
+- NPCs run to nearby cover when shot at or when they spot an enemy, then lean out to fire short bursts. They reload and heal in cover and throw grenades at hidden enemies. They attack and defend flags, use anti-tank rockets and drive combat vehicles. Right click a vehicle driven by an allied NPC to take over its seat.
+- Your items, location and health are saved before you join, and restored when the match ends, when you leave or when you reconnect.
+- The `mw_<map>` worlds are created for each match and closed without saving afterwards.
 
-## コマンドと権限
+## Commands and permissions
 
-| コマンド | 内容 |
+| Command | Description |
 | --- | --- |
-| `/mw play` | 対戦の開催・参加・出撃メニュー |
-| `/mw lobby` | 待機ワールドへ移る |
-| `/mw join` / `/mw leave` | 参加（`blue` / `red` を付けると陣営を指定） ／ 退出 |
-| `/mw squad` / `/mw s <文>` | 分隊の画面 ／ 分隊チャット |
-| `/mw radio` | 無線。`/mw radio enemy` のように書くと直接送る（`/mw r` でも同じ） |
-| `/mw prone` | 伏せる・起きる |
-| `/mw stop` | 試合を打ち切る（管理者） |
-| `/mw gun` | 手に持った銃の部品を付け替える |
-| `/mw menu` | 兵器庫。設置できる車両は Shift+クリックで目の前に出す。対戦中は車両の受け取り（権限が必要） |
-| `/mw give` / `/mw spawn` | アイテムを渡す ／ 車両を直接出す |
-| `/mw pack` | リソースパックを再送する |
-| `/mw list` / `/mw clear` / `/mw reload` | 一覧 ／ 車両をすべて消す ／ 設定を読み直す |
+| `/mw play` | Host or join a match, or open the deploy screen |
+| `/mw lobby` | Go to the lobby world |
+| `/mw join` / `/mw leave` | Join (add `blue` or `red` to choose a team) / Leave |
+| `/mw squad` / `/mw s <text>` | Squad screen / Squad chat |
+| `/mw radio` | Radio. `/mw radio enemy` sends a call directly (`/mw r` also works) |
+| `/mw prone` | Go prone or get up |
+| `/mw stop` | End the match (admin) |
+| `/mw gun` | Change the attachments on the gun you are holding |
+| `/mw menu` | Armory. Shift+click a vehicle to place it in front of you. During a match, collects vehicles (needs permission) |
+| `/mw give` / `/mw spawn` | Give an item / Spawn a vehicle |
+| `/mw pack` | Send the resource pack again |
+| `/mw list` / `/mw clear` / `/mw reload` | List / Remove all vehicles / Reload the settings |
 
-| 権限 | 既定 | 内容 |
+| Permission | Default | Description |
 | --- | --- | --- |
-| `modernwarfare.use` | 全員 | 兵器・装備を使う |
-| `modernwarfare.play` | 全員 | 対戦に参加する |
-| `modernwarfare.host` | 全員 | 対戦を始める |
-| `modernwarfare.menu` | 全員 | 兵器庫を開く |
-| `modernwarfare.menu.match` | OP | 試合中にも `/mw menu` を使う |
-| `modernwarfare.free` | OP | 素材なしで取り出す |
+| `modernwarfare.use` | Everyone | Use weapons and gear |
+| `modernwarfare.play` | Everyone | Join matches |
+| `modernwarfare.host` | Everyone | Start matches |
+| `modernwarfare.menu` | Everyone | Open the armory |
+| `modernwarfare.menu.match` | OP | Use `/mw menu` during a match |
+| `modernwarfare.free` | OP | Take items without materials |
 | `modernwarfare.admin` | OP | give / spawn / clear / reload |
 
-## 設定
+## Configuration
 
-`config.yml` の主な項目です。
+Main settings in `config.yml`:
 
-- `break-blocks`: 爆発で地形を壊すか（既定は壊さない）
-- `autonomous.target-players`: 自動兵器が、味方以外のプレイヤーも狙うか（既定は狙わない）。味方は所有者本人と、同じスコアボードチームのプレイヤー
-- `remote.range`: 無人機を操縦できる距離
-- `hold-to-fire`: 空を狙っている間も左クリック長押しで連射できるようにするか（「制限」を参照）
-- `game.*`: 1チームの人数、NPC の腕前と攻撃力、制限時間、戦力、占領の速さなど
-- `lobby.*`: 待機ワールドの有無、参加時に全員を移すか、試合へ自動で入れるか
-- `game.kill-log`: チャットの戦闘記録（`players` はプレイヤーが関わるもの、`all` は NPC どうしも）
-- `game.downed`: 仮死の有無、待てる秒数、蘇生にかかる秒数と戻る体力、即死になる被害の大きさ
-- `game.depots` / `front-depot` / `vehicle-limit` / `vehicle-cooldown`: 車両に乗って出撃できる拠点と台数、陣営の上限、待ち時間
-- `game.wild-vehicles`: 自然に現れる車両の間隔・上限・車種
-- `vehicles.scale`: 車両と航空機の大きさ（既定 1.25）
-- `vehicles.max-per-player`: 1人が置ける車両数
+- `break-blocks`: whether explosions damage terrain (off by default)
+- `autonomous.target-players`: whether automatic weapons also target players who are not allies (off by default). Allies are the owner and players on the same scoreboard team
+- `remote.range`: how far away you can control unmanned vehicles
+- `hold-to-fire`: allow holding left click for automatic fire while aiming at the sky (see Limitations)
+- `game.*`: team size, NPC skill and damage, time limit, tickets, capture speed and more
+- `lobby.*`: whether to use the lobby world, move everyone there on join, and add them to matches automatically
+- `game.kill-log`: combat log in chat (`players` for events involving players, `all` to also include NPC-only events)
+- `game.downed`: whether players are downed, how long they last, revive times, restored health and the damage that kills outright
+- `game.depots` / `front-depot` / `vehicle-limit` / `vehicle-cooldown`: which flags offer vehicles and how many, team limits and waiting time
+- `game.wild-vehicles`: interval, limit and types of vehicles that appear on their own
+- `vehicles.scale`: size of vehicles and aircraft (1.25 by default)
+- `vehicles.max-per-player`: how many vehicles each player can place
 
-威力・速度・耐久・製造素材などの性能値は、同じフォルダに作られる `weapons.yml`、`vehicles.yml`、`items.yml`、`guns.yml`（追加の銃）、`attachments.yml` で変えられます。編集したら `/mw reload` で反映します。
+Stats such as damage, speed, durability and crafting materials are in `weapons.yml`, `vehicles.yml`, `items.yml`, `guns.yml` (additional guns) and `attachments.yml`, created in the same folder. Run `/mw reload` after editing.
 
-発射音は `weapons.yml` の `sound`・`pitch`・`volume` で変えられます。`volume` × 16ブロックまで届きます。
+Firing sounds are set by `sound`, `pitch` and `volume` in `weapons.yml`. They carry `volume` × 16 blocks.
 
-以前の版から更新するときは、`plugins/ModernWarfare/` の `weapons.yml`・`vehicles.yml`・`items.yml` が古いまま残り、新しい車両などが読み込まれません。性能値を編集していなければ、この3つを消して起動すると新しい内容で作り直されます。
+When you update from an older version, the existing `weapons.yml`, `vehicles.yml` and `items.yml` in `plugins/ModernWarfare/` are kept, so new vehicles and items are not loaded. If you have not edited them, delete these three files and restart to create them again.
 
-## 制限
+## Limitations
 
-- 左クリックの長押しは、クライアントが「ブロックを指している間」だけ送る腕振りで検知しています。空や遠くを狙うときは、本人にだけ見える透明なブロックを照準の先に置いて補います。その場所に細い枠線が見えることがあり、気になる場合は `hold-to-fire: false` で切れます（空へは1クリック1発になります）。
-- アドベンチャーモードでは長押しで連射できません。対戦モードはサバイバルモードで行います。
-- NPC は地面と1階だけを歩き、階段は上りません。航空機には乗りません。
-- 匍匐は、本人にだけ見えない天井を頭上に置いて実現しています。伏せたままでは段差を上れないことがあります。
-- 匍匐とスライディングは、対戦・待機ワールドか、銃を手にしているときだけ使えます。
-- 試合は同時に1つだけです。
-- 効果音はリソースパックを受け入れたプレイヤーにだけ聞こえます。
-- 同じ車両に複数人で乗ると、全員が同じ座席位置になり、体は表示されません。
-- 当たり判定は、銃弾には車体の箱を使いますが、歩行者は車両をすり抜けます。
-- 飛行機は読み込み済みのチャンクしか飛べません。`view-distance` / `simulation-distance` が小さいと、高速飛行中に止まることがあります。
+- Holding left click is detected from arm swings, which the client only sends while pointing at a block. When you aim at the sky or far away, the plugin places an invisible block, seen only by you, in front of your aim. A thin outline may appear there. Set `hold-to-fire: false` to turn this off (you then fire one shot per click at the sky).
+- Holding to fire does not work in Adventure mode. Matches use Survival mode.
+- NPCs walk only on the ground and ground floors, and do not climb stairs. They do not fly aircraft.
+- Prone works by placing a ceiling above you that is hidden from you. You may be unable to climb steps while prone.
+- Prone and sliding work only in matches, in the lobby world or while holding a gun.
+- Only one match can run at a time.
+- Sound effects are heard only by players who accepted the resource pack.
+- Everyone in the same vehicle shares one seat position, and their bodies are hidden.
+- Bullets hit the vehicle's body, but people on foot can walk through vehicles.
+- Planes can only fly through loaded chunks. With a low `view-distance` or `simulation-distance`, they may stop at high speed.
 
-## 開発
+## Development
 
-リソースパックは生成物なのでリポジトリには含まれません。**最初に `tools/build.py` で作ってから**ビルドします。
+The resource pack is generated, so it is not in the repository. **Create it with `tools/build.py` before building.**
 
 ```powershell
 pip install numpy pillow
@@ -180,20 +185,20 @@ python tools/build.py --no-preview
 .\build.cmd
 ```
 
-`target/` にjarができます。必要なもの: JDK 25、Maven、Python 3、ffmpeg。JDK と Maven の場所は環境変数 `MW_JDK`（フォルダ）と `MW_MVN`（`mvn.cmd` のパス）で指定します。モデルは `tools/models/*.py`、効果音は `tools/sounds.py` にあり、編集したら同じ手順で作り直します。
+The jar is written to `target/`. You need JDK 25, Maven, Python 3 and ffmpeg. Set the environment variables `MW_JDK` (JDK folder) and `MW_MVN` (path to `mvn.cmd`). Models are in `tools/models/*.py` and sound effects in `tools/sounds.py`. After editing them, run the same steps again.
 
-- `blueprints/`: 全モデルの三面図
-- `tools/soldiers.py`: NPC のスキン（`--sheet` で一覧画像）
-- `src/main/java/work/maiotanet/modernwarfare/maps/`: 対戦用の地図の生成
-- `tools/sounds.py`: 効果音の合成（`--sheet` を付けると波形一覧を `build/preview/_sounds.png` に出力）
-- `resourcepack/`: 生成されたリソースパックの中身（リポジトリには含まれません。`tools/build.py` で作られます）
-- `tools/camera/`: 紹介動画の撮影用クライアントと台本
-- `tools/servertest/run.sh <段階>`: 実サーバーでの自動テスト。段階は `ground air guns auto dog`、全銃 `arms0`〜`arms3`、全車両 `motor0`〜`motor7`、対戦 `warc_<地図>` `warb_<地図>`、待機ワールド `lobby` `lobby2`、姿勢 `stance`、地図の俯瞰図 `chart`、128人の負荷 `bigc<地図>`、試合の長さ `longc0<地図>`（Git Bashで実行。`run/spigot-26.3.jar` が必要）
+- `blueprints/`: three-view drawings of every model
+- `tools/soldiers.py`: NPC skins (`--sheet` creates an overview image)
+- `src/main/java/work/maiotanet/modernwarfare/maps/`: match map generators
+- `tools/sounds.py`: sound synthesis (`--sheet` writes waveforms to `build/preview/_sounds.png`)
+- `resourcepack/`: contents of the generated resource pack
+- `tools/camera/`: capture client and scene list for the trailer
+- `tools/servertest/run.sh <stage>`: automated tests on a real server. Stages: `ground air guns auto dog`, all guns `arms0` to `arms3`, all vehicles `motor0` to `motor7`, matches `warc_<map>` and `warb_<map>`, lobby `lobby` and `lobby2`, movement `stance`, map overviews `chart`, 128-soldier load `bigc<map>`, match length `longc0<map>` (run in Git Bash, needs `run/spigot-26.3.jar`)
 
-## ライセンス
+## License
 
 [MIT License](LICENSE)
 
 ---
 
-このプラグインは非公式のもので、Mojang Studios および Microsoft とは関係ありません。実在の兵器の名称は説明のために使っており、各メーカーの承認や提携を示すものではありません。
+This is an unofficial plugin. It is not affiliated with Mojang Studios or Microsoft. Names of real weapons are used for description only and do not imply approval by, or any partnership with, their manufacturers.

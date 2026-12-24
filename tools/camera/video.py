@@ -1,4 +1,4 @@
-"""撮った場面をつないで紹介動画にする。使い方: python tools/camera/video.py <場面のフォルダ> <出力.mp4>
+"""撮った場面をつないで紹介動画にする。使い方: python tools/camera/video.py <場面のフォルダ> <出力.mp4> [en|ja]
 場面は <名前>.mp4(音なし)。並び・長さ・字幕は SCENES。音は music.py の合成音楽と、パックの自作効果音だけを使う。要 ffmpeg"""
 import subprocess
 import sys
@@ -8,12 +8,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SND = ROOT / "resourcepack/assets/modernwarfare/sounds"
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
+LANG = sys.argv[3] if len(sys.argv) > 3 else "en"               # 字幕の言語
 W, H, FPS = 1920, 1080, 30
 BOLD, FONT = "C\\:/Windows/Fonts/BIZ-UDGothicB.ttc", "C\\:/Windows/Fonts/BIZ-UDGothicR.ttc"
 BEAT = 60 / 112
 # (場面, 詳細は scenes.json: from=開始秒 beats=拍数 crop=切り抜き sfx=[効果音, 秒, 音量] burst=[効果音, 始め, 終わり, 音量])
 SCENES = __import__("json").loads((Path(__file__).parent / "scenes.json").read_text(encoding="utf-8"))
-tmp = src / "cut"
+for s in SCENES:
+    s.update({k: s[k][LANG] for k in ("title", "text") if k in s})
+tmp = src / f"cut_{LANG}"
 tmp.mkdir(exist_ok=True)
 
 
