@@ -234,7 +234,7 @@ public final class Armory implements Listener, TabExecutor {
                         if (a.length > 1 && call == null) return msg(s, "使える合図: " + String.join(" ", Stream.of(Radio.Call.values()).map(x -> x.name().toLowerCase()).toList()));
                         if (call == null) plugin.game().menu().radio(p); else Radio.send(plugin, plugin.game().match(), t, call);
                     }
-                    case "squad" -> { if (plugin.game().fighter(p) == null) return msg(s, "試合に参加していません"); plugin.game().menu().squads(p); }
+                    case "squad" -> { if (plugin.game().fighter(p) == null) plugin.game().menu().party(p); else plugin.game().menu().squads(p); }
                     case "s" -> plugin.game().chat(p, String.join(" ", java.util.Arrays.copyOfRange(a, 1, a.length)));
                     default -> plugin.game().menu().main(p);
                 }

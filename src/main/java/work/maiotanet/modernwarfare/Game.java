@@ -51,12 +51,15 @@ public final class Game implements Listener {
     private final Lobby lobby;
     private Match match;
     private boolean stopping;
+    private final Tab tab;
+    final List<Party> parties = new java.util.ArrayList<>();
 
     Game(ModernWarfarePlugin plugin) {
         this.plugin = plugin;
         loadouts = new Loadouts(plugin);
         menu = new GameMenu(plugin, this);
         lobby = new Lobby(plugin, this);
+        tab = new Tab(this);
         Bukkit.getPluginManager().registerEvents(menu, plugin);
         Bukkit.getPluginManager().registerEvents(lobby, plugin);
     }
@@ -65,12 +68,15 @@ public final class Game implements Listener {
     Loadouts loadouts() { return loadouts; }
     GameMenu menu() { return menu; }
     Lobby lobby() { return lobby; }
+    Tab tab() { return tab; }
+    int now() { return plugin.now(); }
     /** 保存しない専用ワールド(試合場・待機ワールド)か */
     static boolean temporary(World w) { return w.getName().startsWith(WORLD); }
 
     void tick() {
         lobby.tick(plugin.now());
         if (match != null) match.tick(plugin.now());
+        if (plugin.now() % 20 == 0) tab.tick();
         if (plugin.now() % 600 == 0) loadouts.save();
     }
 
@@ -136,7 +142,14 @@ public final class Game implements Listener {
         match = new Match(plugin, this, map, mode, size, w, g);
         Bukkit.broadcastMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + host.getName() + " が " + map.name() + " で「" + mode.label + "」を始めました。" + ChatColor.YELLOW + "/mw play で参加できます");
         join(host, null);
-        if (match != null && plugin.getConfig().getBoolean("lobby.auto-join", true)) for (Player p : lobby.players()) if (p != host && p.hasPermission("modernwarfare.play")) join(p, null);
+        if (match != null && plugin.getConfig().getBoolean("lobby.auto-join", true)) {
+            Party own = party(host.getUniqueId());          // 主催者の分隊、ほかの分隊(人数の多い順)、残りの順に入れる
+            List<Player> wait = new java.util.ArrayList<>(lobby.players());
+            wait.sort(java.util.Comparator.comparingInt((Player p) -> { Party q = party(p.getUniqueId()); return q == null ? 2 : q == own ? 0 : 1; })
+                    .thenComparingInt(p -> { Party q = party(p.getUniqueId()); return q == null ? 0 : -q.members.size(); })
+                    .thenComparingInt(p -> parties.indexOf(party(p.getUniqueId()))));
+            for (Player p : wait) if (p != host && p.hasPermission("modernwarfare.play")) join(p, null);
+        }
         if (match != null && match.troopers().isEmpty()) close();
     }
 
@@ -209,6 +222,7 @@ public final class Game implements Listener {
     void shutdown() {
         stopping = true;                // 停止するときは待機ワールドではなく元の場所と持ち物へ戻す
         close();
+        tab.shutdown();
         lobby.shutdown();
         loadouts.save();
     }
@@ -425,8 +439,12 @@ public final class Game implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onQuit(PlayerQuitEvent e) {
-        if (!(fighter(e.getPlayer()) instanceof Trooper t)) return;
+        Player p = e.getPlayer();
+        boolean squad = party(p.getUniqueId()) != null;
+        if (squad) { drop(p.getUniqueId(), p.getName() + " が分隊を抜けました"); Bukkit.getScheduler().runTask(plugin, menu::refreshParties); }
+        if (!(fighter(p) instanceof Trooper t)) { tab.forget(p.getUniqueId()); return; }
         match.leave(t);         // 持ち物は次に参加したときに戻す
+        tab.forget(t.id);
         Bukkit.getScheduler().runTask(plugin, () -> { if (match != null && match.troopers().isEmpty()) close(); });
     }
 
@@ -440,11 +458,82 @@ public final class Game implements Listener {
         if (match != null && match.phase != Match.Phase.ENDED) p.sendMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + match.map.name() + " で対戦中です。" + ChatColor.YELLOW + "/mw play で参加できます");
     }
 
+    // ------------------------------------------------------------ ロビーの分隊
+    Party party(UUID id) {
+        for (Party q : parties) if (q.members.contains(id)) return q;
+        return null;
+    }
+
+    private void tell(Party q, String text) {
+        for (UUID u : q.members) if (Bukkit.getPlayer(u) instanceof Player p) p.sendMessage(ChatColor.GREEN + "[分隊] " + ChatColor.WHITE + text);
+    }
+
+    /** 試合に出ていなければ true。出ていれば知らせる */
+    boolean outside(Player p) {
+        if (fighter(p) != null) { p.sendMessage(ChatColor.RED + "試合中は分隊を組み直せません"); return false; }
+        if (!p.hasPermission("modernwarfare.play")) { p.sendMessage(ChatColor.RED + "権限がありません"); return false; }
+        return true;
+    }
+
+    void createParty(Player p) {
+        if (!outside(p) || party(p.getUniqueId()) != null) return;
+        parties.add(new Party(p.getUniqueId()));
+        p.sendMessage(ChatColor.GREEN + "[分隊] " + ChatColor.WHITE + "分隊を作りました");
+    }
+
+    void joinParty(Player p, Party q) {
+        if (!outside(p) || party(p.getUniqueId()) != null) return;
+        if (!parties.contains(q)) { p.sendMessage(ChatColor.RED + "その分隊は解散しました"); return; }
+        if (q.full()) { p.sendMessage(ChatColor.RED + "その分隊は満員です"); return; }
+        q.members.add(p.getUniqueId());
+        tell(q, p.getName() + " が分隊に入りました");
+    }
+
+    void leaveParty(Player p) {
+        if (!outside(p) || party(p.getUniqueId()) == null) return;
+        drop(p.getUniqueId(), p.getName() + " が分隊を抜けました");
+        p.sendMessage(ChatColor.GREEN + "[分隊] " + ChatColor.WHITE + "分隊を抜けました");
+    }
+
+    /** 分隊長がメンバーを外す */
+    void kick(Player p, UUID target) {
+        Party q = party(p.getUniqueId());
+        if (!outside(p) || q == null || !p.getUniqueId().equals(q.leader()) || target.equals(q.leader()) || !q.members.contains(target)) return;
+        String name = Bukkit.getOfflinePlayer(target).getName();
+        tell(q, name + " を分隊から外しました");
+        q.members.remove(target);
+    }
+
+    void toggleFill(Player p) {
+        Party q = party(p.getUniqueId());
+        if (!outside(p) || q == null || !p.getUniqueId().equals(q.leader())) return;
+        q.fill = !q.fill;
+        tell(q, q.fill ? "足りない分を NPC で補います" : "この分隊は NPC で補いません");
+    }
+
+    /** 分隊から外す。分隊長なら次の人が分隊長。空になれば解散 */
+    private void drop(UUID id, String text) {
+        Party q = party(id);
+        if (q == null) return;
+        boolean led = id.equals(q.leader());
+        q.members.remove(id);
+        if (q.members.isEmpty()) parties.remove(q);
+        else {
+            tell(q, text);
+            if (led) tell(q, Bukkit.getOfflinePlayer(q.leader()).getName() + " が分隊長になりました");
+        }
+    }
+
     // ------------------------------------------------------------ コマンド
     /** 分隊チャット */
     void chat(Player p, String text) {
         Fighter f = fighter(p);
-        if (f == null || f.squad == null || text.isBlank()) return;
+        if (f == null) {
+            Party q = party(p.getUniqueId());
+            if (q != null && !text.isBlank()) tell(q, p.getName() + ": " + text);
+            return;
+        }
+        if (f.squad == null || text.isBlank()) return;
         for (Fighter m : f.squad.members) if (m instanceof Trooper t && t.player() != null) t.player().sendMessage(ChatColor.GREEN + "[" + f.squad.name + "分隊] " + ChatColor.WHITE + p.getName() + ": " + text);
     }
 }

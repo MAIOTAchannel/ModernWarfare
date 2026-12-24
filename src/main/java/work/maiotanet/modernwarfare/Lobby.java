@@ -236,6 +236,7 @@ final class Lobby implements Listener {
         Kit kit = game.loadouts().kit(p.getUniqueId());
         inv.setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
         inv.setItem(1, plugin.items().create("pistol"));
+        inv.setItem(2, tool(Material.WHITE_BANNER, "party", "分隊を組む", "仲間と同じ分隊で試合に出る。NPC で補うかも選べます"));
         inv.setItem(4, tool(Material.SMITHING_TABLE, "kit", "兵科と武器を選ぶ", "兵科ごとに主武器と発射器を決める。対戦に引き継がれます"));
         second(p, kit);
         inv.setItem(5, tool(Material.BARRIER, "tidy", "車両を片付ける", "自分が出した車両とロボット犬をすべて消す"));
@@ -375,6 +376,7 @@ final class Lobby implements Listener {
                 Items.hud(p, n == 0 ? ChatColor.GRAY + "出している車両はありません" : ChatColor.GREEN + "" + n + "台を片付けました");
                 if (n > 0) p.playSound(p, "modernwarfare:vehicle.pack", SoundCategory.PLAYERS, 1, 1);
             } else if (in(p) && id.equals("kit")) game.menu().armory(p);
+            else if (in(p) && id.equals("party")) game.menu().party(p);
             else if (in(p)) p.performCommand(switch (id) { case "armory" -> "mw menu"; case "play" -> "mw play"; default -> "mw leave"; });
         });
     }

@@ -29,6 +29,7 @@ final class GameMenu implements Listener {
         Match match;            // 対戦中の画面なら、その試合と本人
         Trooper trooper;
         boolean chart;          // 出撃画面(開いている間、中身を更新する)
+        boolean party;          // ロビーの分隊の画面(同上)
         @Override public Inventory getInventory() { return inv; }
     }
 
@@ -94,6 +95,7 @@ final class GameMenu implements Listener {
                     ok ? () -> { p.closeInventory(); game.start(p, d, mode, size); } : null);
             i += 2;
         }
+        put(m, 53, icon(Material.WHITE_BANNER, "分隊を組む", false, "仲間と同じ分隊で試合に出る"), () -> party(p));
         p.openInventory(m.inv);
     }
 
@@ -108,7 +110,56 @@ final class GameMenu implements Listener {
         }
         put(m, 22, icon(Material.COMPASS, "おまかせで参加", false, "人数の少ない側に入ります"), () -> { p.closeInventory(); game.join(p, null); });
         put(m, 49, icon(Material.SMITHING_TABLE, "兵科と武器を選ぶ", false, "兵科ごとに主武器と発射器を決める"), () -> armory(p));
+        put(m, 53, icon(Material.WHITE_BANNER, "分隊を組む", false, "仲間と同じ分隊で試合に出る"), () -> party(p));
         p.openInventory(m.inv);
+    }
+
+    // ------------------------------------------------------------ ロビーの分隊
+    void party(Player p) {
+        if (!game.outside(p)) return;
+        Menu m = menu("分隊を組む");
+        m.party = true;
+        partyFill(m, p);
+        p.openInventory(m.inv);
+    }
+
+    /** 開いている分隊の画面を、今の状況に合わせる */
+    void refreshParties() {
+        for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder() instanceof Menu m && m.party && game.fighter(p.getUniqueId()) == null) partyFill(m, p);
+    }
+
+    private void partyFill(Menu m, Player p) {
+        m.inv.clear();
+        m.act.clear();
+        Party own = game.party(p.getUniqueId());
+        if (own == null) {
+            put(m, 4, icon(Material.LIME_BANNER, "分隊を作る", false, "あなたが分隊長になります"), () -> { game.createParty(p); refreshParties(); });
+            int i = 9;
+            for (Party q : game.parties) {
+                List<String> l = new ArrayList<>();
+                for (java.util.UUID u : q.members) l.add((u.equals(q.leader()) ? "★ " : "・") + Bukkit.getOfflinePlayer(u).getName());
+                l.add(q.fill ? "足りない分は NPC で補う" : "NPC で補わない");
+                l.add(q.full() ? "満員" : ChatColor.YELLOW + "クリックで入る");
+                put(m, i++, icon(Material.WHITE_BANNER, Bukkit.getOfflinePlayer(q.leader()).getName() + " の分隊 (" + q.members.size() + "/" + Squad.SIZE + ")", false, l.toArray(String[]::new)),
+                        () -> { game.joinParty(p, q); refreshParties(); });
+                if (i >= 54) break;
+            }
+            return;
+        }
+        boolean lead = p.getUniqueId().equals(own.leader());
+        int i = 10;
+        for (java.util.UUID u : own.members) {
+            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+            if (head.getItemMeta() instanceof org.bukkit.inventory.meta.SkullMeta s) { s.setOwningPlayer(Bukkit.getOfflinePlayer(u)); head.setItemMeta(s); }
+            boolean can = lead && !u.equals(own.leader());
+            put(m, i++, icon(head, Bukkit.getOfflinePlayer(u).getName(), false, u.equals(own.leader()) ? "★ 分隊長" : "分隊員", can ? ChatColor.YELLOW + "クリックで分隊から外す" : null),
+                    can ? () -> { game.kick(p, u); refreshParties(); } : null);
+        }
+        put(m, 22, icon(own.fill ? Material.LIME_DYE : Material.GRAY_DYE, own.fill ? "足りない分を NPC で補う" : "NPC で補わない", own.fill,
+                "補う: 4人に足りない分の席に NPC が入ります", "補わない: この分隊はメンバーだけで組みます",
+                "NPC を入れないのはこの分隊だけです。", "チームの人数は変わらず、NPC は別の分隊を作ります",
+                lead ? ChatColor.YELLOW + "クリックで切り替え" : "変えられるのは分隊長だけです"), lead ? () -> { game.toggleFill(p); refreshParties(); } : null);
+        put(m, 40, icon(Material.OAK_DOOR, "分隊を抜ける", false), () -> { game.leaveParty(p); refreshParties(); });
     }
 
     // ------------------------------------------------------------ 出撃
@@ -148,7 +199,7 @@ final class GameMenu implements Listener {
         for (Fighter f : t.squad.members) {
             if (f == t || !f.present() && !f.down) continue;
             boolean ok = spawns.stream().anyMatch(s -> s.key().equals("mate" + f.id));
-            pin(m, p, t, Chart.slot(x.map, f.location()), ok ? Material.PLAYER_HEAD : Material.SKELETON_SKULL, "分隊員 " + f.name, "mate" + f.id, ok, ok ? null : f.down ? "倒れています" : "交戦中か、空にいます");
+            pin(m, p, t, Chart.slot(x.map, f.location()), ok ? Material.PLAYER_HEAD : Material.SKELETON_SKULL, f.mark(true, true) + ChatColor.WHITE + " 分隊員 " + f.name, "mate" + f.id, ok, ok ? null : f.down ? "倒れています" : "交戦中か、空にいます");
         }
         put(m, 6, icon(game.loadouts().gun(p.getUniqueId(), t.kit), "兵科: " + t.kit.label, false, t.kit.desc, ChatColor.YELLOW + "クリックで変更"), () -> kits(p, t));
         gun(m, 7, p, t, t.kit, false);
@@ -170,7 +221,11 @@ final class GameMenu implements Listener {
             if (i > 44) break;
         }
         }
-        put(m, 51, icon(Material.WHITE_BANNER, "分隊", false, t.squad.name + "分隊 " + t.squad.members.size() + "/4", "移動・分隊長の指示"), () -> squads(p));
+        List<String> mates = new ArrayList<>();
+        mates.add(t.squad.name + "分隊 " + t.squad.members.size() + "/4");
+        for (Fighter f : t.squad.members) if (f != t) mates.add(f.label(x.phase == Match.Phase.PLAYING));
+        mates.add("移動・分隊長の指示");
+        put(m, 51, icon(Material.WHITE_BANNER, "分隊", false, mates.toArray(String[]::new)), () -> squads(p));
         put(m, 52, icon(Material.MAP, "使い方", false, "地図の印を選ぶと、右にその場所から", "出る方法(徒歩・車両)が並びます", "旗=拠点  頭=分隊員  ベッド=本拠地"), null);
         put(m, 53, icon(Material.OAK_DOOR, "試合から抜ける", false, "元の場所と持ち物に戻ります"), () -> { p.closeInventory(); game.leave(p); });
     }
@@ -359,10 +414,13 @@ final class GameMenu implements Listener {
         int i = 0;
         for (Squad q : x.squads.get(t.side)) {
             List<String> l = new ArrayList<>();
-            for (Fighter f : q.members) l.add((f == q.leader() ? "★ " : "・") + f.name + (f instanceof Bot ? " (NPC)" : "") + "  " + f.score + "点");
+            for (Fighter f : q.members) l.add((f == q.leader() ? "★ " : "・") + f.label(x.phase == Match.Phase.PLAYING) + ChatColor.GRAY + (f instanceof Bot ? " (NPC)" : "") + "  " + f.score + "点");
+            if (q.closed) l.add("NPCなし");
             Flag g = q.order != null ? q.order : q.goal;
             if (g != null) l.add((q.order != null ? "指示: " : "目標: ") + g.key + " " + g.name);
-            l.add(t.squad == q ? "所属中" : q.members.stream().allMatch(f -> f instanceof Trooper) && q.full() ? "満員" : ChatColor.YELLOW + "クリックで入る(NPC と交代)");
+            l.add(t.squad == q ? "所属中" : q.members.stream().allMatch(f -> f instanceof Trooper) && q.full() ? "満員" : ChatColor.YELLOW + (q.closed ? "クリックで入る" : "クリックで入る(NPC と交代)"));
+            if (i == 18) i = 27;            // 18〜26 は指示の段
+            if (i > 44) break;
             put(m, i++, icon(t.side.wool, q.name + "分隊", t.squad == q, l.toArray(String[]::new)), () -> {
                 if (t.down) { p.sendMessage(ChatColor.RED + "倒れている間は分隊を移れません"); return; }
                 if (x.assign(t, q)) p.playSound(p, "modernwarfare:gun.aim", SoundCategory.MASTER, 1, 1.2f); else p.sendMessage(ChatColor.RED + "その分隊は満員です");

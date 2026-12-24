@@ -28,7 +28,7 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 
 ## Installation
 
-1. Put `ModernWarfare-1.0.2.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
+1. Put `ModernWarfare-1.0.3.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
 2. Players are sent the resource pack automatically when they join. The built-in pack server uses **TCP 8163**, so open that port too on a public server.
 3. If you cannot open the port, host the pack elsewhere and set its URL as `resource-pack.url` in `plugins/ModernWarfare/config.yml`.
    The pack itself is `ModernWarfare-ResourcePack.zip` in Releases.
@@ -81,6 +81,7 @@ Players first enter the **lobby world** `mw_lobby`. Their items and location are
 
 - Shooting range: 25 targets at 10 to 100 m (some moving) and 3 target vehicles. Hits show damage and distance, and ammo refills automatically.
 - Classes and weapons (the smithing table item, or the `/mw play` screen): choose a main weapon and launcher for each class. You can try them on the spot, and they carry over to matches.
+- Squads (the white banner item, `/mw squad`, or the `/mw play` screen): create a squad or join one (up to 4 players). The squad persists across matches and plays on the same team in the same squad. The leader can remove members and choose **whether NPCs fill the empty places**. With filling off, only members are in that squad (team sizes do not change; the NPCs form other squads). Leaving the server removes you from the squad, and if the leader leaves, the next member takes over. Your squad is shown below the Tab list.
 - The armory (`/mw menu`) is free here, and you take no damage.
 - Vehicle yard (225 × 204 blocks, with hills, earth banks and a runway): take out any vehicle and try it. In the lobby world, vehicles can only be placed inside this yard. To remove your own vehicle, sneak and right-click it, or use the "車両を片付ける" (clear vehicles) item.
 - When a match starts, everyone in the lobby joins automatically, and returns here when it ends.
@@ -104,6 +105,8 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 - Classes are Assault, Engineer, Support, Medic and Recon. Choose the main weapon for each class in the lobby world or on the deploy screen. Attachments carry over to your next deployment. While waiting to deploy, sneak to open the screen.
 - The **left side of the deploy screen is the map**, with flags (lettered markers), your base (bed) and squadmates (heads) at their real positions. Select a marker to see the ways to deploy from it on the right. Click the same marker again to deploy on foot.
 - The **minimap** on the right of the screen shows your heading (arrow), squadmates (green diamonds), allies (dots), downed allies (×) and flags (letters). Enemies are not shown.
+- The sidebar shows tickets, remaining time and flags, the minimap, and **the names of your squadmates and whether they are alive**. The direction, distance, capture progress and contested state of the nearest (or ordered) flag are on the bar at the top of the screen.
+- **Tab** opens the scoreboard: blue on the left and red on the right, NPCs included, with kills/deaths and score. Your squad is pinned on top in green. The mark before a name means ● alive, ✚ downed (allies only), ✖ dead or waiting to deploy. Downed enemies look dead. With 20 or more soldiers per team, the list turns its pages every few seconds to show everyone (your squad always stays visible).
 - You can **deploy already seated in a vehicle**, from those parked at your base or from vehicle depots at some flags (while your team holds the flag and it is not contested). The list shows how many are left, the restock time, the team limit and the wait before your next request.
 - During a match, `/mw menu` lets you collect a vehicle from a depot within 60 m. It needs the `modernwarfare.menu.match` permission (operators by default) and is blocked for 5 seconds after taking damage.
 - In **Breakthrough**, both teams deploy from the flags one step behind the ones being fought over. With no flag behind (the attackers' first sector and the defenders' last), you deploy from your base.
@@ -128,7 +131,7 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 | `/mw play` | Host or join a match, or open the deploy screen |
 | `/mw lobby` | Go to the lobby world |
 | `/mw join` / `/mw leave` | Join (add `blue` or `red` to choose a team) / Leave |
-| `/mw squad` / `/mw s <text>` | Squad screen / Squad chat |
+| `/mw squad` / `/mw s <text>` | Squad screen / Squad chat (outside a match: the squad forming screen and chat to that squad) |
 | `/mw radio` | Radio. `/mw radio enemy` sends a call directly (`/mw r` also works) |
 | `/mw prone` | Go prone or get up |
 | `/mw stop` | End the match (admin) |
@@ -203,7 +206,7 @@ The jar is written to `target/`. You need JDK 25, Maven, Python 3 and ffmpeg. Se
 - `tools/sounds.py`: sound synthesis (`--sheet` writes waveforms to `build/preview/_sounds.png`)
 - `resourcepack/`: contents of the generated resource pack
 - `tools/camera/`: capture client and scene list for the trailer
-- `tools/servertest/run.sh <stage>`: automated tests on a real server. Stages: `ground air guns auto dog`, all guns `arms0` to `arms3`, all vehicles `motor0` to `motor7`, matches `warc_<map>` and `warb_<map>`, lobby `lobby` and `lobby2`, movement `stance`, map overviews `chart`, 128-soldier load `bigc<map>`, match length `longc0<map>` (run in Git Bash, needs `run/spigot-26.3.jar`)
+- `tools/servertest/run.sh <stage>`: automated tests on a real server. Stages: `ground air guns auto dog`, all guns `arms0` to `arms3`, all vehicles `motor0` to `motor7`, matches `warc_<map>` and `warb_<map>`, lobby `lobby` and `lobby2`, lobby squads and the Tab list `squad`, movement `stance`, map overviews `chart`, 128-soldier load `bigc<map>`, match length `longc0<map>` (run in Git Bash, needs `run/spigot-26.3.jar`)
 
 ## License
 

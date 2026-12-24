@@ -408,6 +408,7 @@ final class Match {
         for (Side s : Side.values()) for (Squad q : squads.get(s)) {
             if (q.order != null && (!q.order.open || mode == Mode.BREAKTHROUGH && q.order.owner == Side.BLUE && s == Side.BLUE)) q.order = null;
             if (q.order != null && q.members.stream().noneMatch(m -> m instanceof Trooper)) { q.order = null; q.rethink = 0; }        // 指示した分隊長が抜けた
+            if (q.members.isEmpty()) { q.goal = null; continue; }
             if (q.order != null) { q.goal = q.order; continue; }
             if (now < q.rethink && q.goal != null && q.goal.open) continue;
             q.rethink = now + 400 + random.nextInt(400);
@@ -549,10 +550,14 @@ final class Match {
                 fighters.put(b.id, b);
                 assign(b, null);
             }
-            if (n > perSide) fighters.values().stream().filter(f -> f instanceof Bot && f.side == s && (!f.alive && !f.down || f.squad == null || f.squad.members.size() > Squad.SIZE)).findFirst()
-                    .or(() -> fighters.values().stream().filter(f -> f instanceof Bot && f.side == s).findFirst()).ifPresent(f -> dismiss((Bot) f));
+            // プレイヤーの分隊からは外さない。次に、戦場にいない NPC、人数の少ない分隊の順
+            if (n > perSide) fighters.values().stream().filter(f -> f instanceof Bot && f.side == s)
+                    .min(Comparator.comparingInt((Fighter f) -> manned(f.squad) ? 1 : 0).thenComparingInt(f -> f.alive || f.down ? 1 : 0).thenComparingInt(f -> f.squad == null ? 0 : f.squad.members.size()))
+                    .ifPresent(f -> dismiss((Bot) f));
         }
     }
+
+    private static boolean manned(Squad q) { return q != null && q.members.stream().anyMatch(m -> m instanceof Trooper); }
 
     /** 仮死のまま抜けた人も戦死に数える */
     private void abandon(Fighter f) {
@@ -570,34 +575,88 @@ final class Match {
         if (down) abandon(b);
     }
 
-    /** 分隊へ入れる。満員なら NPC と入れ替える */
+    /** 分隊へ入れる。満員なら NPC と入れ替える。want が無ければ自動で選ぶ */
     boolean assign(Fighter f, Squad want) {
         List<Squad> l = squads.get(f.side);
         Squad q = want;
-        if (q == null) q = l.stream().filter(x -> !x.full()).min(Comparator.comparingInt(x -> f instanceof Trooper && x.members.stream().anyMatch(m -> m instanceof Trooper) ? 0 : 1)).orElse(l.getFirst());
-        if (want == null && q.full()) q = l.stream().filter(x -> x.members.stream().anyMatch(m -> m instanceof Bot && f instanceof Trooper)).findFirst().orElse(null);
-        if (q == null) l.add(q = new Squad(l.size() < Squad.NAMES.length ? Squad.NAMES[l.size()] : "第" + (l.size() + 1), f.side));     // どこも満員なら分隊を増やす
+        if (q == null) {
+            boolean human = f instanceof Trooper;
+            // プレイヤーは、ロビーの分隊が予約した分隊をできるだけ避ける。NPC は NPC なしの分隊に入れない
+            q = l.stream().filter(x -> !x.closed && !x.full() && (!human || x.party == null))
+                    .min(Comparator.comparingInt(x -> manned(x) ? 0 : 1)).orElse(null);         // NPC も、プレイヤーのいる分隊から埋める
+            if (q == null && human) q = l.stream().filter(x -> x.party == null && x.members.stream().anyMatch(m -> m instanceof Bot)).findFirst()
+                    .or(() -> l.stream().filter(x -> !x.closed && (!x.full() || x.members.stream().anyMatch(m -> m instanceof Bot))).findFirst()).orElse(null);
+            if (q == null) l.add(q = squad(f.side));        // どこも満員なら分隊を増やす
+        }
         if (q == f.squad) return true;
+        if (q.closed && f instanceof Bot) return false;
+        Fighter bot = null;
         if (q.full()) {
             if (f instanceof Bot) return false;
-            Fighter bot = q.members.stream().filter(m -> m instanceof Bot).findFirst().orElse(null);
+            bot = q.members.stream().filter(m -> m instanceof Bot).findFirst().orElse(null);
             if (bot == null) return false;
             q.members.remove(bot);
-            Squad back = f.squad;
             bot.squad = null;
-            if (back != null) { back.members.remove(f); f.squad = null; back.members.add(bot); bot.squad = back; }
-            else { Squad free = l.stream().filter(x -> !x.full()).findFirst().orElse(null); if (free != null) { free.members.add(bot); bot.squad = free; } }
         }
-        if (f.squad != null) f.squad.members.remove(f);
+        Squad back = f.squad;
+        if (back != null) { back.members.remove(f); release(back); }
         q.members.add(f);
         f.squad = q;
+        if (bot != null) {
+            if (back != null && !back.closed && !back.full()) { back.members.add(bot); bot.squad = back; }
+            else assign(bot, null);
+        }
         return true;
+    }
+
+    private Squad squad(Side s) {
+        int n = squads.get(s).size();
+        return new Squad(n < Squad.NAMES.length ? Squad.NAMES[n] : "第" + (n + 1), s);
+    }
+
+    /** ロビーの分隊の仲間で、この試合にいる人 */
+    private Trooper mate(Party party, UUID self) {
+        return party == null ? null : troopers().stream().filter(o -> !o.id.equals(self) && party.members.contains(o.id)).findFirst().orElse(null);
+    }
+
+    /** 参加した人、陣営を替えた人の分隊を決める。ロビーの分隊の仲間は同じ分隊へ */
+    private void seat(Trooper t) {
+        Party party = game.party(t.id);
+        if (party != null) {
+            Squad q = squads.get(t.side).stream().filter(x -> x.party == party).findFirst().orElse(null);
+            if (q == null && mate(party, t.id) == null) q = reserve(t.side, party);
+            if (q != null && assign(t, q)) return;
+        }
+        assign(t, null);
+    }
+
+    /** プレイヤーのいない分隊を、ロビーの分隊のために取っておく */
+    private Squad reserve(Side s, Party party) {
+        List<Squad> l = squads.get(s);
+        Squad q = l.stream().filter(x -> x.party == null && x.members.stream().noneMatch(m -> m instanceof Trooper)).findFirst().orElse(null);
+        if (q == null) l.add(q = squad(s));
+        q.party = party;
+        q.closed = !party.fill;
+        if (q.closed) for (Fighter b : List.copyOf(q.members)) {
+            q.members.remove(b);
+            b.squad = null;
+            assign(b, null);
+        }
+        return q;
+    }
+
+    /** プレイヤーがいなくなった分隊は、予約を解く */
+    private void release(Squad q) {
+        if (q.members.stream().anyMatch(m -> m instanceof Trooper)) return;
+        q.party = null;
+        q.closed = false;
     }
 
     // ------------------------------------------------------------ プレイヤー
     Trooper join(Player p, Side want) {
         long b = troopers().stream().filter(t -> t.side == Side.BLUE).count(), r = troopers().size() - b;
-        Side s = want != null ? want : b <= r ? Side.BLUE : Side.RED;
+        Trooper mate = mate(game.party(p.getUniqueId()), p.getUniqueId());
+        Side s = want != null ? want : mate != null ? mate.side : b <= r ? Side.BLUE : Side.RED;
         Trooper old = past.get(p.getUniqueId()) instanceof Trooper o ? o : null;
         if (old != null && old.side != s && plugin.now() < sideAt.getOrDefault(p.getUniqueId(), 0)) { s = old.side; p.sendMessage(ChatColor.YELLOW + "陣営を替えたばかりなので、" + s.label + " に戻ります"); }
         if (old != null && old.side != s) sideAt.put(p.getUniqueId(), plugin.now() + SWITCH);
@@ -607,11 +666,12 @@ final class Match {
         t.kit = game.loadouts().kit(p.getUniqueId());
         fighters.put(p.getUniqueId(), t);
         enlist(t, p);
-        assign(t, null);
+        seat(t);
         p.setScoreboard(board);
         t.hud = List.of();
         if (phase == Phase.PLAYING) stage(t, Math.max(0, backAt.getOrDefault(t.id, 0) - plugin.now()));
         else p.sendMessage(ChatColor.YELLOW + map.name() + " を準備しています。終わると自動で移動します");
+        if (fighters.get(t.id) == t) game.tab().show(this, t);
         return t;
     }
 
@@ -623,11 +683,12 @@ final class Match {
         sideAt.put(t.id, plugin.now() + SWITCH);
         if (t.alive || t.down) kill(t, null);
         t.squad.members.remove(t);
+        release(t.squad);
         t.squad = null;
         board.getTeam(t.side.name()).removeEntry(p.getName());
         t.side = t.side.other();
         enlist(t, p);
-        assign(t, null);
+        seat(t);
         p.sendMessage(t.side.text() + ChatColor.WHITE + " に移りました");
     }
 
@@ -638,7 +699,8 @@ final class Match {
         rescue.drop(t);
         fighters.remove(t.id);
         past.put(t.id, t);
-        if (t.squad != null) t.squad.members.remove(t);
+        if (t.squad != null) { t.squad.members.remove(t); release(t.squad); }
+        game.tab().clear(t.id);
         t.bar.removeAll();
         Team team = board.getTeam(t.side.name());
         if (team != null) team.removeEntry(t.name);
@@ -833,7 +895,7 @@ final class Match {
             arrow = new String[]{"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"}[Math.floorMod(Math.round(a / 45), 8)];
         }
         String st = g.contested() ? ChatColor.YELLOW + " 交戦中 " + Side.BLUE.chat + g.blue + ChatColor.WHITE + ":" + Side.RED.chat + g.red
-                : g.inside(l) && Math.abs(g.progress) < 100 ? ChatColor.WHITE + " 占領中 " + Math.round(Math.abs(g.progress)) + "%" : "";
+                : Math.abs(g.progress) < 100 && g.progress != 0 ? ChatColor.WHITE + (g.inside(l) ? " 占領中 " : " ") + Math.round(Math.abs(g.progress)) + "%" : "";
         t.bar.setTitle(ChatColor.WHITE + arrow + " " + g.chat() + ChatColor.BOLD + g.key + ChatColor.RESET + g.chat() + " " + g.name + ChatColor.WHITE + "  " + Math.round(g.at.distance(l)) + "m" + st);
         t.bar.setProgress(Math.min(1, Math.abs(g.progress) / 100));
         t.bar.setColor(g.progress > 0 ? BarColor.BLUE : g.progress < 0 ? BarColor.RED : BarColor.WHITE);
@@ -1202,17 +1264,20 @@ final class Match {
     }
 
     // ------------------------------------------------------------ 表示
-    /** 右の情報欄。上から 戦力・拠点・ミニマップ(下地の行に続く行へ印を重ねる)・近くの拠点。行数は変えない */
+    int timeLeft() { return Math.max(0, plugin.getConfig().getInt("game.time-limit", 60) * 60 - (plugin.now() - startedAt) / 20); }
+
+    /** 右の情報欄。上から 戦力・残り時間と拠点・ミニマップ(下地の行に続く行へ印を重ねる)・分隊員。行数は変えない(クライアントは15行まで) */
     private void hud(Trooper t, int now) {
         Player p = t.player();
         if (p == null || !t.entered) return;
+        if (!t.alive && p.getWorld() == world) compass(t, p, p.getLocation());      // 出撃待ちや仮死の間も、画面上部の拠点を更新する
         List<String> l = new ArrayList<>();
-        int left = Math.max(0, plugin.getConfig().getInt("game.time-limit", 60) * 60 - (now - startedAt) / 20);
+        int left = timeLeft();
         l.add(Side.BLUE.text() + ChatColor.WHITE + " " + (int) Math.ceil(tickets.get(Side.BLUE)) + "  " + Side.RED.text() + ChatColor.WHITE + " " + (mode == Mode.BREAKTHROUGH ? "防衛" : (int) Math.ceil(tickets.get(Side.RED))));
-        l.add(ChatColor.GRAY + "残り " + left / 60 + ":" + String.format("%02d", left % 60) + (mode == Mode.BREAKTHROUGH ? ChatColor.YELLOW + "  区画 " + (sector + 1) + "/" + map.sectors().size() : ""));
-        StringBuilder k = new StringBuilder();
-        for (Flag g : flags) k.append(g.contested() ? ChatColor.YELLOW : g.chat()).append(g.key).append(' ');
-        l.add(k.toString().trim());
+        StringBuilder k = new StringBuilder(ChatColor.GRAY + "" + left / 60 + ":" + String.format("%02d", left % 60) + " ");
+        for (Flag g : flags) k.append(' ').append(g.contested() ? ChatColor.YELLOW : g.chat()).append(g.key);
+        if (mode == Mode.BREAKTHROUGH) k.append(ChatColor.YELLOW).append(" 区画").append(sector + 1).append('/').append(map.sectors().size());
+        l.add(k.toString());
         l.add(Chart.ground(map));
         StringBuilder m = new StringBuilder();
         for (Flag g : flags) m.append(Chart.mark(map, g.at, Chart.FLAG + g.key.charAt(0) - 'A', g.contested() ? ChatColor.YELLOW : g.chat()));
@@ -1221,8 +1286,8 @@ final class Match {
         if (t.alive || t.down) m.append(Chart.mark(map, p.getLocation(), t.down ? Chart.DOWN : Chart.arrow(p.getLocation().getYaw()), ChatColor.WHITE));
         l.add(m.toString());
         for (int i = 2; i < Chart.ROWS; i++) l.add("");
-        Flag near = flags.stream().filter(g -> g.open).min(Comparator.comparingDouble(g -> g.at.getWorld() == p.getWorld() ? g.at.distanceSquared(p.getLocation()) : 0)).orElse(null);
-        l.add(near == null ? "" : (near.contested() ? ChatColor.YELLOW : near.chat()) + near.key + " " + near.name + (near.contested() ? " ⚔" : "") + (Math.abs(near.progress) < 100 && near.progress != 0 ? ChatColor.GRAY + " " + Math.round(Math.abs(near.progress)) + "%" : ""));
+        List<Fighter> mates = t.squad == null ? List.of() : t.squad.members.stream().filter(f -> f != t).sorted(Comparator.comparingInt(f -> f instanceof Bot ? 1 : 0)).toList();
+        for (int i = 0; i < Squad.SIZE - 1; i++) l.add(i < mates.size() ? mates.get(i).label(true) : "");
         if (now % 100 < 5) t.hud = List.of();           // 取りこぼしに備え、ときどき全部送り直す
         Nms.sidebar(p, "mw", t.hud, l);
         t.hud = l;

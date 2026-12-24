@@ -35,7 +35,43 @@ import java.util.*;
 
 /** 実サーバー上の結合テスト。擬似プレイヤーがパケット処理を通して操作する。結果は "MWT PASS/FAIL" で出す */
 public final class MWTest extends JavaPlugin {
+    /** クライアントの TAB 一覧の写し */
+    static final class Slot { boolean listed; int order; String text = "", profile = ""; }
+
+    static int badPackets, infoPackets;
+
     static final class FakeConnection extends Connection {
+        final Map<UUID, Slot> tab = new HashMap<>();
+        String header = "", footer = "";
+
+        /** 届いた一覧のパケットを反映する。実際に符号化して、壊れた行も見つける */
+        void record(Packet<?> packet) {
+            if (packet instanceof ClientboundPlayerInfoUpdatePacket u) {
+                infoPackets++;
+                try {
+                    var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), MinecraftServer.getServer().registryAccess());
+                    ClientboundPlayerInfoUpdatePacket.STREAM_CODEC.encode(buf, u);
+                } catch (RuntimeException e) { badPackets++; e.printStackTrace(); }
+                for (var e : u.entries()) {
+                    boolean add = u.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.ADD_PLAYER);
+                    Slot s = add ? tab.computeIfAbsent(e.profileId(), k -> new Slot()) : tab.get(e.profileId());
+                    if (s == null) continue;
+                    if (add) s.profile = e.profile().name();
+                    for (var a : u.actions()) switch (a) {
+                        case UPDATE_LISTED -> s.listed = e.listed();
+                        case UPDATE_LIST_ORDER -> s.order = e.listOrder();
+                        case UPDATE_DISPLAY_NAME -> s.text = e.displayName() == null ? "" : org.bukkit.craftbukkit.util.CraftChatMessage.fromComponent(e.displayName());
+                        default -> {}
+                    }
+                }
+            }
+            if (packet instanceof ClientboundPlayerInfoRemovePacket r) r.profileIds().forEach(tab::remove);
+            if (packet instanceof ClientboundTabListPacket t) { header = t.header().getString(); footer = t.footer().getString(); }
+        }
+
+        /** 一覧に出る行。上から */
+        List<Slot> listed() { return tab.values().stream().filter(s -> s.listed).sorted(Comparator.comparingInt(s -> -s.order)).toList(); }
+
         FakeConnection() {
             super(PacketFlow.SERVERBOUND);
             channel = new EmbeddedChannel();
@@ -43,9 +79,9 @@ public final class MWTest extends JavaPlugin {
         }
         @Override public <T extends PacketListener> void setupInboundProtocol(ProtocolInfo<T> p, T l) {}
         @Override public void setupOutboundProtocol(ProtocolInfo<?> p) {}
-        @Override public void send(Packet<?> p) { hear(p); }
-        @Override public void send(Packet<?> p, ChannelFutureListener l) { hear(p); }
-        @Override public void send(Packet<?> p, ChannelFutureListener l, boolean f) { hear(p); }
+        @Override public void send(Packet<?> p) { record(p); hear(p); }
+        @Override public void send(Packet<?> p, ChannelFutureListener l) { record(p); hear(p); }
+        @Override public void send(Packet<?> p, ChannelFutureListener l, boolean f) { record(p); hear(p); }
         @Override public void flushChannel() {}
         @Override public boolean isConnected() { return true; }
     }
@@ -113,6 +149,7 @@ public final class MWTest extends JavaPlugin {
             tick++;
             if (p != null && p.isOnline()) sp = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle();      // 復帰すると実体が替わる
             if (sp != null && p.isOnline()) try { ackTeleport(); if (p.isInsideVehicle()) sp.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Rot(sp.getYRot(), sp.getXRot(), false, false)); sp.doTick(); } catch (Throwable t) { getLogger().log(java.util.logging.Level.SEVERE, "doTick", t); }
+            for (ServerPlayer o : others) if (!o.hasDisconnected()) try { ackTeleport(o); o.doTick(); } catch (Throwable t) { getLogger().log(java.util.logging.Level.SEVERE, "doTick", t); }
             if (firing > 0 && sp != null) { firing--; punch(); }
             if (until != null) { if (!until.getAsBoolean() && --waiting > 0) return; until = null; }
             if (wait-- > 0) return;
@@ -141,6 +178,7 @@ public final class MWTest extends JavaPlugin {
                 if (phase.equals("stance")) { stance(); water(); }
                 if (phase.equals("lobby")) lobby();
                 if (phase.equals("lobby2")) lobby2();
+                if (phase.equals("squad")) squad();
                 if (phase.startsWith("arms")) { join(); arsenal(phase.charAt(4) - '0'); }
                 if (phase.startsWith("motor")) { join(); motor(phase.charAt(5) - '0'); }
                 if (phase.startsWith("chart")) charts(phase.substring(5));
@@ -179,7 +217,8 @@ public final class MWTest extends JavaPlugin {
     }
     void look(float yaw, float pitch) { sp.absSnapRotationTo(yaw, pitch); }
     /** 本物のクライアントと同じく、サーバーからの位置変更に応答する */
-    void ackTeleport() throws ReflectiveOperationException {
+    void ackTeleport() throws ReflectiveOperationException { ackTeleport(sp); }
+    void ackTeleport(ServerPlayer sp) throws ReflectiveOperationException {
         Field pos = ServerGamePacketListenerImpl.class.getDeclaredField("awaitingPositionFromClient"), id = ServerGamePacketListenerImpl.class.getDeclaredField("awaitingTeleport");
         pos.setAccessible(true); id.setAccessible(true);
         Vec3 v = (Vec3) pos.get(sp.connection);
@@ -814,7 +853,7 @@ public final class MWTest extends JavaPlugin {
             check("画面表示", p.getScoreboard().getObjective("mw") != null, "");
             List<?> hud = (List<?>) get2(trooper(), "hud");
             getLogger().info("MWHUD " + String.join("|", hud.stream().map(String::valueOf).toList()));
-            check("ミニマップに拠点と味方が出る", hud.size() == 14 && hud.get(4).toString().chars().filter(c -> c >= 0xE200 && c < 0xEC00).count() >= 7 + fighters().stream().filter(f -> f != trooper() && alive(f) && get2(f, "side") == get2(trooper(), "side")).count(), hud.size() + "行");
+            check("ミニマップに拠点と味方が出る", hud.size() == 15 && hud.get(3).toString().chars().filter(c -> c >= 0xE200 && c < 0xEC00).count() >= 7 + fighters().stream().filter(f -> f != trooper() && alive(f) && get2(f, "side") == get2(trooper(), "side")).count(), hud.size() + "行");
         });
         // 被弾して戦死 → 出撃待ち → 再出撃
         then(5, () -> { if (!alive(trooper())) call(match, "deploy", trooper(), ((List<?>) call(match, "spawns", trooper())).getFirst()); });
@@ -1131,6 +1170,240 @@ public final class MWTest extends JavaPlugin {
         then(5, () -> check("解除で立つ", !prone(), p.getPose()));
     }
     boolean prone() { return (boolean) call(call(mw, "stance"), "prone", p); }
+
+    // ---- ロビーの分隊と TAB の成績表
+    final List<ServerPlayer> others = new ArrayList<>();
+    Player buddy, rival;
+    Object party, mine, foe;
+
+    Player fake(String name) {
+        MinecraftServer srv = MinecraftServer.getServer();
+        GameProfile gp = new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name);
+        ServerPlayer o = new ServerPlayer(srv, ((org.bukkit.craftbukkit.CraftWorld) w).getHandle(), gp, ClientInformation.createDefault());
+        srv.getPlayerList().placeNewPlayer(new FakeConnection(), o, CommonListenerCookie.createInitial(gp, false));
+        o.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        others.add(o);
+        return o.getBukkitEntity();
+    }
+    FakeConnection client(Player x) {
+        try {
+            Field f = net.minecraft.server.network.ServerCommonPacketListenerImpl.class.getDeclaredField("connection");
+            f.setAccessible(true);
+            return (FakeConnection) f.get(((org.bukkit.craftbukkit.entity.CraftPlayer) x).getHandle().connection);
+        } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+    }
+    void click(Player x, int slot) {
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.inventory.InventoryClickEvent(x.getOpenInventory(), org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER, slot, org.bukkit.event.inventory.ClickType.LEFT, org.bukkit.event.inventory.InventoryAction.PICKUP_ALL));
+    }
+    String item(Player x, int slot) {
+        ItemStack st = x.getOpenInventory().getTopInventory().getItem(slot);
+        return st == null ? "" : ChatColor.stripColor(st.getItemMeta().getItemName() + " " + String.join(" ", Objects.requireNonNullElse(st.getItemMeta().getLore(), List.of())));
+    }
+    Object partyOf(Player x) { return call(game, "party", x.getUniqueId()); }
+    List<?> members(Object q) { return (List<?>) get(q, "members"); }
+    Object of(Player x) { return call(match, "fighter", x.getUniqueId()); }
+    Object squadOf(Object f) { return get2(f, "squad"); }
+    List<?> inSquad(Object q) { return (List<?>) get(q, "members"); }
+    long bots(Object q) { return inSquad(q).stream().filter(f -> f.getClass().getSimpleName().equals("Bot")).count(); }
+    long count(int i) { return (long) call(match, "count", side(i)); }
+    static String plain(String s) { return ChatColor.stripColor(s); }
+    /** x の TAB で、その名前の行(印と色つき) */
+    String row(Player x, String name) {
+        return client(x).listed().stream().map(s -> s.text).filter(s -> (" " + plain(s) + " ").contains(" " + name + " ")).findFirst().orElse("");
+    }
+    static String markOf(String row) { return row.isEmpty() ? "" : plain(row).substring(0, 1); }
+    String nameOf(Object f) { return (String) get2(f, "name"); }
+    List<String> sidebar(Player x) { return ((List<?>) get2(of(x), "hud")).stream().map(String::valueOf).toList(); }
+    static final List<String> SQUADS = List.of("アルファ", "ブラボー", "チャーリー", "デルタ", "エコー", "フォックス", "ゴルフ", "ホテル");
+    boolean noSquadName(String s) { return SQUADS.stream().noneMatch(s::contains); }
+    /** TAB に出ている本物のプレイヤーの行がなく、足した行が slots 本 */
+    final Set<String> paged = new HashSet<>();
+    boolean pinned = true;
+    void table(String n, Player x, int slots) {
+        List<Slot> l = client(x).listed();
+        boolean real = Bukkit.getOnlinePlayers().stream().anyMatch(o -> client(x).tab.containsKey(o.getUniqueId()) && client(x).tab.get(o.getUniqueId()).listed);
+        check(n, l.size() == slots && !real && l.stream().allMatch(s -> s.profile.length() <= 16) && l.stream().map(s -> s.profile).distinct().count() == slots, l.size() + "行 本物が出ている=" + real);
+    }
+    /** 成績表が残らず、本物のプレイヤーが一覧に戻る */
+    void restored(String n, Player x) {
+        Map<UUID, Slot> t = client(x).tab;
+        boolean ok = t.keySet().stream().allMatch(u -> Bukkit.getPlayer(u) != null) && Bukkit.getOnlinePlayers().stream().allMatch(o -> t.containsKey(o.getUniqueId()) && t.get(o.getUniqueId()).listed);
+        check(n, ok, t.size() + "行 / " + Bukkit.getOnlinePlayers().size() + "人");
+    }
+    void deployAll() {
+        for (Player x : List.of(p, buddy, rival)) {
+            Object t = of(x);
+            if (!(boolean) get2(t, "alive")) call(match, "deploy", t, ((List<?>) call(match, "spawns", t)).getFirst());
+            setf(t, "protectUntil", Integer.MAX_VALUE);
+        }
+    }
+    void startMatch(int size) {
+        Object md = work().getFirst();
+        call(game, "start", p, md, get(mw.getClass().getClassLoader(), "work.maiotanet.modernwarfare.Match$Mode", 0), size);
+        match = call(game, "match");
+    }
+
+    void squad() {
+        join(false);
+        then(5, () -> { p.setOp(true); game = call(mw, "game"); buddy = fake("Buddy"); rival = fake("Rival"); });
+        then(5, () -> { for (Player x : List.of(p, buddy, rival)) Bukkit.dispatchCommand(x, "mw lobby"); });
+        then(30, () -> {
+            ItemStack flag = p.getInventory().getItem(2);
+            check("ホットバーに分隊の道具", flag != null && flag.getType() == Material.WHITE_BANNER, flag);
+            check("分隊なしの表示", client(p).footer.contains("分隊なし"), client(p).footer);
+            p.getInventory().setHeldItemSlot(2);
+            Bukkit.getPluginManager().callEvent(new org.bukkit.event.player.PlayerInteractEvent(p, org.bukkit.event.block.Action.RIGHT_CLICK_AIR, flag, null, BlockFace.SELF, org.bukkit.inventory.EquipmentSlot.HAND));
+        });
+        then(3, () -> { check("道具で分隊の画面が開く", item(p, 4).contains("分隊を作る"), item(p, 4)); Bukkit.dispatchCommand(buddy, "mw squad"); click(p, 4); });
+        then(3, () -> {
+            party = partyOf(p);
+            check("分隊を作る", party != null && members(party).size() == 1 && (boolean) get(party, "fill"), "");
+            check("ほかの人の画面も更新される", item(buddy, 9).contains("Tester の分隊"), item(buddy, 9));
+            click(buddy, 9);
+        });
+        then(3, () -> {
+            check("分隊に入る", partyOf(buddy) == party && members(party).size() == 2 && item(p, 11).contains("Buddy"), members(party));
+            check("分隊員へ知らせる", chat.stream().anyMatch(s -> s.contains("Buddy が分隊に入りました")), "");
+            click(buddy, 22); click(buddy, 10);
+            call(game, "toggleFill", buddy); call(game, "kick", buddy, p.getUniqueId());
+        });
+        then(3, () -> { check("分隊長以外は切り替えも外すこともできない", (boolean) get(party, "fill") && members(party).size() == 2 && partyOf(p) == party, ""); click(p, 11); });
+        then(3, () -> { check("分隊長がメンバーを外す", partyOf(buddy) == null && members(party).size() == 1, members(party)); click(buddy, 9); });
+        then(3, () -> click(p, 22));
+        then(3, () -> {
+            check("分隊長が NPC 補充を切る", !(boolean) get(party, "fill") && partyOf(buddy) == party && item(buddy, 22).contains("NPC で補わない"), item(buddy, 22));
+            chat.clear();
+            Bukkit.dispatchCommand(buddy, "mw s hello");
+            check("試合の外の分隊チャット", chat.stream().filter(s -> s.contains("Buddy: hello")).count() == 2, chat);
+        });
+        then(30, () -> check("待機ワールドに分隊を表示", client(buddy).footer.contains("Tester") && client(buddy).footer.contains("Buddy") && client(buddy).listed().size() == 3, client(buddy).footer + " " + client(buddy).listed().size()));
+        then(3, () -> startMatch(12));
+        then(1, () -> {
+            check("参加した直後に成績表", client(p).listed().size() == 40, client(p).listed().size());
+            check("準備中は灰色の印", row(p, "Tester").startsWith(ChatColor.GRAY + "●"), row(p, "Tester"));
+            await(() -> get(match, "phase").toString().equals("PLAYING"));
+        });
+        then(100, () -> {
+            mine = squadOf(of(p));
+            foe = of(rival);
+            check("分隊は同じ陣営の同じ分隊", get2(of(p), "side") == get2(of(buddy), "side") && squadOf(of(buddy)) == mine && get(mine, "party") == party, "");
+            check("相手は反対の陣営", get2(foe, "side") != get2(of(p), "side"), "");
+            check("NPC なしの分隊", (boolean) get(mine, "closed") && bots(mine) == 0 && inSquad(mine).size() == 2, inSquad(mine).size() + "人");
+            check("チームの人数は変わらない", count(0) == 12 && count(1) == 12, count(0) + "/" + count(1));
+            Object bot = fighters().stream().filter(f -> f.getClass().getSimpleName().equals("Bot") && get2(f, "side") == side(0)).findFirst().get();
+            check("NPC は NPC なしの分隊へ入れない", !(boolean) call(match, "assign", bot, mine) && bots(mine) == 0, "");
+            deployAll();
+        });
+        then(40, () -> {
+            deployAll();
+            table("成績表は40行", p, 40);
+            table("相手の成績表も40行", rival, 40);
+            List<Slot> l = client(p).listed();
+            for (int i : new int[]{0, 20}) {
+                long n = l.subList(i + 1, i + 20).stream().filter(s -> plain(s.text).matches("[●✚✖] .*\\d+/\\d+ +\\d+")).count();
+                check((i == 0 ? "青" : "赤") + "側は12人", n == 12 && plain(l.get(i).text).contains(i == 0 ? "青軍" : "赤軍") && plain(l.get(i).text).contains("/12"), n + " " + plain(l.get(i).text));
+            }
+            List<Object> npc = fighters().stream().filter(f -> f.getClass().getSimpleName().equals("Bot")).toList();
+            check("NPC も載る", npc.size() == 21 && npc.stream().allMatch(f -> plain(row(p, nameOf(f))).contains(nameOf(f) + " NPC")), npc.size());
+            check("自分の分隊が上で緑", Set.of(plain(l.get(1).text).split(" ")[1], plain(l.get(2).text).split(" ")[1]).equals(Set.of("Tester", "Buddy")) && row(p, "Buddy").contains(ChatColor.GREEN + "Buddy"), plain(l.get(1).text) + " | " + plain(l.get(2).text));
+            check("自分は太字", row(p, "Tester").contains(ChatColor.BOLD + "Tester"), row(p, "Tester"));
+            check("分隊名を出さない", l.stream().allMatch(s -> noSquadName(s.text)) && noSquadName(client(p).header + client(p).footer), "");
+            check("見出しと足元", client(p).header.contains("残り") && client(p).footer.contains("撃破/戦死") && client(p).footer.contains("仮死"), client(p).header + " / " + client(p).footer);
+            check("出撃後は生存の印", row(p, "Buddy").startsWith(ChatColor.GREEN + "●") && row(p, "Rival").startsWith(ChatColor.GREEN + "●"), row(p, "Buddy"));
+            List<String> h = sidebar(p);
+            check("右の欄は15行", h.size() == 15, h.size() + " " + h);
+            check("分隊員の行は名前を全部出す。空席は空行", plain(h.get(12)).equals("● Buddy") && h.get(13).isEmpty() && h.get(14).isEmpty() && noSquadName(String.join("", h)), h.subList(12, 15));
+            List<String> r = sidebar(rival);
+            check("NPC の分隊員も名前を全部出す", r.size() == 15 && inSquad(squadOf(foe)).stream().filter(f -> f != foe).allMatch(f -> r.subList(12, 15).stream().anyMatch(s -> plain(s).endsWith(" " + nameOf(f)))), r.subList(12, 15));
+            call(get(match, "rescue"), "down", of(buddy), null);
+            call(get(match, "rescue"), "down", foe, null);
+        });
+        then(30, () -> {
+            check("味方の仮死は黄色の十字", row(p, "Buddy").startsWith(ChatColor.YELLOW + "✚") && sidebar(p).get(12).startsWith(ChatColor.YELLOW + "✚") && sidebar(p).get(12).contains(ChatColor.YELLOW + "Buddy"), row(p, "Buddy") + " " + sidebar(p).get(12));
+            check("敵の仮死は戦死に見せる", markOf(row(p, "Rival")).equals("✖") && row(p, "Rival").contains(ChatColor.GRAY + "Rival") && markOf(row(rival, "Rival")).equals("✚"), row(p, "Rival") + " / " + row(rival, "Rival"));
+            call(match, "kill", of(buddy), null);
+        });
+        then(30, () -> {
+            check("戦死の印", row(p, "Buddy").startsWith(ChatColor.DARK_GRAY + "✖") && row(p, "Buddy").contains(ChatColor.GRAY + "Buddy") && plain(sidebar(p).get(12)).equals("✖ Buddy"), row(p, "Buddy") + " " + sidebar(p).get(12));
+            call(match, "kill", foe, null);
+        });
+        then(200, () -> deployAll());
+        then(30, () -> {
+            check("再出撃で生存に戻る", markOf(row(p, "Buddy")).equals("●") && row(p, "Buddy").startsWith(ChatColor.GREEN.toString()) && plain(sidebar(p).get(12)).equals("● Buddy"), row(p, "Buddy") + " " + sidebar(p).get(12));
+            check("何度補充しても NPC は入らない", bots(mine) == 0 && count(0) == 12 && count(1) == 12, inSquad(mine).size() + " " + count(0) + "/" + count(1));
+            Bukkit.dispatchCommand(p, "mw squad");
+        });
+        then(3, () -> {
+            var inv = p.getOpenInventory().getTopInventory();
+            String closed = "";
+            for (int i = 0; i < 54; i++) if (inv.getItem(i) != null && item(p, i).contains("NPCなし")) closed = item(p, i);
+            check("分隊の画面に NPCなし と生死", closed.contains("● Buddy") && !closed.contains("NPC と交代"), closed);
+            p.closeInventory();
+            Bukkit.dispatchCommand(buddy, "mw leave");
+        });
+        then(30, () -> {
+            restored("抜けると元の一覧に戻る", buddy);
+            check("NPC なしの分隊で1人なら分隊員の行は空", sidebar(p).size() == 15 && sidebar(p).subList(12, 15).stream().allMatch(String::isEmpty), sidebar(p).subList(12, 15));
+            check("抜けた人は本物の行も成績表も出さない", row(p, "Buddy").isEmpty() && !client(p).tab.get(buddy.getUniqueId()).listed, row(p, "Buddy"));
+            Bukkit.dispatchCommand(buddy, "mw join red");
+        });
+        then(30, () -> {
+            check("反対の陣営を指定すればそちらへ", get2(of(buddy), "side") != get2(of(p), "side") && squadOf(of(buddy)) != mine, get2(of(buddy), "side"));
+            Object other = ((List<?>) ((Map<?, ?>) get(match, "squads")).get(get2(of(p), "side"))).stream().filter(q -> q != mine && inSquad(q).size() > 0).findFirst().get();
+            check("分隊を手で移る", (boolean) call(match, "assign", of(p), other) && get(mine, "party") == null && !(boolean) get(mine, "closed"), "");
+            call(game, "close");
+        });
+        then(30, () -> {
+            for (Player x : List.of(p, buddy, rival)) restored("終了後は元の一覧 " + x.getName(), x);
+            check("終了後は分隊の表示に戻る", client(p).header.contains("待機ワールド") && client(p).footer.contains("Buddy"), client(p).header + " / " + client(p).footer);
+            Bukkit.dispatchCommand(p, "mw squad");
+        });
+        then(3, () -> click(p, 22));
+        then(3, () -> { check("分隊は試合をまたいで残る", partyOf(p) == party && members(party).size() == 2 && (boolean) get(party, "fill"), ""); p.closeInventory(); });
+        then(10, () -> startMatch(64));
+        then(1, () -> await(() -> get(match, "phase").toString().equals("PLAYING")));
+        then(100, () -> {
+            mine = squadOf(of(p));
+            check("補う分隊は4人になる", get(mine, "party") == party && squadOf(of(buddy)) == mine && !(boolean) get(mine, "closed") && inSquad(mine).size() == 4 && bots(mine) == 2, inSquad(mine).size() + "人 NPC " + bots(mine));
+            table("64対64でも40行", p, 40);
+            List<Slot> l = client(p).listed();
+            check("入りきらないときはページを出す", plain(l.get(19).text).startsWith("ページ ") && plain(l.get(39).text).startsWith("ページ ") && plain(l.get(20).text).contains("赤軍"), plain(l.get(19).text) + " " + plain(l.get(39).text));
+            check("分隊員の行は3本とも埋まる", sidebar(p).size() == 15 && sidebar(p).subList(12, 15).stream().noneMatch(String::isEmpty) && plain(sidebar(p).get(12)).endsWith(" Buddy"), sidebar(p).subList(12, 15));
+            paged.clear();
+        });
+        // ページが替わるうちに、NPC も含めて全員が一度は出る。自分の分隊はどのページにもいる
+        then(1, () -> await(() -> {
+            List<String> l = client(p).listed().stream().map(x -> plain(x.text)).toList();
+            for (Object f : fighters()) { String n = " " + get2(f, "name") + " "; if (l.stream().anyMatch(x -> (x + " ").contains(n))) paged.add((String) get2(f, "name")); }
+            for (Object f : inSquad(mine)) if (l.stream().noneMatch(x -> (x + " ").contains(" " + get2(f, "name") + " "))) pinned = false;
+            return paged.size() >= 128;
+        }));
+        then(1, () -> {
+            check("ページを替えて全員が出る", paged.size() >= 128, paged.size() + "人");
+            check("自分の分隊はどのページにも出る", pinned, "");
+            Bukkit.dispatchCommand(buddy, "mw leave");
+        });
+        then(60, () -> {
+            check("仲間が抜けた席を NPC が埋める", inSquad(mine).size() == 4 && bots(mine) == 3, inSquad(mine).size() + "人 NPC " + bots(mine));
+            Bukkit.dispatchCommand(buddy, "mw join");
+        });
+        then(100, () -> {
+            check("遅れて入っても同じ分隊で4人のまま", squadOf(of(buddy)) == mine && inSquad(mine).size() == 4 && bots(mine) == 2, inSquad(mine).size() + "人 NPC " + bots(mine));
+            check("1チームの人数は変わらない", num(call(match, "count", side(0))) == 64 && num(call(match, "count", side(1))) == 64, call(match, "count", side(0)) + ":" + call(match, "count", side(1)));
+            call(game, "close");
+        });
+        then(20, () -> {
+            restored("大人数の後も元の一覧", p);
+            call(game, "leaveParty", buddy);
+            call(game, "createParty", buddy);
+            call(game, "joinParty", rival, partyOf(buddy));
+            buddy.kickPlayer("bye");
+        });
+        then(10, () -> {
+            check("抜けた分隊長の次の人が分隊長", partyOf(rival) != null && members(partyOf(rival)).equals(List.of(rival.getUniqueId())) && ((List<?>) get(game, "parties")).size() == 2, get(game, "parties"));
+            check("TAB のパケットを符号化できる", infoPackets > 0 && badPackets == 0, infoPackets + "個中 失敗 " + badPackets);
+        });
+    }
 
     // ---- 待機ワールド(参加時に移さない設定)
     boolean saved() { return new java.io.File(((org.bukkit.plugin.Plugin) mw).getDataFolder(), "players/" + UUID.nameUUIDFromBytes("mwtest".getBytes()) + ".yml").exists(); }

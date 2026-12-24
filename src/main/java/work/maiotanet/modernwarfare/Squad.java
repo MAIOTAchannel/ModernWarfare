@@ -18,12 +18,17 @@ final class Squad {
     int lane = java.util.concurrent.ThreadLocalRandom.current().nextInt(4);        // 通る道の選び方。分隊ごとに散らす
     org.bukkit.util.Vector contact;        // 分隊の誰かが最後に敵を見た位置
     int contactAt = -1000;
+    Party party;               // この分隊を予約しているロビーの分隊
+    boolean closed;            // NPC を入れない
 
     Squad(String name, Side side) {
         this.name = name;
         this.side = side;
     }
 
-    Fighter leader() { return members.stream().filter(f -> f instanceof Trooper).findFirst().orElse(members.isEmpty() ? null : members.getFirst()); }
+    Fighter leader() {
+        if (party != null) for (Fighter f : members) if (f instanceof Trooper && f.id.equals(party.leader())) return f;
+        return members.stream().filter(f -> f instanceof Trooper).findFirst().orElse(members.isEmpty() ? null : members.getFirst());
+    }
     boolean full() { return members.size() >= SIZE; }
 }

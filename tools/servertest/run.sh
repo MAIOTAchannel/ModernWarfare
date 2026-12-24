@@ -1,6 +1,6 @@
 #!/bin/bash
 # 使い方: tools/servertest/run.sh <段階...>  (reload は auto の後に自動で実行)
-#   ground air guns auto dog / arms0〜3 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false)
+#   ground air guns auto dog / arms0〜3 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false) / squad (ロビーの分隊と TAB の成績表)
 # run/spigot-26.3.jar が必要。段階ごとに別フォルダ・別ポートで同時に動かす。 MW_LOBBY=1 で、ほかの段階でも待機ワールドを使う(フォルダを渡すと mw_lobby として写す)。
 set -e
 cd "$(dirname "$0")/../.."
@@ -15,8 +15,8 @@ one() {
   rm -rf "$d" && mkdir -p "$d/plugins/ModernWarfare"
   cp run/eula.txt "$d/"; sed "s/^server-port=.*/server-port=$port/" run/server.properties > "$d/server.properties"
   [[ "$ph" = cam* ]] && sed -i "s/^view-distance=.*/view-distance=24/" "$d/server.properties"
-  printf 'resource-pack:\n  send: true\n  required: false\n  url: ""\n  builtin: {enabled: true, bind: 127.0.0.1, port: %s, public-host: ""}\nbreak-blocks: false\nautonomous: {target-players: false}\nremote: {range: 400}\nvehicles: {max-per-player: 0}\nlobby: {enabled: %s, on-join: %s}\n' $((port+1000)) $([[ "$ph" = lobby* || -n "$MW_LOBBY" ]] && echo true || echo false) $([ "$ph" = lobby ] && echo true || echo false) > "$d/plugins/ModernWarfare/config.yml"
-  cp target/ModernWarfare-1.0.2.jar build/MWTest.jar "$d/plugins/"
+  printf 'resource-pack:\n  send: true\n  required: false\n  url: ""\n  builtin: {enabled: true, bind: 127.0.0.1, port: %s, public-host: ""}\nbreak-blocks: false\nautonomous: {target-players: false}\nremote: {range: 400}\nvehicles: {max-per-player: 0}\nlobby: {enabled: %s, on-join: %s}\n' $((port+1000)) $([[ "$ph" = lobby* || "$ph" = squad || -n "$MW_LOBBY" ]] && echo true || echo false) $([ "$ph" = lobby ] && echo true || echo false) > "$d/plugins/ModernWarfare/config.yml"
+  cp target/ModernWarfare-1.0.3.jar build/MWTest.jar "$d/plugins/"
   if [ -n "$MW_LOBBY" ] && [ -d "$MW_LOBBY" ]; then cp -r "$MW_LOBBY" "$d/mw_lobby"; fi
   start "$ph" "$d"
   if [ "$ph" = auto ]; then start reload "$d"; fi
@@ -24,7 +24,7 @@ one() {
 start() {
   (cd "$2" && timeout ${MW_TIMEOUT:-230} $JDK/java.exe -Xmx1200M -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dmwtest="$1" -DIReallyKnowWhatIAmDoingISwear=true -jar ../spigot-26.3.jar nogui < /dev/null > "../$1.log" 2>&1) || true
 }
-[ -f target/ModernWarfare-1.0.2.jar ] || { echo "先に build.cmd"; exit 1; }
+[ -f target/ModernWarfare-1.0.3.jar ] || { echo "先に build.cmd"; exit 1; }
 p=${MW_PORT:-25601}
 for ph in "$@"; do one "$ph" $p & p=$((p+1)); done
 wait

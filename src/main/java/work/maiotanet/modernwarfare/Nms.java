@@ -85,6 +85,91 @@ final class Nms {
         p.sendTitle(text, "", 0, 15, 0);
     }
 
+    private static Class<?> infoAction;
+    private static Constructor<?> info, entry, gameProfile, infoRemove;
+    private static Field entries;
+    private static Method chatText;
+    private static Object survival, noSkin;
+    private static boolean noTab;
+
+    private static void tabInit(Player p) throws ReflectiveOperationException {
+        if (infoRemove != null) return;
+        Class<?> packet = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket"), profile = Class.forName("com.mojang.authlib.GameProfile"),
+                props = Class.forName("com.mojang.authlib.properties.PropertyMap"), type = Class.forName("net.minecraft.world.level.GameType"), comp = Class.forName("net.minecraft.network.chat.Component");
+        infoAction = Class.forName(packet.getName() + "$Action");
+        info = packet.getConstructor(java.util.EnumSet.class, java.util.Collection.class);
+        entries = packet.getDeclaredField("entries");
+        entries.setAccessible(true);
+        entry = Class.forName(packet.getName() + "$Entry").getConstructor(java.util.UUID.class, profile, boolean.class, int.class, type, comp, boolean.class, int.class,
+                Class.forName("net.minecraft.network.chat.RemoteChatSession$Data"));
+        gameProfile = profile.getConstructor(java.util.UUID.class, String.class, props);
+        chatText = Class.forName(p.getServer().getClass().getPackageName() + ".util.CraftChatMessage").getMethod("fromString", String.class);
+        survival = type.getField("SURVIVAL").get(null);
+        noSkin = props.getField("EMPTY").get(null);
+        infoRemove = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket").getConstructor(java.util.List.class);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void tabSend(Player p, java.util.List<Object> list, String... actions) throws ReflectiveOperationException {
+        java.util.EnumSet set = java.util.EnumSet.noneOf((Class) infoAction);
+        for (String a : actions) set.add(Enum.valueOf((Class) infoAction, a));
+        Object packet = info.newInstance(set, java.util.List.of());
+        entries.set(packet, list);
+        send(p, packet);
+    }
+
+    private static void tabFailed(Exception e) {
+        noTab = true;
+        Logger.getLogger("ModernWarfare").log(Level.WARNING, "TAB の成績表を表示できません", e);
+    }
+
+    /** TAB の一覧に、実在しない行を足す(add)か書き換える */
+    static void tabPut(Player p, java.util.List<Tab.Row> rows, boolean add) {
+        if (noTab || rows.isEmpty()) return;
+        try {
+            tabInit(p);
+            java.util.List<Object> l = new java.util.ArrayList<>(rows.size());
+            for (Tab.Row r : rows) {
+                Object skin = noSkin;
+                Player real = add && r.skin() != null ? org.bukkit.Bukkit.getPlayer(r.skin()) : null;
+                if (real != null) {
+                    Object h = real.getClass().getMethod("getHandle").invoke(real), g = h.getClass().getMethod("getGameProfile").invoke(h);
+                    skin = g.getClass().getMethod("properties").invoke(g);
+                }
+                l.add(entry.newInstance(r.id(), gameProfile.newInstance(r.id(), r.profile(), skin), true, r.latency(), survival,
+                        ((Object[]) chatText.invoke(null, r.text()))[0], true, r.order(), null));
+            }
+            if (add) tabSend(p, l, "ADD_PLAYER", "UPDATE_LISTED", "UPDATE_LATENCY", "UPDATE_DISPLAY_NAME", "UPDATE_LIST_ORDER", "UPDATE_GAME_MODE");
+            else tabSend(p, l, "UPDATE_LATENCY", "UPDATE_DISPLAY_NAME", "UPDATE_LIST_ORDER");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            tabFailed(e);
+        }
+    }
+
+    /** 本物のプレイヤーを、消さずに一覧から隠す・戻す */
+    static void tabListed(Player p, java.util.List<java.util.UUID> ids, boolean listed) {
+        if (noTab || ids.isEmpty()) return;
+        try {
+            tabInit(p);
+            java.util.List<Object> l = new java.util.ArrayList<>(ids.size());
+            for (java.util.UUID id : ids) l.add(entry.newInstance(id, null, listed, 0, survival, null, false, 0, null));
+            tabSend(p, l, "UPDATE_LISTED");
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            tabFailed(e);
+        }
+    }
+
+    /** tabPut で足した行を消す。本物のプレイヤーの ID は渡さないこと */
+    static void tabRemove(Player p, java.util.Collection<java.util.UUID> ids) {
+        if (noTab || ids.isEmpty()) return;
+        try {
+            tabInit(p);
+            send(p, infoRemove.newInstance(java.util.List.copyOf(ids)));
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            tabFailed(e);
+        }
+    }
+
     private static Constructor<?> data;
     private static Method value;
     private static Object poseKey, sleeping;
