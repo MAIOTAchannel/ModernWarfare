@@ -21,6 +21,7 @@ import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.*;
 import org.bukkit.block.BlockFace;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.*;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -1093,6 +1094,38 @@ public final class MWTest extends JavaPlugin {
         then(50, () -> check("標的を撃つと倒れる", z2.isValid() && called.stream().anyMatch(s -> s.contains("威力")), called.stream().filter(s -> s.contains("威力")).toList().size() + "回 " + ((LivingEntity) z2).getPose()));
         then(100, () -> { check("標的が起き上がる", ((LivingEntity) z2).getPose() == Pose.STANDING, ((LivingEntity) z2).getPose()); Bukkit.dispatchCommand(p, "mw menu"); });
         then(3, () -> { check("兵器庫が開く", p.getOpenInventory().getTopInventory().getSize() == 54, p.getOpenInventory().getTitle()); p.closeInventory(); });
+        then(3, () -> {
+            int n = (int) call(vehicles, "size");
+            World lw = p.getWorld();
+            Object tank = ((Map<?, ?>) get(call(mw, "defs"), "items")).get("m1a2");
+            p.teleport(new Location(lw, 0.5, 65, -13.5, 0, 0));
+            check("待機所では車両を出せない", !(boolean) call(vehicles, "summon", p, tank) && (int) call(vehicles, "size") == n, call(vehicles, "size"));
+            Bukkit.dispatchCommand(p, "mw spawn m1a2");
+            check("コマンドでも待機所には出せない", (int) call(vehicles, "size") == n, call(vehicles, "size"));
+            p.teleport(new Location(lw, 0.5, 65, 40.5, 0, 0));
+            check("射撃場では車両を出せない", !(boolean) call(vehicles, "summon", p, tank) && (int) call(vehicles, "size") == n, call(vehicles, "size"));
+            p.teleport(new Location(lw, 40.5, 65, 20.5, -90, 0));
+            check("車両区画では出せる", (boolean) call(vehicles, "summon", p, tank) && (int) call(vehicles, "size") == n + 1, call(vehicles, "size"));
+            for (Object v : (Iterable<?>) call(vehicles, "all")) if (p.getUniqueId().equals(call(v, "owner"))) a = v;
+            check("車両に乗る", (boolean) call(vehicles, "enter", p, a), "");
+        });
+        then(5, () -> {
+            check("運転中は手の物に関係なく遠くへ届く", p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getModifiers().stream().anyMatch(m -> m.getKey().getKey().equals("hold")), p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
+            p.leaveVehicle();
+        });
+        then(5, () -> {
+            check("降りると元に戻る", p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getModifiers().stream().noneMatch(m -> m.getKey().getKey().equals("hold")), "");
+            p.setSneaking(true);
+            Entity box = p.getWorld().getNearbyEntities(loc(a), 1, 4, 1).stream().filter(x -> x instanceof Interaction).findFirst().get();
+            Bukkit.getPluginManager().callEvent(new org.bukkit.event.player.PlayerInteractEntityEvent(p, box, org.bukkit.inventory.EquipmentSlot.HAND));
+            p.setSneaking(false);
+            check("しゃがみ+右クリックで消える", (int) call(vehicles, "size") == 3, call(vehicles, "size"));
+            p.teleport(new Location(p.getWorld(), 40.5, 65, 20.5, -90, 0));
+            call(vehicles, "summon", p, ((Map<?, ?>) get(call(mw, "defs"), "items")).get("m1a2"));
+            p.getInventory().setHeldItemSlot(5);
+            Bukkit.getPluginManager().callEvent(new org.bukkit.event.player.PlayerInteractEvent(p, org.bukkit.event.block.Action.RIGHT_CLICK_AIR, p.getInventory().getItem(5), null, org.bukkit.block.BlockFace.SELF, org.bukkit.inventory.EquipmentSlot.HAND));
+        });
+        then(5, () -> { check("片付ける道具で全部消える", (int) call(vehicles, "size") == 3, call(vehicles, "size")); p.getInventory().setHeldItemSlot(0); });
         then(3, () -> {
             game = call(mw, "game");
             Object md = work().getFirst();

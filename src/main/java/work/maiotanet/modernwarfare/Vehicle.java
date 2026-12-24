@@ -210,12 +210,14 @@ public final class Vehicle {
         if (!spawned() || full() || p.isInsideVehicle()) return false;
         if (!root.addPassenger(p)) return false;
         riders.add(p.getUniqueId());
+        if (box != null) p.hideEntity(plugin, box);      // 席が乗り込み判定の内側にあると、常に自分の機体を指して長押しが届かない
         refreshVisibility();
         return true;
     }
 
     void unmounted(Player p) {
         riders.remove(p.getUniqueId());
+        if (box != null) p.showEntity(plugin, box);
         plugin.vehicles().setHidden(p, false);
         refreshVisibility();
         holdUntil = -1;

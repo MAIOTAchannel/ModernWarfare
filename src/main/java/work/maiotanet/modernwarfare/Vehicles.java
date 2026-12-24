@@ -277,6 +277,7 @@ public final class Vehicles implements Listener {
         if (hand != EquipmentSlot.HAND) return true;
         Vehicle mine = controlling(p);
         int now = plugin.now();
+        if (mine == null && plugin.game().lobby().tidy(p, v)) return true;
         if (mine != null) {
             rightPress(p, mine);
             return true;
@@ -377,6 +378,7 @@ public final class Vehicles implements Listener {
         if (f.lengthSquared() < 1e-6) f = new Vector(0, 0, 1);
         Location at = p.getLocation().add(f.normalize().multiply(vd.len() / 2 + 2.5));
         at.setPitch(0);
+        if (!plugin.game().lobby().allows(p, at, vd)) return false;
         double[] y = {at.getY() + 2};
         while (y[0] > at.getY() - 4 && new Location(at.getWorld(), at.getX(), y[0] - 0.1, at.getZ()).getBlock().isPassable()) y[0] -= 0.5;
         at.setY(Math.ceil(y[0] - 0.01));
@@ -397,6 +399,7 @@ public final class Vehicles implements Listener {
         Location at = b.isPassable() ? b.getLocation().add(0.5, 0, 0.5) : b.getRelative(face).getLocation().add(0.5, face == BlockFace.UP ? b.getBoundingBox().getMaxY() - b.getY() - 1 : 0, 0.5);
         at.setYaw(p.getLocation().getYaw());
         Defs.VehicleDef vd = plugin.defs().vehicles.get(d.id());
+        if (!plugin.game().lobby().allows(p, at, vd)) return;
         for (double h = 0.2; h < Math.max(1, vd.hei()); h++) {
             if (!at.clone().add(0, h, 0).getBlock().isPassable()) { Items.hud(p, ChatColor.RED + "置く場所が狭すぎます"); return; }
         }

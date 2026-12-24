@@ -236,7 +236,11 @@ public final class RobotDogs implements Listener {
     /** 閉じるワールドにいる犬を片付ける */
     private static boolean owned(Dog d, UUID owner) { return d.wolf.getOwner() != null && owner.equals(d.wolf.getOwner().getUniqueId()); }
     long owned(UUID owner) { return dogs.values().stream().filter(d -> owned(d, owner)).count(); }
-    void clearOwned(org.bukkit.World w, UUID owner) { for (Dog d : new ArrayList<>(dogs.values())) if (d.wolf.getWorld() == w && owned(d, owner)) remove(d.wolf); }
+    int clearOwned(org.bukkit.World w, UUID owner) {
+        int n = 0;
+        for (Dog d : new ArrayList<>(dogs.values())) if (d.wolf.getWorld() == w && owned(d, owner)) { remove(d.wolf); n++; }
+        return n;
+    }
     void clearWorld(org.bukkit.World w) { for (Dog d : new ArrayList<>(dogs.values())) if (d.wolf.getWorld() == w) remove(d.wolf); }
 
     @EventHandler public void onBreed(EntityBreedEvent e) { if (isDog(e.getMother()) || isDog(e.getFather())) e.setCancelled(true); }

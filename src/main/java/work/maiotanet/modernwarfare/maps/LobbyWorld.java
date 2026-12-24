@@ -22,7 +22,8 @@ public final class LobbyWorld extends ChunkGenerator {
     private static final int G = FLOOR - 1;                     // 地面ブロックの y
     private static final int BOTTOM = G - 4;
     // 景観まで含めた生成範囲
-    private static final int MIN_X = -47, MAX_X = 97, MIN_Z = -50, MAX_Z = 142;
+    private static final int MIN_X = -47, MAX_X = 277, MIN_Z = -50, MAX_Z = 236;
+    private static final int YARD_X = 250, YARD_Z = 210;         // 車両区画の東端と南端。西端は 26、北端は 7
 
     public static Location spawn(World w) {
         return new Location(w, 0.5, FLOOR, -13.5, 0, 0);
@@ -30,15 +31,20 @@ public final class LobbyWorld extends ChunkGenerator {
 
     public static Location[] vehicleTargets(World w) {
         return new Location[]{
-                new Location(w, 48.5, FLOOR, 50.5, 90, 0),
-                new Location(w, 38.5, FLOOR, 75.5, 90, 0),
-                new Location(w, 58.5, FLOOR, 98.5, 90, 0)};
+                new Location(w, 80.5, FLOOR, 50.5, 90, 0),
+                new Location(w, 150.5, FLOOR, 90.5, 90, 0),
+                new Location(w, 225.5, FLOOR, 140.5, 90, 0)};
     }
 
     /** 外壁の内側か */
     public static boolean inside(Location l) {
         int x = l.getBlockX(), z = l.getBlockZ();
-        return l.getY() >= FLOOR - 3 && (in(x, z, -20, -25, 20, 112) || in(x, z, 21, -10, 30, 6) || in(x, z, 26, 7, 70, 112));
+        return l.getY() >= FLOOR - 3 && (in(x, z, -20, -25, 20, 112) || in(x, z, 21, -10, 30, 6) || in(x, z, 26, 7, YARD_X, YARD_Z));
+    }
+
+    /** 車両区画の中で、壁から margin 以上離れているか */
+    public static boolean yard(Location l, double margin) {
+        return l.getY() >= FLOOR - 3 && l.getX() >= 26 + margin && l.getX() <= YARD_X + 1 - margin && l.getZ() >= 8 + margin && l.getZ() <= YARD_Z + 1 - margin;
     }
 
     private static boolean in(int x, int z, int x1, int z1, int x2, int z2) {
@@ -119,10 +125,14 @@ public final class LobbyWorld extends ChunkGenerator {
                 if (Math.abs(x - lane) <= 1) return h < 25 ? Material.GRAVEL : h < 35 ? Material.DIRT : Material.COARSE_DIRT;
             return patch < 15 ? Material.COARSE_DIRT : Material.GRASS_BLOCK;
         }
-        if (in(x, z, 26, 7, 70, 112)) {                         // 車両区画
+        if (in(x, z, 26, 7, YARD_X, YARD_Z)) {                         // 車両区画
             for (Location t : vehicleTargets(null))
                 if (Math.abs(x - t.getBlockX()) <= 3 && Math.abs(z - t.getBlockZ()) <= 3)
                     return Math.abs(x - t.getBlockX()) == 3 || Math.abs(z - t.getBlockZ()) == 3 ? Material.YELLOW_CONCRETE : Material.LIGHT_GRAY_CONCRETE;
+            if (in(x, z, 34, 186, 244, 202))                    // 滑走路
+                return z == 186 || z == 202 ? Material.WHITE_CONCRETE : z == 194 && x % 12 < 7 ? Material.WHITE_CONCRETE : Material.GRAY_CONCRETE;
+            if (in(x, z, 32, 9, 66, 34))                        // 車両を出す舗装
+                return x == 32 || x == 66 || z == 9 || z == 34 ? Material.YELLOW_CONCRETE : Material.SMOOTH_STONE;
             if (x % 14 == 0 && z % 14 == 0) return Material.OCHRE_FROGLIGHT;
             if (x >= 27 && x <= 30) return Material.GRAVEL;     // 通路から続く道
             return patch < 30 ? Material.COARSE_DIRT : patch < 45 ? Material.GRAVEL : h < 8 ? Material.DIRT : Material.GRASS_BLOCK;
@@ -140,7 +150,7 @@ public final class LobbyWorld extends ChunkGenerator {
         for (int gx = MIN_X + 4; gx <= MAX_X - 4; gx += 9) for (int gz = MIN_Z + 4; gz <= MAX_Z - 4; gz += 9) {
             int h = hash(gx, gz), x = gx + h % 5 - 2, z = gz + (h >> 5) % 5 - 2;
             // 外壁や塔の近くには植えない
-            if (h % 3 == 0 || in(x, z, -28, -31, 36, 123) || in(x, z, 20, -2, 78, 120)) continue;
+            if (h % 3 == 0 || in(x, z, -28, -31, 36, 123) || in(x, z, 20, -2, YARD_X + 8, YARD_Z + 8)) continue;
             int t = FLOOR + 3 + (h >> 9) % 2;
             p.box(x - 2, t, z - 2, x + 2, t + 1, z + 2, "oak_leaves[persistent=true]");
             p.box(x - 1, t + 2, z - 1, x + 1, t + 2, z + 1, "oak_leaves[persistent=true]");
@@ -152,7 +162,7 @@ public final class LobbyWorld extends ChunkGenerator {
         p.box(MIN_X, FLOOR, MIN_Z + 1, MIN_X, FLOOR, MAX_Z - 1, "oak_fence[north=true,south=true]");
         p.box(MAX_X, FLOOR, MIN_Z + 1, MAX_X, FLOOR, MAX_Z - 1, "oak_fence[north=true,south=true]");
         tower(p, -30, 60);
-        tower(p, 81, 40);
+        tower(p, 262, 60);
         tower(p, 45, -18);
     }
 
@@ -188,12 +198,14 @@ public final class LobbyWorld extends ChunkGenerator {
         concreteX(p, -12, 21, 32);
         concreteZ(p, 31, -10, 6);                               // 通路の東
         concreteZ(p, 32, -10, 6);
-        concreteX(p, 6, 33, 73);                                // 車両区画の北
-        concreteX(p, 5, 33, 73);
-        concreteZ(p, 71, 7, 115);                               // 東
-        concreteZ(p, 72, 7, 115);
-        concreteX(p, 113, 25, 70);                              // 南
-        concreteX(p, 114, 25, 70);
+        concreteX(p, 6, 33, YARD_X + 3);                        // 車両区画の北
+        concreteX(p, 5, 33, YARD_X + 3);
+        concreteZ(p, YARD_X + 1, 7, YARD_Z + 3);                // 東
+        concreteZ(p, YARD_X + 2, 7, YARD_Z + 3);
+        concreteX(p, YARD_Z + 1, 24, YARD_X);                   // 南
+        concreteX(p, YARD_Z + 2, 24, YARD_X);
+        concreteZ(p, 25, 113, YARD_Z);                          // 射撃場より奥の西
+        concreteZ(p, 24, 118, YARD_Z);
     }
 
     private static void berm(Pen p, int x1, int z1, int x2, int z2, int h) {
@@ -349,6 +361,13 @@ public final class LobbyWorld extends ChunkGenerator {
     // ---- 屋外の飾り ----
 
     private static void yards(Pen p) {
+        // 車両が通路や待機所へ入れないようにする柱。歩く人は間を通れる
+        for (int x = 26; x <= 30; x += 2) p.box(x, FLOOR, 7, x, FLOOR + 1, 7, Material.YELLOW_CONCRETE);
+        // 走って越えられる丘と、身を隠せる土手
+        hill(p, 110, 130, 14);
+        hill(p, 185, 45, 12);
+        for (int[] b : new int[][]{{95, 70, 111, 72}, {130, 110, 132, 126}, {170, 125, 186, 127}, {60, 100, 62, 116}, {200, 85, 202, 101}})
+            berm(p, b[0], b[1], b[2], b[3], 3);
         // 通路の土のう
         p.box(29, FLOOR, -10, 30, FLOOR, -9, Material.PACKED_MUD);
         p.box(30, FLOOR + 1, -10, 30, FLOOR + 1, -10, "mud_brick_slab[type=bottom]");
@@ -366,13 +385,21 @@ public final class LobbyWorld extends ChunkGenerator {
         }
         // 投光器(外壁の上)
         for (int z = 15; z <= 105; z += 30) {
-            lamp(p, 72, FLOOR + 8, z);
-            lamp(p, -23, FLOOR + 6, z);
+                        lamp(p, -23, FLOOR + 6, z);
             lamp(p, 23, FLOOR + 9, z);
         }
-        for (int x = 34; x <= 64; x += 15) {
+        for (int z = 15; z <= YARD_Z; z += 30) lamp(p, YARD_X + 2, FLOOR + 8, z);
+        for (int x = 34; x <= YARD_X; x += 30) {
             lamp(p, x, FLOOR + 8, 5);
-            lamp(p, x, FLOOR + 8, 114);
+            lamp(p, x, FLOOR + 8, YARD_Z + 2);
+        }
+    }
+
+    /** 1段ずつ登れる丸い丘 */
+    private static void hill(Pen p, int cx, int cz, int r) {
+        for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) {
+            int x = p.x + i, z = p.z + j, h = (int) ((r - Math.hypot(x - cx, z - cz)) / 3);
+            if (h > 0) { p.box(x, FLOOR, z, x, FLOOR + h - 1, z, Material.DIRT); p.set(x, FLOOR + h - 1, z, Material.GRASS_BLOCK); }
         }
     }
 

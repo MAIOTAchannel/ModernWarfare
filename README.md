@@ -80,7 +80,8 @@ Each team has 4 to 64 soldiers (64 by default). With 128 soldiers active, our te
 Players first enter the **lobby world** `mw_lobby`. Their items and location are saved, and they return with `/mw leave` or the door item.
 
 - Shooting range: 25 targets at 10 to 100 m (some moving) and 3 target vehicles. Hits show damage and distance, and ammo refills automatically.
-- The armory (`/mw menu`) is free here, and you can bring out vehicles to try. You take no damage.
+- The armory (`/mw menu`) is free here, and you take no damage.
+- Vehicle yard (225 × 204 blocks, with hills, earth banks and a runway): take out any vehicle and try it. In the lobby world, vehicles can only be placed inside this yard. To remove your own vehicle, sneak and right-click it, or use the "車両を片付ける" (clear vehicles) item.
 - When a match starts, everyone in the lobby joins automatically, and returns here when it ends.
 
 Open the match screen with `/mw play`. If no match is running, choose a map and mode to host one. Otherwise you join the current match.
@@ -165,7 +166,7 @@ When you update from an older version, the existing `weapons.yml`, `vehicles.yml
 
 ## Limitations
 
-- Holding left click is detected from arm swings, which the client only sends while pointing at a block. When you aim at the sky or far away, the plugin places an invisible block, seen only by you, in front of your aim. A thin outline may appear there. Set `hold-to-fire: false` to turn this off (you then fire one shot per click at the sky).
+- Holding left click is detected from arm swings, which the client only sends while pointing at a block. When you aim at the sky or far away, on foot or in a vehicle, the plugin places an invisible block, seen only by you, in front of your aim. A thin outline may appear there. Set `hold-to-fire: false` to turn this off (you then fire one shot per click at the sky).
 - Holding to fire does not work in Adventure mode. Matches use Survival mode.
 - NPCs walk only on the ground and ground floors, and do not climb stairs. They do not fly aircraft.
 - Prone works by placing a ceiling above you that is hidden from you. You may be unable to climb steps while prone.

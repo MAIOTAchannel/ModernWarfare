@@ -53,6 +53,7 @@ import java.util.UUID;
 /** 試合を待つ専用ワールドと射撃場。元の持ち物は退避してあり、ここで配る銃や車両は外へ持ち出せない */
 final class Lobby implements Listener {
     private static final String NAME = "mw_lobby";
+    private static final String LAYOUT = "2";                   // 地形を変えたら上げる。古い地形のチャンクは作り直す
     private static final String[] TARGET_CARS = {"truck", "tank", "ifv"};
 
     /** 撃つと威力と距離が出て、倒れても起き上がる標的 */
@@ -87,8 +88,11 @@ final class Lobby implements Listener {
 
     private boolean open() {
         if (world != null) return true;
+        java.io.File dir = new java.io.File(Bukkit.getWorldContainer(), NAME);
+        renew(dir);
         world = new WorldCreator(NAME).environment(World.Environment.NORMAL).generator(new LobbyWorld()).generateStructures(false).seed(1).createWorld();
         if (world == null) return false;
+        try { java.nio.file.Files.writeString(new java.io.File(dir, "mw_layout.txt").toPath(), LAYOUT); } catch (java.io.IOException e) { plugin.getLogger().warning("待機ワールドの版を記録できません: " + e.getMessage()); }
         world.setAutoSave(false);
         for (GameRule<Boolean> r : List.of(GameRule.SPAWN_MOBS, GameRule.ADVANCE_TIME, GameRule.ADVANCE_WEATHER, GameRule.LOCATOR_BAR, GameRule.SHOW_ADVANCEMENT_MESSAGES, GameRule.RAIDS,
                 GameRule.MOB_GRIEFING, GameRule.SPAWN_WANDERING_TRADERS, GameRule.SPAWN_PATROLS, GameRule.SPAWN_PHANTOMS)) world.setGameRule(r, false);
@@ -100,7 +104,8 @@ final class Lobby implements Listener {
         for (int x = -28; x <= 76; x += 16) for (int z = -32; z <= 120; z += 16) world.addPluginChunkTicket(x >> 4, z >> 4, plugin);      // 標的が消えないよう読み込んだままにする
         text(0.5, 3.6, -0.5, 1.6f, ChatColor.GOLD + "" + ChatColor.BOLD + "射撃場\n" + ChatColor.RESET + ChatColor.WHITE + "標的を撃つと威力と距離が出ます");
         text(0.5, 3.4, -20.5, 1.4f, ChatColor.GOLD + "" + ChatColor.BOLD + "待機ワールド\n" + ChatColor.RESET + ChatColor.WHITE + "試合が始まると全員が自動で参加します\n" + ChatColor.GRAY + "星: 対戦の開催・参加   箱: 兵器庫(ここでは無料)   扉: 元の場所へ戻る");
-        text(26.5, 3.6, 5.5, 1.4f, ChatColor.GOLD + "" + ChatColor.BOLD + "車両区画\n" + ChatColor.RESET + ChatColor.WHITE + "/mw menu で車両を出して試乗できます");
+        text(26.5, 3.6, 5.5, 1.4f, ChatColor.GOLD + "" + ChatColor.BOLD + "車両区画\n" + ChatColor.RESET + ChatColor.WHITE + "/mw menu で車両を出して試乗できます(この区画の中だけ)\n" + ChatColor.GRAY + "消す: 自分の車両をしゃがみ+右クリック、または「車両を片付ける」");
+        for (Location l : LobbyWorld.vehicleTargets(world)) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) world.addPluginChunkTicket((l.getBlockX() >> 4) + x, (l.getBlockZ() >> 4) + z, plugin);
         for (int r : LobbyWorld.RANGES) text(-19.0, 1.4, r + 0.5, 2.2f, ChatColor.YELLOW + "" + r + "m");
         for (int i = 0; i < LobbyWorld.LANES.length; i++) for (int j = 0; j < LobbyWorld.RANGES.length; j++) {
             Dummy d = new Dummy();
@@ -109,6 +114,21 @@ final class Lobby implements Listener {
             dummies.add(d);
         }
         return true;
+    }
+
+    /** 前の版の地形で保存されたチャンクを消し、新しい地形で作り直させる(この世界は保存しないので、失われる変更はない) */
+    private void renew(java.io.File dir) {
+        if (!dir.isDirectory()) return;
+        try {
+            java.nio.file.Path mark = dir.toPath().resolve("mw_layout.txt");
+            if (java.nio.file.Files.exists(mark) && java.nio.file.Files.readString(mark).trim().equals(LAYOUT)) return;
+            List<java.nio.file.Path> old;
+            try (java.util.stream.Stream<java.nio.file.Path> s = java.nio.file.Files.walk(dir.toPath())) {
+                old = s.filter(f -> f.getFileName().toString().matches("r\\.-?\\d+\\.-?\\d+\\.mca")).toList();
+            }
+            for (java.nio.file.Path f : old) java.nio.file.Files.delete(f);
+            if (!old.isEmpty()) plugin.getLogger().info("待機ワールドを新しい地形で作り直します");
+        } catch (java.io.IOException e) { plugin.getLogger().warning("待機ワールドを作り直せません: " + e.getMessage()); }
     }
 
     private void text(double x, double y, double z, float size, String s) {
@@ -185,9 +205,28 @@ final class Lobby implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> moving.remove(p.getUniqueId()));
     }
 
-    private void sweep(UUID owner) {
-        for (Vehicle v : plugin.vehicles().all()) if (v.world() == world && owner.equals(v.owner())) plugin.vehicles().discard(v);
-        plugin.dogs().clearOwned(world, owner);
+    private int sweep(UUID owner) {
+        int n = 0;
+        for (Vehicle v : plugin.vehicles().all()) if (v.world() == world && owner.equals(v.owner())) { plugin.vehicles().discard(v); n++; }
+        return n + plugin.dogs().clearOwned(world, owner);
+    }
+
+    /** 待機ワールドでは車両区画の中にだけ車両を出せる。出せなければ知らせて false */
+    boolean allows(Player p, Location at, Defs.VehicleDef d) {
+        if (world == null || at.getWorld() != world || LobbyWorld.yard(at, Math.min(d.len(), d.wid()) / 2 + 1)) return true;
+        p.sendMessage(ChatColor.RED + "車両は車両区画の中でだけ出せます。待機所の東の出口から通路を進んだ先です");
+        return false;
+    }
+
+    /** 待機ワールドで、しゃがみ+右クリックした自分の車両を消す。消したら true */
+    boolean tidy(Player p, Vehicle v) {
+        if (!in(p) || !p.isSneaking() || v.target) return false;
+        if (!p.getUniqueId().equals(v.owner()) && !p.hasPermission("modernwarfare.admin")) return false;
+        if (!v.riders().isEmpty()) { Items.hud(p, ChatColor.RED + "搭乗者がいるため消せません"); return true; }
+        plugin.vehicles().discard(v);
+        p.playSound(p, "modernwarfare:vehicle.pack", SoundCategory.PLAYERS, 1, 1);
+        Items.hud(p, ChatColor.GREEN + v.def().name() + " を片付けました");
+        return true;
     }
 
     private void equip(Player p) {
@@ -197,6 +236,7 @@ final class Lobby implements Listener {
         Kit kit = game.loadouts().kit(p.getUniqueId());
         inv.setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
         inv.setItem(1, plugin.items().create("pistol"));
+        inv.setItem(5, tool(Material.BARRIER, "tidy", "車両を片付ける", "自分が出した車両とロボット犬をすべて消す"));
         inv.setItem(6, tool(Material.CHEST, "armory", "兵器庫", "銃・装備・車両を取り出す(ここでは無料)"));
         inv.setItem(7, tool(Material.NETHER_STAR, "play", "対戦", "開催・参加する"));
         inv.setItem(8, tool(Material.OAK_DOOR, "leave", "元の場所へ戻る", "持ち物も元に戻ります"));
@@ -241,7 +281,7 @@ final class Lobby implements Listener {
             if (now % 40 == 0 && holds(p)) supply(p);
             Location l = p.getLocation();
             if (p.getGameMode() == GameMode.SPECTATOR || LobbyWorld.inside(l)) continue;
-            if (plugin.vehicles().riding(p) != null && l.distanceSquared(LobbyWorld.spawn(world)) < 400 * 400 && l.getY() > 0) continue;       // 航空機の試乗
+            if (plugin.vehicles().riding(p) != null && l.distanceSquared(LobbyWorld.spawn(world)) < 800 * 800 && l.getY() > 0) continue;       // 航空機の試乗
             p.leaveVehicle();
             p.setFallDistance(0);
             p.teleport(LobbyWorld.spawn(world));
@@ -309,7 +349,12 @@ final class Lobby implements Listener {
         e.setCancelled(true);
         if (e.getHand() != EquipmentSlot.HAND || e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (in(p)) p.performCommand(switch (id) { case "armory" -> "mw menu"; case "play" -> "mw play"; default -> "mw leave"; });
+            if (in(p) && id.equals("tidy")) {
+                plugin.vehicles().remote().cut(p);
+                int n = sweep(p.getUniqueId());
+                Items.hud(p, n == 0 ? ChatColor.GRAY + "出している車両はありません" : ChatColor.GREEN + "" + n + "台を片付けました");
+                if (n > 0) p.playSound(p, "modernwarfare:vehicle.pack", SoundCategory.PLAYERS, 1, 1);
+            } else if (in(p)) p.performCommand(switch (id) { case "armory" -> "mw menu"; case "play" -> "mw play"; default -> "mw leave"; });
         });
     }
 

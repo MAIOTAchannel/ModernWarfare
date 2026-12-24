@@ -71,7 +71,7 @@ public final class Guns implements Listener {
         double next;
         final Lock lock = new Lock();
         final Set<Location> veil = new HashSet<>();
-        Location veilAt;
+        Location veilAt, veilEye;
         boolean veilDirty;
     }
 
@@ -87,12 +87,14 @@ public final class Guns implements Listener {
 
     private final ModernWarfarePlugin plugin;
     private final Map<UUID, State> states = new HashMap<>();
-    private final NamespacedKey aimKey;
+    private final NamespacedKey aimKey, holdKey;
+    private final Set<UUID> holding = new HashSet<>();
     private boolean relay;
 
     Guns(ModernWarfarePlugin plugin) {
         this.plugin = plugin;
         aimKey = plugin.key("aim");
+        holdKey = plugin.key("hold");
     }
 
     private State state(Player p) { return states.computeIfAbsent(p.getUniqueId(), k -> new State()); }
@@ -124,6 +126,7 @@ public final class Guns implements Listener {
     public void onInteract(PlayerInteractEvent e) {
         if (e.getAction() == Action.PHYSICAL) return;
         Player p = e.getPlayer();
+        if (e.getClickedBlock() != null && holding.contains(p.getUniqueId())) state(p).veilDirty = true;     // 取り消したクリックで、目印が本来の空気に戻される
         Defs.ItemDef d = plugin.items().held(p);
         if (d == null) return;
         boolean right = e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK;
@@ -312,11 +315,38 @@ public final class Guns implements Listener {
                 if (s.aimSlot >= 0 && (d == null || !gun && !d.type().equals("binoculars") || s.aimSlot != p.getInventory().getHeldItemSlot() || blocked)) stopAim(p);
                 if (s.reloading != null && (!gun || !s.reloading.equals(d.id()))) s.reloading = null;
                 if (s.poseSlot >= 0 && (!gun || blocked || s.poseSlot != p.getInventory().getHeldItemSlot())) pose(p, s, 0);
-                if (!gun || blocked) lift(p, s);
+                if ((!gun || blocked) && !gunner(p)) lift(p, s);
             }
+            hold(p);
             if (d == null || blocked) continue;
             if (s != null && s.aimSlot >= 0) scope(p, d, now);
             if (gun) tickGun(p, d, state(p), now);
+        }
+    }
+
+    /** 武器のある乗り物を運転しているか */
+    private boolean gunner(Player p) {
+        Vehicle v = plugin.vehicles().controlling(p);
+        return v != null && !v.arms().isEmpty();
+    }
+
+    /** 運転中も銃と同じ目印を置き、持ち物に関係なく届くようにする。これが無いと、空を狙ったときに長押しで連射できない */
+    private void hold(Player p) {
+        boolean on = gunner(p) && plugin.getConfig().getBoolean("hold-to-fire", true);
+        if (on) veil(p, state(p), true);
+        if (on == holding.contains(p.getUniqueId())) return;
+        release(p);
+        if (!on) return;
+        holding.add(p.getUniqueId());
+        p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).addModifier(new AttributeModifier(holdKey, 60, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.ANY));
+        p.getAttribute(Attribute.BLOCK_BREAK_SPEED).addModifier(new AttributeModifier(holdKey, -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
+    }
+
+    private void release(Player p) {
+        holding.remove(p.getUniqueId());
+        for (Attribute k : List.of(Attribute.BLOCK_INTERACTION_RANGE, Attribute.BLOCK_BREAK_SPEED)) {
+            AttributeInstance a = p.getAttribute(k);
+            if (a != null) for (AttributeModifier m : List.copyOf(a.getModifiers())) if (m.getKey().equals(holdKey)) a.removeModifier(m);
         }
     }
 
@@ -343,20 +373,33 @@ public final class Guns implements Listener {
 
     /**
      * 空や 64m より遠くを狙うと、クライアントは長押しを送らない(ブロックを指している間だけ送る)。
-     * 本人にだけ見えるバリアブロックを照準の先の空中に置き、どこを狙っても連射できるようにする
+     * 本人にだけ見えるバリアブロックを照準の先の空中に置き、どこを狙っても連射できるようにする。
+     * 走りながら砲塔を回すと視線が目印を追い越すため、運転中は大きめに近くへ、ずれを見越して置く
      */
-    private void veil(Player p, State s) {
+    private void veil(Player p, State s, boolean drive) {
         if (!plugin.getConfig().getBoolean("hold-to-fire", true)) return;
         Location eye = p.getEyeLocation();
         Vector dir = eye.getDirection();
         boolean open = p.getWorld().rayTraceBlocks(eye, dir, 62, FluidCollisionMode.NEVER, false) == null;
-        Location at = open ? eye.clone().add(dir.multiply(36)).getBlock().getLocation() : null;
+        Location at = null;
+        if (open) {
+            Location to = eye.clone().add(dir.clone().multiply(drive ? 16 : 36));
+            if (drive && s.veilEye != null && s.veilEye.getWorld() == eye.getWorld()) {
+                Vector turn = dir.clone().subtract(s.veilEye.getDirection()).multiply(16 * 3), move = eye.toVector().subtract(s.veilEye.toVector()).multiply(3);
+                if (turn.length() > 5) turn.normalize().multiply(5);
+                to.add(turn);                                       // 視線は本人の画面のほうが先を行き、
+                if (move.length() < 20) to.subtract(move);          // 機体は本人の画面のほうが数tick 遅れる。瞬間移動は除く
+            }
+            at = to.getBlock().getLocation();
+        }
+        s.veilEye = eye;
+        int r = drive ? 2 : 1;
         if (Objects.equals(at, s.veilAt) && !s.veilDirty) return;
         s.veilDirty = false;
         s.veilAt = at;
         Map<Location, BlockData> change = new HashMap<>();
         Set<Location> next = new HashSet<>();
-        if (at != null) for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+        if (at != null) for (int x = -r; x <= r; x++) for (int y = -r; y <= r; y++) for (int z = -r; z <= r; z++) {
             Location l = at.clone().add(x, y, z);
             if (l.getY() < l.getWorld().getMinHeight() || l.getY() >= l.getWorld().getMaxHeight() || !l.getWorld().isChunkLoaded(l.getBlockX() >> 4, l.getBlockZ() >> 4) || !l.getBlock().getType().isAir()) continue;
             next.add(l);
@@ -372,7 +415,7 @@ public final class Guns implements Listener {
     private void lift(Player p, State s) {
         for (Location l : s.veil) if (l.getWorld() == p.getWorld() && l.getWorld().isChunkLoaded(l.getBlockX() >> 4, l.getBlockZ() >> 4)) p.sendBlockChange(l, l.getBlock().getBlockData());
         s.veil.clear();
-        s.veilAt = null;
+        s.veilAt = s.veilEye = null;
     }
 
     private void scope(Player p, Defs.ItemDef d, int now) {
@@ -404,7 +447,7 @@ public final class Guns implements Listener {
             s.burst = 0;
             s.press = s.holdUntil = -10;
         }
-        veil(p, s);
+        veil(p, s, false);
         if (s.bloom > 0 && now % 2 == 0) s.bloom--;
         if (s.reloading != null && now >= s.reloadEnd) {
             s.reloading = null;
@@ -546,6 +589,7 @@ public final class Guns implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {      // 異常終了で残った構えの掃除
         clearZoom(e.getPlayer());
+        release(e.getPlayer());
         for (ItemStack st : e.getPlayer().getInventory().getContents()) {
             Defs.ItemDef d = plugin.items().def(st);
             if (d != null && d.type().equals("gun") && st.getItemMeta().hasCustomModelDataComponent()) plugin.items().setPose(st, 0);
@@ -561,6 +605,7 @@ public final class Guns implements Listener {
 
     private void reset(Player p) {
         lower(p);
+        release(p);
         states.remove(p.getUniqueId());
     }
 

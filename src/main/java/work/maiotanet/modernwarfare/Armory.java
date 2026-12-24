@@ -293,6 +293,7 @@ public final class Armory implements Listener, TabExecutor {
                     if (f.lengthSquared() < 1e-6) f = new Vector(0, 0, 1);
                     l = p.getLocation().add(f.normalize().multiply(plugin.defs().vehicles.get(a[1]).len() / 2 + 2));
                     l.setPitch(0);
+                    if (!plugin.game().lobby().allows(p, l, plugin.defs().vehicles.get(a[1]))) return true;
                 } else return msg(s, "座標を指定してください");
                 Player o = s instanceof Player p ? p : null;
                 if (plugin.defs().vehicles.get(a[1]).drive() == Defs.Drive.DOG) plugin.dogs().create(l, o, null);
