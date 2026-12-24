@@ -2,9 +2,9 @@
 
 **English** | [日本語](README.ja.md)
 
-[![Watch the trailer](docs/preview.gif)](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare.mp4)
+https://github.com/user-attachments/assets/2fcdbab6-59aa-438f-8b58-28d4237c3ae1
 
-▶ [Trailer (67 seconds, with sound)](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare.mp4)
+▶ [Full-quality trailer (1080p, 67 seconds)](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare.mp4)
 
 A Spigot plugin for large **64 vs 64** battles that players can join with an unmodified client. NPCs fill the empty slots, so you can start a match on your own.
 

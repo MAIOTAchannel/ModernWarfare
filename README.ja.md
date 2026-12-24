@@ -2,9 +2,9 @@
 
 [English](README.md) | **日本語**
 
-[![紹介動画を見る](docs/preview-ja.gif)](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare-ja.mp4)
+https://github.com/user-attachments/assets/9f76cadf-8c6c-4082-8916-66cbad6d3aeb
 
-▶ [紹介動画（67秒・音あり）](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare-ja.mp4)
+▶ [高画質版の紹介動画（1080p・67秒）](https://github.com/MAIOTAchannel/ModernWarfare/releases/download/v1.0.0/ModernWarfare-ja.mp4)
 
 **64対64**の大規模戦を、MODなしのクライアントで遊べる Spigot プラグインです。足りない人数は NPC が埋めるので、1人でも始められます。
 
