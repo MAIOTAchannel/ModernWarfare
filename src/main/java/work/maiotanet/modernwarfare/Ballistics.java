@@ -170,9 +170,12 @@ public final class Ballistics implements Listener {
         private void strike(Vector at, LivingEntity e, Vehicle v) {
             Location l = at.toLocation(world);
             if (v != null) v.damage(w.vehicle(), shooter, at);
-            if (e != null) hurt(e, at, w, shooter);
+            boolean heavy = w.explosion() >= 3.5;           // 戦車砲・榴弾・大型の誘導弾は、歩兵にはほぼ致命傷になる
+            if (e != null) hurt(e, at, w, shooter, heavy ? 5 : 1);
             if (w.explosion() > 0) {
-                explode(l, w.explosion(), shooter, w.vehicle() * 0.5, v);
+                double was = blast;
+                blast = heavy ? 1.8 : 1;
+                try { explode(l, w.explosion(), shooter, w.vehicle() * 0.5, v); } finally { blast = was; }
             } else if (e == null && v == null) {
                 Block b = at.clone().add(vel.clone().normalize().multiply(0.05)).toLocation(world).getBlock();
                 if (!b.getType().isAir() && b.getType().isBlock()) world.spawnParticle(Particle.BLOCK, l, 6, 0.05, 0.05, 0.05, b.getBlockData());
@@ -188,6 +191,7 @@ public final class Ballistics implements Listener {
     private final List<Shot> shots = new ArrayList<>(), pending = new ArrayList<>();
     final Random random = new Random();
     private boolean own;
+    private double blast = 1;
     private static boolean shooting;
 
     Ballistics(ModernWarfarePlugin plugin) { this.plugin = plugin; }
@@ -294,7 +298,7 @@ public final class Ballistics implements Listener {
     }
 
     private boolean hittable(Entity x, Shot s) {
-        if (!(x instanceof LivingEntity le) || x instanceof ArmorStand || x == s.shooter || le.isDead()) return false;
+        if (!(x instanceof LivingEntity le) || x instanceof ArmorStand || x == s.shooter || le.isDead() || le.getScoreboardTags().contains("mw_corpse")) return false;
         if (x instanceof Player p && p.getGameMode() == GameMode.SPECTATOR) return false;
         if (s.shooter != null && plugin.game().allied(s.shooter, x)) return false;      // 対戦の味方には当たらず通り抜ける
         Vehicle v = plugin.vehicles().riding(x);
@@ -302,13 +306,26 @@ public final class Ballistics implements Listener {
         return true;
     }
 
-    void hurt(LivingEntity e, Vector at, Defs.Weapon w, Entity shooter) {
+    /** 大口径の砲弾の爆風は、歩兵への威力を上げる */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onBlast(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (own && blast != 1 && (e.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION || e.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.BLOCK_EXPLOSION)) e.setDamage(e.getDamage() * blast);
+    }
+
+    void hurt(LivingEntity e, Vector at, Defs.Weapon w, Entity shooter, double times) {
         boolean head = at.getY() >= e.getEyeLocation().getY() - e.getHeight() * 0.1;
-        double dmg = w.damage() * (head ? 1.8 : 1) * plugin.items().bulletFactor(e, head);
+        double dmg = w.damage() * times * (head ? 1.8 : 1) * plugin.items().bulletFactor(e, head);
         damage(e, dmg, shooter);
         if (w.burn() > 0) e.setFireTicks(Math.max(e.getFireTicks(), w.burn()));
         e.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, at.toLocation(e.getWorld()), 2, 0.1, 0.1, 0.1, 0.1);
         if (shooter instanceof Player p) p.playSound(p, head ? "modernwarfare:hit.head" : "modernwarfare:hit.marker", SoundCategory.PLAYERS, 0.7f, 1);
+    }
+
+    /** 車両で轢いた被害。戦闘記録には車両の名前が出る */
+    static void crush(LivingEntity e, double dmg, Entity by, String name) {
+        String before = cause;
+        cause = name;
+        try { damage(e, dmg, by); } finally { cause = before; }
     }
 
     static void damage(LivingEntity e, double dmg, Entity shooter) {
@@ -377,14 +394,16 @@ public final class Ballistics implements Listener {
     public void onBlockExplode(BlockExplodeEvent e) { if (!own) splash(e.getBlock().getLocation().add(0.5, 0.5, 0.5), 5, 200, null, null); }
 
     /** 視線の先(cone 度以内)で最も中心に近い、誘導できる目標 */
-    Target acquire(Location eye, Vector dir, Defs.Weapon w, UUID owner, Vehicle self) {
-        double cone = Math.toRadians(10), best = cone;
+    Target acquire(Location eye, Vector dir, Defs.Weapon w, UUID owner, Vehicle self, double cone, Target keep) {
+        double best = Math.toRadians(cone);
         Target out = null;
         boolean air = w.homing() == Defs.Homing.AIR;
         Vector o = eye.toVector();
         for (Vehicle v : plugin.vehicles().active()) {
             if (v == self || v.world() != eye.getWorld() || v.airborne() != air || v.side != null && v.side == plugin.game().side(owner)) continue;
             double a = angle(o, dir, v.center(), w.lock());
+            if (a > Math.toRadians(cone)) continue;
+            if (keep != null && keep.vehicle == v) a *= 0.4;           // 捉えている目標を優先し、近くの別の目標へ移りにくくする
             if (a < best && sees(eye, v.center())) { best = a; out = new Target(v, null); }
         }
         double r = Math.min(w.lock(), 120);
@@ -428,7 +447,7 @@ public final class Ballistics implements Listener {
     boolean isHostile(LivingEntity e, UUID owner) {
         Boolean match = plugin.game().hostile(e, owner);
         if (match != null) return match;
-        if (e.isDead() || e instanceof ArmorStand) return false;
+        if (e.isDead() || e instanceof ArmorStand || e.getScoreboardTags().contains("mw_corpse")) return false;
         if (e instanceof Enemy) return true;
         return e instanceof Player p && plugin.getConfig().getBoolean("autonomous.target-players") && !friendly(p, owner)
                 && (p.getGameMode() == GameMode.SURVIVAL || p.getGameMode() == GameMode.ADVENTURE);

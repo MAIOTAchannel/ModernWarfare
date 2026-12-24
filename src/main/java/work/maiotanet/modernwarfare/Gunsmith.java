@@ -116,7 +116,7 @@ public final class Gunsmith implements Listener {
         if (s[1] != null && s[1].equals(Items.parse(plugin.items().attachments(gun)).get(s[0]))) s = new String[]{s[0], null};
         plugin.items().attach(gun, s[0], s[1]);
         p.getInventory().setItem(m.hand, gun);
-        if (plugin.game().fighter(p) != null) plugin.game().loadouts().parts(p.getUniqueId(), m.gun, plugin.items().attachments(gun));
+        if (plugin.game().fighter(p) != null || plugin.game().lobby().holds(p)) plugin.game().loadouts().parts(p.getUniqueId(), m.gun, plugin.items().attachments(gun));
         p.playSound(p, "modernwarfare:gun.reload_in", SoundCategory.PLAYERS, 0.7f, 1.3f);
         fill(p, m);
     }

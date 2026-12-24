@@ -70,12 +70,12 @@ final class Match {
         int next, idle;
     }
 
-    /** 前線の車両置き場。数に限りがあり、壊れてから次が届くまで待つ */
+    /** 拠点の車両置き場。数に限りがあり、壊れてから次が届くまで待つ */
     private static final class Depot {
         String key, kind, type;
-        Flag flag;                  // 拠点の置き場。null なら side の前線基地
-        Side side;
+        Flag flag;
         int max, next;
+        int bay;                    // 拠点の決まった置き場の、何番目から使うか
         final Map<Vehicle, Integer> out = new LinkedHashMap<>();      // 出した車両と、最後に使われた時刻
     }
 
@@ -128,7 +128,8 @@ final class Match {
     private final List<Garage> garages = new ArrayList<>();
     private final List<Depot> depots = new ArrayList<>();
     private final List<Wild> wild = new ArrayList<>();
-    private int wildAt;
+    private boolean wildDone;
+    final List<String> names = Bot.names(new Random());
     final Rescue rescue;
     private static final int SWITCH = 3600;
     private final Map<UUID, Integer> sideAt = new HashMap<>(), backAt = new HashMap<>();      // 次に陣営を替えられる時刻、抜けた人が次に出撃できる時刻
@@ -221,8 +222,8 @@ final class Match {
             g.side = p.side().equals("blue") ? Side.BLUE : Side.RED;
             garages.add(g);
         }
+        bays();
         depots();
-        wildAt = now + plugin.getConfig().getInt("game.wild-vehicles.interval", 75) * 20;
         fill();
         for (Trooper t : troopers()) stage(t, 0);
         announce(ChatColor.GOLD + mode.label, ChatColor.WHITE + map.name(), "modernwarfare:game.start");
@@ -265,12 +266,24 @@ final class Match {
         }
         sectorAt = plugin.now();
         MapDef.Sector s = map.sectors().get(n);
-        bases.put(Side.BLUE, base(s.attack()));
-        bases.put(Side.RED, base(s.defend()));
+        for (Side a : Side.values()) bases.put(a, rear(a).isEmpty() ? base(a == Side.BLUE ? map.blue() : map.red()) : rear(a).getFirst().at.clone());
         List<String> keys = new ArrayList<>();
         int i = 0;
         for (MapDef.Sector q : map.sectors()) for (MapDef.Flag ignored : q.points()) flags.get(i++).open = q == s;
         squads.values().forEach(l -> l.forEach(q -> { q.goal = null; q.order = null; q.rethink = 0; }));
+    }
+
+    /** 区画 n の拠点 */
+    private List<Flag> points(int n) {
+        int from = 0;
+        for (int i = 0; i < n; i++) from += map.sectors().get(i).points().size();
+        return flags.subList(from, from + map.sectors().get(n).points().size());
+    }
+
+    /** ブレークスルーの出撃地点: 争っている拠点の1つ後ろの拠点。無ければ(本拠地から出るなら)空 */
+    List<Flag> rear(Side s) {
+        int n = s == Side.BLUE ? sector - 1 : sector + 1;
+        return mode != Mode.BREAKTHROUGH || n < 0 || n >= map.sectors().size() ? List.of() : points(n);
     }
 
     private Location base(MapDef.Base b) {
@@ -297,6 +310,7 @@ final class Match {
             capture();
             command(now);
             if (phase == Phase.PLAYING) { garage(now); resupply(now); wild(now); }
+            if (now % 20 == 0) for (Trooper t : troopers()) if (t.present()) load(t, now);
         }
         if (now % 20 == 0) {
             fill();
@@ -310,7 +324,7 @@ final class Match {
 
     // ------------------------------------------------------------ 拠点
     private void capture() {
-        double speed = mode == Mode.CONQUEST ? conf("conquest-capture-speed", 0.5) : conf("breakthrough-capture-speed", 0.1);
+        double speed = mode == Mode.CONQUEST ? conf("conquest-capture-speed", 0.75) : conf("breakthrough-capture-speed", 0.15);
         for (Flag g : flags) {
             g.blue = g.red = 0;
             if (!g.open) continue;
@@ -470,8 +484,8 @@ final class Match {
     // ------------------------------------------------------------ 出撃
     List<Spawn> spawns(Fighter f) {
         List<Spawn> out = new ArrayList<>();
-        out.add(new Spawn("base", mode == Mode.CONQUEST ? "本拠地" : f.side == Side.BLUE ? "攻撃側の拠点" : "防衛側の拠点", bases.get(f.side), null));
-        for (Flag g : flags) if ((mode == Mode.CONQUEST || g.open && f.side == Side.BLUE) && g.owner == f.side && !g.contested()) out.add(new Spawn("flag" + g.key, "拠点 " + g.key + " " + g.name, g.at, null));
+        if (rear(f.side).isEmpty()) out.add(new Spawn("base", "本拠地", bases.get(f.side), null));
+        for (Flag g : mode == Mode.CONQUEST ? flags : rear(f.side)) if (g.owner == f.side && (mode == Mode.BREAKTHROUGH || !g.contested())) out.add(new Spawn("flag" + g.key, "拠点 " + g.key + " " + g.name, g.at, null));
         if (f.squad != null) for (Fighter m : f.squad.members) {
             if (m == f || !m.present() || plugin.now() - m.hurtAt < 100) continue;
             Location l = m.location();
@@ -759,20 +773,52 @@ final class Match {
             if (t.outside > 200) { kill(t, null); return; }
         } else t.outside = 0;
         if (now % 10 == 0 && now - t.hurtAt > 120 && p.getHealth() < p.getAttribute(Attribute.MAX_HEALTH).getValue()) p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), p.getHealth() + 1));
-        if (now % 200 == 0) resupply(t, p, l);
         if (now % 5 == 0) compass(t, p, l);
     }
 
-    /** 本拠地と味方の拠点にいる間、少しずつ弾薬を補給する */
-    private void resupply(Trooper t, Player p, Location l) {
-        boolean at = l.distanceSquared(bases.get(t.side)) < 30 * 30 || flags.stream().anyMatch(g -> g.owner == t.side && g.inside(l));
-        if (!at) return;
-        Defs.ItemDef d = plugin.defs().items.get(game.loadouts().gun(t.id, t.kit));
-        if (d == null) return;
-        String a = d.data().getString("ammo", "");
-        if (plugin.items().count(p, a) >= 7) return;
-        ItemStack st = plugin.items().create(a);
-        if (st != null && p.getInventory().addItem(st).isEmpty()) p.playSound(p, "modernwarfare:tool.supply", SoundCategory.PLAYERS, 0.4f, 1.4f);
+    /** 1秒ごと。補給地点の近くに立つ歩兵と、横に止めた車両へ補給する */
+    private void load(Trooper t, int now) {
+        Player p = t.player();
+        Vehicle v = plugin.vehicles().riding(p);
+        Location l = v == null ? p.getLocation() : v.location(), home = base(t.side == Side.BLUE ? map.blue() : map.red());
+        boolean still = t.parked != null && t.parked.getWorld() == l.getWorld() && t.parked.distanceSquared(l) < 0.1;
+        t.parked = l;
+        // 本拠地は車庫と滑走路が広いので、車両は敷地のどこに止めてもよい
+        boolean at = l.distanceSquared(home) < (v == null ? 30 * 30 : 95 * 95) || flags.stream().anyMatch(g -> g.owner == t.side && !g.contested() && g.supply.distanceSquared(l) < (v == null ? 7 * 7 : 10 * 10));
+        if (!at) { t.load = 0; return; }
+        if (v == null) {
+            if (now % 40 == 0 && (plugin.guns().stock(p, 1) | kit(t, p))) p.playSound(p, "modernwarfare:tool.supply", SoundCategory.PLAYERS, 0.4f, 1.4f);
+            return;
+        }
+        boolean hurt = v.health() < v.def().health(), dry = v.needsAmmo();
+        if (v.driver() != p || v.airborne() || !hurt && !dry) { t.load = 0; return; }
+        if (!still) { t.load = 0; if (now % 60 == 0) Items.notice(p, ChatColor.YELLOW + "止まると" + (hurt ? "修理" : "") + (hurt && dry ? "と" : "") + (dry ? "弾薬の補給" : "") + "を始めます"); return; }
+        if (hurt) {                 // 修理キットなしの自力修理。全損寸前からおよそ25秒
+            v.repair(v.def().health() * plugin.getConfig().getDouble("game.supply-repair", 0.04));
+            if (now % 40 == 0) world.playSound(l, "modernwarfare:tool.repair", SoundCategory.PLAYERS, 0.7f, 1);
+        }
+        t.load = dry ? t.load + 1 : 0;
+        if (t.load >= 6) {
+            t.load = 0;
+            dry = false;
+            v.refill();
+            world.playSound(l, "modernwarfare:tool.supply", SoundCategory.PLAYERS, 1, 1);
+        }
+        hurt = v.health() < v.def().health();
+        Items.notice(p, !hurt && !dry ? ChatColor.GREEN + "修理と補給が終わりました" : ChatColor.YELLOW + (hurt ? "修理中 " + (int) (v.health() * 100 / v.def().health()) + "%" : "") + (hurt && dry ? "  " : "") + (dry ? "弾薬を補給中 " + t.load * 100 / 6 + "%" : ""));
+    }
+
+    /** 兵科の道具を、使った分だけ1つ戻す */
+    private boolean kit(Trooper t, Player p) {
+        for (String e : t.kit.items) {
+            String[] a = e.split(" ");
+            if (plugin.items().count(p, a[0]) >= Integer.parseInt(a[1])) continue;
+            ItemStack st = plugin.items().create(a[0]);
+            if (st == null) continue;
+            st.setAmount(1);
+            if (p.getInventory().addItem(st).isEmpty()) return true;
+        }
+        return false;
     }
 
     /** 画面上部: 最寄り(または指示された)拠点の方角・距離・占領の進み */
@@ -816,8 +862,9 @@ final class Match {
 
     private void fall(Fighter f, Fighter by) {
         if (f instanceof Bot b) {
+            boolean inside = b.vehicle != null;
             b.leaveVehicle();
-            LivingEntity body = b.body;
+            org.bukkit.entity.Mannequin body = b.body;
             b.body = null;
             b.respawnAt = plugin.now() + 120 + random.nextInt(100) + (mode == Mode.BREAKTHROUGH && f.side == Side.RED ? 160 + Math.min(700, (plugin.now() - sectorAt) / 20) : 0);       // 守る側の増援は、区画が長引くほど遅くなる(1分で3秒)
             if (body != null) {
@@ -826,13 +873,23 @@ final class Match {
                 past.put(body.getUniqueId(), b);
                 fighters.put(b.id, b);
                 String e = body.getUniqueId().toString();
-                if (!body.isDead()) body.remove();
+                if (inside || body.isDead()) body.remove(); else corpse(body);
                 if (team != null) team.removeEntry(e);
             }
         } else if (f instanceof Trooper t) {
             Player p = t.player();
             if (p != null) {
-                p.getWorld().spawnParticle(Particle.POOF, p.getLocation().add(0, 1, 0), 12, 0.3, 0.5, 0.3, 0.02);
+                if (p.getWorld() == world && !p.isInsideVehicle()) {
+                    org.bukkit.inventory.EntityEquipment worn = p.getEquipment();
+                    corpse(world.spawn(p.getLocation(), org.bukkit.entity.Mannequin.class, m -> {
+                        m.setPersistent(false);
+                        m.setGravity(false);
+                        m.setImmovable(true);
+                        m.setHideDescription(true);
+                        m.setPlayerProfile(p.getPlayerProfile());
+                        m.getEquipment().setArmorContents(worn.getArmorContents());
+                    }));
+                }
                 p.playSound(p, "modernwarfare:game.death", SoundCategory.MASTER, 1, 1);
                 String how = by == null || by == f ? "" : by.side.chat + by.name + ChatColor.GRAY + " に倒された" + (by.present() && p.getWorld() == world ? " (" + Math.round(by.location().distance(p.getLocation())) + "m)" : "");
                 p.sendTitle("", ChatColor.RED + "戦死 " + how, 0, 40, 10);
@@ -842,6 +899,22 @@ final class Match {
                 stage(t, plugin.getConfig().getInt("game.respawn-seconds", 6) * 20);
             }
         }
+    }
+
+    /** 戦死した兵士。匍匐と見分けがつくよう、あおむけで少しの間残す */
+    private void corpse(org.bukkit.entity.Mannequin body) {
+        body.addScoreboardTag("mw_corpse");
+        body.setInvulnerable(true);
+        body.setCustomNameVisible(false);
+        body.setFireTicks(0);
+        body.getEquipment().setItemInMainHand(null);
+        Location l = body.getLocation();
+        int c = nav.near(nav.cell(l.getX(), l.getZ()), false);
+        if (c >= 0) l.setY(Math.min(l.getY(), nav.y(c)));
+        l.setPitch(0);
+        body.teleport(l);
+        body.setPose(org.bukkit.entity.Pose.SLEEPING);
+        Bukkit.getScheduler().runTaskLater(plugin, body::remove, 80);
     }
 
     void reward(Fighter f, int n, String why) {
@@ -898,10 +971,21 @@ final class Match {
         }
     }
 
+    /** 乗員に回してよい NPC か。救助中・近くに倒れた分隊の仲間がいる間は外し、プレイヤーのいる分隊から取るのは1人まで */
+    private boolean spare(Bot b) {
+        if (b.help != null) return false;
+        boolean human = false, driver = false;
+        for (Fighter f : fighters.values()) if (f.squad == b.squad) {
+            if (f.down && f.location().distanceSquared(b.location()) < 40 * 40) return false;
+            if (f instanceof Bot o) driver |= o.vehicle != null; else human = true;
+        }
+        return !human || !driver;
+    }
+
     /** range 以内の NPC を乗せる。side が null ならどちらの軍でもよい */
     private void crew(Vehicle v, Side side, double range) {
         int max = plugin.getConfig().getInt("game.bot-vehicles", 8);
-        fighters.values().stream().filter(f -> f instanceof Bot b && (side == null || b.side == side) && b.present() && b.vehicle == null && b.squad != null && b.squad.goal != null
+        fighters.values().stream().filter(f -> f instanceof Bot b && (side == null || b.side == side) && b.present() && b.vehicle == null && b.squad != null && b.squad.goal != null && spare(b)
                         && fighters.values().stream().filter(o -> o instanceof Bot c && c.side == b.side && c.vehicle != null).count() < max)
                 .min(Comparator.comparingDouble(f -> f.location().distanceSquared(v.location()))).filter(f -> f.location().distanceSquared(v.location()) < range * range)
                 .ifPresent(f -> ((Bot) f).board(v));
@@ -910,26 +994,81 @@ final class Match {
     private List<String> motors(Side s, String kind) { return MOTOR.get(s).getOrDefault(kind, List.of()).stream().filter(plugin.defs().vehicles::containsKey).toList(); }
     private static boolean empty(Vehicle v) { return v.alive() && v.crew == null && v.riders().isEmpty(); }
 
-    // ---- 前線の置き場
-    /** 設定 game.depots.<地図> の「拠点: [車種 台数]」を読む。ブレークスルーでは前線の出撃地点に置く */
-    private void depots() {
-        if (mode == Mode.BREAKTHROUGH) {
-            for (Side s : Side.values()) for (String e : plugin.getConfig().getStringList("game.front-depot")) depot("front", null, s, e);
-            return;
+    // ---- 拠点の置き場
+    private static final int WILD = 1;          // 置き場の先頭は、自然に現れる車両のために空けておく
+    private final Map<Flag, List<Location>> bays = new HashMap<>();
+
+    /** 拠点ごとに、補給地点と車両の置き場を決める。乱数を使わないので、同じ地図ならいつも同じ場所になる */
+    private void bays() {
+        Location hq = base(map.blue());
+        int[] main = nav.field(nav.cell(hq.getX(), hq.getZ()), true, 0);           // 車両で本拠地とつながっている場所
+        List<CompletableFuture<int[]>> ways = flags.stream().map(g -> { int c = nav.reach(nav.cell(g.at.getX(), g.at.getZ()), main); return CompletableFuture.supplyAsync(() -> nav.field(c, true, 0)); }).toList();
+        for (Flag g : flags) {
+            int[] way = ways.get(flags.indexOf(g)).join();
+            routes.put(g.key + flags.indexOf(g) + true + 0, way);
+            List<Location> l = new ArrayList<>();
+            for (double[] size : new double[][]{{12, 5}, {8, 4}}) for (int i = 0; i < 40 * 24 && l.size() < 8; i++) {
+                double r = 6 + i / 24, a = i % 24 * Math.PI / 12;
+                if (size[0] < 12 && l.size() > 5) break;
+                Location at = spot(g.at.getX() + Math.cos(a) * r, g.at.getZ() + Math.sin(a) * r, size[0], size[1]);
+                if (at == null || Math.abs(at.getY() - g.at.getY()) > 8 || way[nav.cell(at.getX(), at.getZ())] == Nav.FAR || l.stream().anyMatch(o -> o.distanceSquared(at) < 13 * 13)) continue;
+                l.add(at);
+            }
+            g.supply = l.isEmpty() ? g.at : l.removeFirst();
+            bays.put(g, l);
+            depotMark(g.supply);
+            if (l.size() < 4) plugin.getLogger().warning(map.id() + " の拠点 " + g.key + " は車両の置き場が " + l.size() + " か所しかありません");
         }
-        for (Flag f : flags) for (String e : plugin.getConfig().getStringList("game.depots." + map.id() + "." + f.key)) depot(f.key, f, null, e);
+        for (MapDef.Base b : List.of(map.blue(), map.red())) depotMark(base(b));
     }
 
-    private void depot(String key, Flag f, Side s, String e) {
+    /** 補給地点の目印。当たり判定は無い */
+    private void depotMark(Location l) {
+        block(l.clone().add(-1.1, 0, -0.5), Material.GREEN_TERRACOTTA, new Vector3f(1, 0.8f, 1));
+        block(l.clone().add(0.1, 0, -0.5), Material.BARREL, new Vector3f(0.9f, 0.9f, 0.9f));
+        block(l.clone().add(-0.6, 0.8, -0.4), Material.SPRUCE_PLANKS, new Vector3f(0.9f, 0.5f, 0.7f));
+        world.spawn(l.clone().add(0, 2.4, 0), TextDisplay.class, t -> {
+            t.setPersistent(false);
+            t.setText(ChatColor.YELLOW + "補給地点\n" + ChatColor.WHITE + "歩兵: 近くに立つと弾薬  車両: 横に止めると修理と弾薬");
+            t.setBillboard(Display.Billboard.CENTER);
+            t.setBackgroundColor(Color.fromARGB(110, 0, 0, 0));
+            t.setBrightness(new Display.Brightness(15, 15));
+            t.setViewRange(1.2f);
+        });
+    }
+
+    /** 空いている置き場。want 番目から順に探す。どこも使われていれば null */
+    private Location bay(Flag f, int want, Defs.VehicleDef d) {
+        List<Location> l = bays.getOrDefault(f, List.of());
+        for (int i = 0; i < l.size(); i++) {
+            int k = (want + i) % l.size();
+            if (k < WILD && want >= WILD && l.size() > WILD) continue;
+            Location at = l.get(k);
+            if (plugin.vehicles().active().stream().noneMatch(v -> v.world() == world && v.distance(at.toVector()) < d.len() / 2 + 1)) return at.clone();
+            if (want < WILD) return null;
+        }
+        return null;
+    }
+
+    /** 設定 game.depots.<地図> の「拠点: [車種 台数]」を読む。ブレークスルーでは front-depot をどの拠点にも置き、出撃地点になっている間だけ使える */
+    private void depots() {
+        if (mode == Mode.BREAKTHROUGH) {
+            for (Flag f : flags) for (String e : plugin.getConfig().getStringList("game.front-depot")) depot(f, e);
+            return;
+        }
+        for (Flag f : flags) for (String e : plugin.getConfig().getStringList("game.depots." + map.id() + "." + f.key)) depot(f, e);
+    }
+
+    private void depot(Flag f, String e) {
         String[] a = e.trim().split("\\s+");
         int n = 1;
         try { if (a.length > 1) n = Integer.parseInt(a[1]); } catch (NumberFormatException x) { n = 0; }
         if (!KINDS.containsKey(a[0]) || n < 1 || a[0].equals("jet")) { plugin.getLogger().warning("config.yml の車両置き場を読めません: " + e); return; }
         Depot d = new Depot();
-        d.key = key + ":" + a[0];
+        d.key = f.key + ":" + a[0];
         d.kind = a[0];
         d.flag = f;
-        d.side = s;
+        d.bay = WILD + depots.stream().filter(o -> o.flag == f).mapToInt(o -> o.max).sum();
         d.max = n;
         depots.add(d);
     }
@@ -963,22 +1102,16 @@ final class Match {
             if (max > 0) out.add(new Ride("base:" + kind, "本拠地", kind, ready == null ? null : ready.def().id(), left, max,
                     ready == null ? next == Integer.MAX_VALUE ? "すべて使用中" : "補充まで " + Math.max(1, (next - now + 19) / 20) + " 秒" : common, ready == null ? null : ready.location(), ready, null));
             for (Depot d : depots) {
-                if (!d.kind.equals(kind) || d.flag != null && d.flag.owner != t.side || d.flag == null && (d.side != t.side || !forward(t.side))) continue;
+                if (!d.kind.equals(kind) || d.flag.owner != t.side || mode == Mode.BREAKTHROUGH && !rear(t.side).contains(d.flag)) continue;
                 List<String> l = motors(t.side, kind);
                 if (l.isEmpty()) continue;
                 if (d.type == null || !l.contains(d.type)) d.type = l.get(random.nextInt(l.size()));
                 int free = d.max - d.out.size();
-                String b = d.flag != null && d.flag.contested() ? "拠点が交戦中" : free <= 0 ? "すべて使用中" : now < d.next ? "補充まで " + (d.next - now + 19) / 20 + " 秒" : common;
-                out.add(new Ride(d.key, d.flag == null ? "前線基地" : "拠点 " + d.flag.key + " " + d.flag.name, kind, d.type, Math.max(0, free), d.max, b, d.flag == null ? bases.get(t.side) : d.flag.at, null, d));
+                String b = d.flag.contested() ? "拠点が交戦中" : free <= 0 ? "すべて使用中" : now < d.next ? "補充まで " + (d.next - now + 19) / 20 + " 秒" : common;
+                out.add(new Ride(d.key, "拠点 " + d.flag.key + " " + d.flag.name, kind, d.type, Math.max(0, free), d.max, b, d.flag.at, null, d));
             }
         }
         return out;
-    }
-
-    /** 本拠地の車庫とは別の、前進した出撃地点を使っているか */
-    private boolean forward(Side s) {
-        MapDef.Base h = s == Side.BLUE ? map.blue() : map.red();
-        return bases.get(s).distanceSquared(ground(h.x(), h.z())) > 40 * 40;
     }
 
     /** 陣営全体で同時に動かせる数を超えているか */
@@ -1004,12 +1137,12 @@ final class Match {
         }
         Vehicle v = r.parked();
         if (v == null) {
-            Location at = parking(r.at(), plugin.defs().vehicles.get(r.type()));
+            Depot d = (Depot) r.depot();
+            Location at = bay(d.flag, d.bay, plugin.defs().vehicles.get(r.type()));
             if (at == null) return "置き場がふさがっています";
             v = plugin.vehicles().deploy(r.type(), at, t.side);
             if (v == null) return "車両を用意できませんでした";
             v.kind = r.kind();
-            Depot d = (Depot) r.depot();
             d.out.put(v, plugin.now());
             d.type = null;
         }
@@ -1020,30 +1153,17 @@ final class Match {
         return null;
     }
 
-    /** 車両を置ける平らな場所を中心の近くから探す */
-    private Location parking(Location c, Defs.VehicleDef d) {
-        for (int i = 0; i < 120; i++) {
-            double r = 5 + i * 0.2, a = random.nextDouble() * Math.PI * 2;
-            Location l = spot(c.getX() + Math.cos(a) * r, c.getZ() + Math.sin(a) * r, d);
-            if (l != null && Math.abs(l.getY() - c.getY()) < 6) return l;
-        }
-        return null;
-    }
-
     /** (x,z) に置けるなら、車体が収まる向きを付けて返す */
-    private Location spot(double x, double z, Defs.VehicleDef d) {
+    private Location spot(double x, double z, double len, double hei) {
         int k = nav.cell(x, z);
         if (!nav.wide(k)) return null;
         Location l = new Location(world, nav.x(k) + 0.5, nav.y(k), nav.z(k) + 0.5);
-        double clear = d.len() / 2 + 2;
-        for (Vehicle v : plugin.vehicles().active()) if (v.world() == world && v.distance(l.toVector()) < clear) return null;
-        int start = random.nextInt(4);
         for (int i = 0; i < 4; i++) {
-            int dx = new int[]{1, 0, -1, 0}[start + i & 3], dz = new int[]{0, 1, 0, -1}[start + i & 3];
+            int dx = new int[]{1, 0, -1, 0}[i], dz = new int[]{0, 1, 0, -1}[i];
             boolean ok = true;
-            for (int s = -1; ok && s <= 1; s += 2) for (int e = 1; ok && e <= d.len() / 2; e++) { int n = nav.cell(l.getX() + dx * e * s, l.getZ() + dz * e * s); ok = nav.wide(n) && Math.abs(nav.y(n) - l.getY()) <= 1; }
+            for (int s = -1; ok && s <= 1; s += 2) for (int e = 1; ok && e <= len / 2; e++) { int n = nav.cell(l.getX() + dx * e * s, l.getZ() + dz * e * s); ok = nav.wide(n) && Math.abs(nav.y(n) - l.getY()) <= 1; }
             if (!ok) continue;
-            for (int h = 2; ok && h < d.hei() + 1; h++) ok = l.clone().add(0, h, 0).getBlock().isPassable();
+            for (int h = 2; ok && h < hei + 1; h++) ok = l.clone().add(0, h, 0).getBlock().isPassable();
             if (!ok) return null;
             l.setYaw((float) Math.toDegrees(Math.atan2(-dx, dz)));
             return l;
@@ -1057,36 +1177,27 @@ final class Match {
             Vehicle v = w.vehicle;
             if (v.removed()) { wild.remove(w); continue; }
             if (!empty(v)) { w.idle = now; continue; }
-            Location at = v.location();
-            if (now - w.idle > 2400 && fighters.values().stream().noneMatch(f -> f instanceof Trooper && f.present() && f.location().distanceSquared(at) < 40 * 40)) { plugin.vehicles().discard(v); wild.remove(w); continue; }
             if (v.side == null && now - w.idle > 400 && v.def().ground() && !v.arms().isEmpty()) crew(v, null, 30);
         }
-        int every = plugin.getConfig().getInt("game.wild-vehicles.interval", 75) * 20, max = plugin.getConfig().getInt("game.wild-vehicles.max", 4);
-        if (every <= 0 || now < wildAt) return;
-        wildAt = now + every;
-        if (wild.size() >= max) return;
+        if (wildDone) return;               // 最初に各拠点へ置くだけで、壊れても補充しない
+        wildDone = true;
         List<String> kinds = plugin.getConfig().getStringList("game.wild-vehicles.kinds").stream().filter(KINDS::containsKey).filter(k -> !k.equals("jet")).toList();
         if (kinds.isEmpty()) return;
-        String kind = kinds.get(random.nextInt(kinds.size()));
-        List<String> l = motors(Side.values()[random.nextInt(2)], kind);
-        if (l.isEmpty()) return;
-        Defs.VehicleDef d = plugin.defs().vehicles.get(l.get(random.nextInt(l.size())));
-        for (int i = 0; i < 80; i++) {
-            Location at = spot(map.minX() + 20 + random.nextInt(map.maxX() - map.minX() - 40), map.minZ() + 20 + random.nextInt(map.maxZ() - map.minZ() - 40), d);
-            if (at == null || bases.values().stream().anyMatch(b -> b.distanceSquared(at) < 60 * 60) || fighters.values().stream().anyMatch(f -> f.present() && f.location().distanceSquared(at) < 25 * 25)) continue;
-            Flag near = flags.stream().filter(f -> f.open).min(Comparator.comparingDouble(f -> f.at.distanceSquared(at))).orElse(null);
-            int[] way = near == null ? null : route(near, true);
-            if (way == null) { wildAt = now + 20; return; }                  // 経路ができてから出す
-            if (d.ground() && way[nav.cell(at.getX(), at.getZ())] == Nav.FAR) continue;      // 出られない場所には置かない
-            Vehicle v = plugin.vehicles().deploy(d.id(), at, null);
-            if (v == null) return;
+        int max = plugin.getConfig().getInt("game.wild-vehicles.max", 7);
+        for (Flag f : flags) {
+            if (wild.size() >= max) return;
+            String kind = kinds.get(random.nextInt(kinds.size()));
+            List<String> l = motors(Side.values()[random.nextInt(2)], kind);
+            if (l.isEmpty()) continue;
+            Defs.VehicleDef d = plugin.defs().vehicles.get(l.get(random.nextInt(l.size())));
+            Location at = bay(f, 0, d);
+            Vehicle v = at == null ? null : plugin.vehicles().deploy(d.id(), at, null);
+            if (v == null) continue;
             v.kind = kind;
             Wild w = new Wild();
             w.vehicle = v;
             w.idle = now;
             wild.add(w);
-            say(null, ChatColor.YELLOW + "無人の " + ChatColor.WHITE + d.name() + ChatColor.YELLOW + " が拠点 " + near.key + " (" + near.name + ") から " + Math.round(near.at.distance(at)) + "m の所に現れました。早い者勝ちで乗れます", null);
-            return;
         }
     }
 

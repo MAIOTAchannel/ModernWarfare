@@ -49,6 +49,7 @@ public final class RobotDogs implements Listener {
         float yaw, gunYaw, gunPitch;
         Location last;
         LivingEntity target;
+        boolean waiting;            // 飼い主が無人機を操縦している間だけ、待たせている
     }
 
     private final ModernWarfarePlugin plugin;
@@ -142,6 +143,10 @@ public final class RobotDogs implements Listener {
         if (moved > 0.01) d.phase += Math.min(1.1, moved * 3.4);
         UUID owner = w.getOwner() == null ? null : w.getOwner().getUniqueId();
         fight(d, def, l, owner);
+        // 無人機を操縦している間、飼い主の体は機体と一緒に動く。追いかけて行かないよう、その場で待たせる
+        boolean away = owner != null && w.getOwner() instanceof Player p && p.isOnline() && plugin.vehicles().remote().active(p);
+        if (away && !w.isSitting()) { w.setSitting(true); d.waiting = true; }
+        else if (!away && d.waiting) { d.waiting = false; w.setSitting(false); }
 
         Quaternionf body = new Quaternionf().rotationY((float) Math.toRadians(-d.yaw));
         float down = w.isSitting() ? -0.22f : 0;

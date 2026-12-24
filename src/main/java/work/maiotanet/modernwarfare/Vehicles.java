@@ -173,10 +173,10 @@ public final class Vehicles implements Listener {
 
     private void help(Player p, Vehicle v) {
         String s = switch (v.def().drive()) {
-            case TRACKED, WHEELED -> "W/S: 前後  A/D: 旋回  視線: 砲塔  左クリック/Space: 射撃  F: 武器切替";
-            case HELI, QUAD -> "W/S/A/D: 移動  視線: 旋回  Space: 上昇  Ctrl(ダッシュ): 下降  左クリック: 射撃  F: 武器切替";
-            case PLANE -> "W/S: 推力  視線: 操縦  速度が出たら上を向いて離陸  左クリック/Space: 射撃  F: 武器切替";
-            default -> "視線: 照準  左クリック/Space: 射撃";
+            case TRACKED, WHEELED -> "W/S: 前後  A/D: 旋回  視線: 砲塔  左クリック/Space: 射撃  右クリック: 照準器  F: 武器切替";
+            case HELI, QUAD -> "W/S/A/D: 移動  視線: 旋回  Space: 上昇  Ctrl(ダッシュ): 下降  左クリック: 射撃  右クリック: 照準器  F: 武器切替";
+            case PLANE -> "W/S: 推力  視線: 操縦  速度が出たら上を向いて離陸  左クリック/Space: 射撃  右クリック: 照準器  F: 武器切替";
+            default -> "視線: 照準  左クリック/Space: 射撃  右クリック: 照準器";
         };
         p.sendMessage(ChatColor.GREEN + "[" + v.def().name() + "] " + ChatColor.GRAY + s + "  Shift: 降りる");
     }
@@ -262,7 +262,9 @@ public final class Vehicles implements Listener {
     private void rightPress(Player p, Vehicle v) {
         int now = plugin.now();
         if (now - boarding.getOrDefault(p.getUniqueId(), -100) < 8) { boarding.put(p.getUniqueId(), now); return; }
-        v.press(5);
+        if (!plugin.getConfig().getBoolean("hold-to-fire", true)) { v.press(5); return; }       // 長押し連射を切った設定では、右クリックの押し続けを射撃に使う
+        boarding.put(p.getUniqueId(), now);                 // 押し続けても1回と数える
+        v.sight(p, !v.sight());
     }
 
     /** 爆発の間、乗員への爆発ダメージだけを無効にする */
@@ -298,12 +300,8 @@ public final class Vehicles implements Listener {
                 } else Items.hud(p, ChatColor.GRAY + "損傷はありません");
             }
             case "supply" -> {
-                if (v.needsAmmo()) {
-                    v.refill();
-                    Items.consumeHand(p);
-                    p.getWorld().playSound(v.location(), "modernwarfare:tool.supply", SoundCategory.PLAYERS, 1, 1);
-                    Items.hud(p, ChatColor.GREEN + "弾薬を補給しました");
-                } else Items.hud(p, ChatColor.GRAY + "弾薬は満タンです");
+                p.setCooldown(p.getInventory().getItemInMainHand(), 20);
+                Items.hud(p, ChatColor.YELLOW + "弾薬箱は歩兵用です" + (plugin.game().arena(p.getWorld()) ? "。車両は補給地点の横に止めると補給できます" : ""));
             }
             case "controller" -> {
                 if (!v.def().remote()) Items.hud(p, ChatColor.RED + "無人機ではありません");

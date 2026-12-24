@@ -11,6 +11,7 @@ final class Flag {
     final Location at;
     final int radius;
     double progress;
+    Location supply;            // 補給地点
     Side owner;
     boolean open = true;        // 争える拠点か(ブレークスルーでは現在の区画だけ)
     int blue, red;

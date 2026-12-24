@@ -191,6 +191,17 @@ final class Nav {
     }
 
     /** 立てるマスのうち最も近いもの */
+    /** c に最も近い、field で届く場所。塀の中の小さな空き地などを選ばないようにする */
+    int reach(int c, int[] field) {
+        int best = c, cx = c % w, cz = c / w;
+        double bd = 40 * 40;
+        for (int z = Math.max(0, cz - 40); z <= Math.min(h - 1, cz + 40); z++) for (int x = Math.max(0, cx - 40); x <= Math.min(w - 1, cx + 40); x++) {
+            double d = (x - cx) * (x - cx) + (z - cz) * (z - cz);
+            if (d < bd && field[x + z * w] != FAR) { bd = d; best = x + z * w; }
+        }
+        return best;
+    }
+
     int near(int c, boolean car) {
         if (c < 0) return -1;
         boolean[] ok = car ? wide : walk;

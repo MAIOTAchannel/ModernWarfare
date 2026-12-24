@@ -86,6 +86,7 @@ final class GameMenu implements Listener {
         put(m, 15, icon(Material.RED_DYE, "人数を減らす", false, "1チーム " + size + " 人(足りない分は NPC)"), () -> { size = Math.max(4, size - 4); host(p); });
         put(m, 16, icon(Material.PLAYER_HEAD, "1チーム " + size + " 人", false, "参加者が少なくても NPC が埋めます"), null);
         put(m, 17, icon(Material.LIME_DYE, "人数を増やす", false, "1チーム " + size + " 人"), () -> { size = Math.min(64, size + 4); host(p); });
+        put(m, 49, icon(Material.SMITHING_TABLE, "兵科と武器を選ぶ", false, "兵科ごとに主武器と発射器を決める"), () -> armory(p));
         i = 28;
         for (MapDef d : Maps.all()) {
             Material mat = Material.matchMaterial(d.icon());
@@ -106,6 +107,7 @@ final class GameMenu implements Listener {
             i += 4;
         }
         put(m, 22, icon(Material.COMPASS, "おまかせで参加", false, "人数の少ない側に入ります"), () -> { p.closeInventory(); game.join(p, null); });
+        put(m, 49, icon(Material.SMITHING_TABLE, "兵科と武器を選ぶ", false, "兵科ごとに主武器と発射器を決める"), () -> armory(p));
         p.openInventory(m.inv);
     }
 
@@ -133,23 +135,24 @@ final class GameMenu implements Listener {
         Match x = m.match;
         Trooper t = m.trooper;
         List<Match.Spawn> spawns = x.spawns(t);
+        if (x.mode == Match.Mode.BREAKTHROUGH && !spawns.isEmpty() && spawns.stream().noneMatch(s -> s.key().equals(t.pick))) t.pick = spawns.getFirst().key();     // 区画が移ると出撃地点も替わる
         Match.Spawn pick = spawns.stream().filter(s -> s.key().equals(t.pick)).findFirst().orElse(null);          // null = 選んだ地点が交戦中などで今は使えない
         m.inv.clear();
         m.act.clear();
         for (Flag g : x.flags) {
             String key = "flag" + g.key, no = !g.open ? "いまは争われていません" : g.owner == null ? "どちらの軍も持っていません" : g.owner != t.side ? "敵の拠点です" : g.contested() ? "交戦中なので出撃できません" : null;
             boolean ok = spawns.stream().anyMatch(s -> s.key().equals(key));
-            pin(m, p, t, Chart.slot(x.map, g.at), badge(g), "拠点 " + g.key + " " + g.name, key, ok, no == null && !ok ? "この対戦では拠点から出撃できません" : no);
+            pin(m, p, t, Chart.slot(x.map, g.at), badge(g), "拠点 " + g.key + " " + g.name, key, ok, no == null && !ok ? "争っている拠点からは出撃できません" : no);
         }
-        pin(m, p, t, Chart.slot(x.map, spawns.getFirst().at()), Material.RED_BED, spawns.getFirst().name(), "base", true, null);
+        for (Match.Spawn s : spawns) if (s.key().equals("base")) pin(m, p, t, Chart.slot(x.map, s.at()), Material.RED_BED, s.name(), "base", true, null);
         for (Fighter f : t.squad.members) {
             if (f == t || !f.present() && !f.down) continue;
             boolean ok = spawns.stream().anyMatch(s -> s.key().equals("mate" + f.id));
             pin(m, p, t, Chart.slot(x.map, f.location()), ok ? Material.PLAYER_HEAD : Material.SKELETON_SKULL, "分隊員 " + f.name, "mate" + f.id, ok, ok ? null : f.down ? "倒れています" : "交戦中か、空にいます");
         }
         put(m, 6, icon(game.loadouts().gun(p.getUniqueId(), t.kit), "兵科: " + t.kit.label, false, t.kit.desc, ChatColor.YELLOW + "クリックで変更"), () -> kits(p, t));
-        gun(m, 7, p, t, false);
-        if (t.kit.second != null) gun(m, 8, p, t, true);
+        gun(m, 7, p, t, t.kit, false);
+        if (t.kit.second != null) gun(m, 8, p, t, t.kit, true);
         int wait = (t.readyAt - plugin.now() + 19) / 20;
         if (pick == null) put(m, 15, icon(Material.RED_DYE, "選んだ地点は今は使えません", false, "空くのを待つか、地図で別の印を選んでください"), null);
         else put(m, 15, icon(wait > 0 ? Material.YELLOW_DYE : Material.LIME_DYE, wait > 0 ? "出撃まで " + wait + " 秒" : "ここから出撃", wait <= 0, pick.name(), "地図の印でも、もう一度押すと出撃します"), () -> walk(p, t, pick.key()));
@@ -157,7 +160,7 @@ final class GameMenu implements Listener {
         String place = pick.key().startsWith("flag") ? pick.key().substring(4) + ":" : "";
         int i = 16;
         for (Match.Ride r : x.rides(t)) {
-            if (place.isEmpty() ? !pick.key().equals("base") || !r.key().startsWith("base:") && !r.key().startsWith("front:") : !r.key().startsWith(place)) continue;
+            if (place.isEmpty() ? !pick.key().equals("base") || !r.key().startsWith("base:") : !r.key().startsWith(place) && !(x.mode == Match.Mode.BREAKTHROUGH && r.key().startsWith("base:"))) continue;
             put(m, i, ride(r), () -> {
                 if (waiting(p, t)) return;
                 String no = x.ride(t, r.key());
@@ -178,7 +181,7 @@ final class GameMenu implements Listener {
         ItemMeta im = st.getItemMeta();
         im.setItemModel(new org.bukkit.NamespacedKey("modernwarfare", "flag_" + g.key.toLowerCase()));
         var c = im.getCustomModelDataComponent();
-        c.setColors(List.of(!g.open ? org.bukkit.Color.fromRGB(0x707070) : g.contested() ? org.bukkit.Color.fromRGB(0xFFE040) : g.owner == null ? org.bukkit.Color.WHITE : g.owner == Side.BLUE ? org.bukkit.Color.fromRGB(0x6090FF) : org.bukkit.Color.fromRGB(0xFF6058)));
+        c.setColors(List.of(!g.open && !(game.match() != null && (game.match().rear(Side.BLUE).contains(g) || game.match().rear(Side.RED).contains(g))) ? org.bukkit.Color.fromRGB(0x707070) : g.contested() ? org.bukkit.Color.fromRGB(0xFFE040) : g.owner == null ? org.bukkit.Color.WHITE : g.owner == Side.BLUE ? org.bukkit.Color.fromRGB(0x6090FF) : org.bukkit.Color.fromRGB(0xFF6058)));
         im.setCustomModelDataComponent(c);
         st.setItemMeta(im);
         return st;
@@ -259,27 +262,57 @@ final class GameMenu implements Listener {
         p.openInventory(m.inv);
     }
 
-    private void gun(Menu m, int slot, Player p, Trooper t, boolean second) {
-        String id = second ? game.loadouts().second(p.getUniqueId(), t.kit) : game.loadouts().gun(p.getUniqueId(), t.kit);
+    /** 試合の外で、兵科ごとの武器を選ぶ。1列が1兵科 */
+    void armory(Player p) {
+        java.util.UUID u = p.getUniqueId();
+        Kit now = game.loadouts().kit(u);
+        Menu m = menu("兵科ごとの武器を選ぶ");
+        int c = 0;
+        for (Kit k : Kit.values()) {
+            put(m, c, icon(k == now ? Material.LIME_DYE : Material.GRAY_DYE, k.label, k == now, k.desc, k == now ? "この兵科で出撃します" : ChatColor.YELLOW + "クリックでこの兵科にする"), () -> {
+                game.loadouts().kit(u, k);
+                plugin.game().lobby().refit(p);
+                p.playSound(p, "modernwarfare:gun.aim", SoundCategory.MASTER, 0.7f, 1.3f);
+                armory(p);
+            });
+            gun(m, 9 + c, p, null, k, false);
+            if (k.second != null) gun(m, 18 + c, p, null, k, true);
+            int row = 27;
+            for (String e : k.items) {
+                String[] a = e.split(" ");
+                ItemStack st = plugin.items().create(a[0]);
+                if (st == null) continue;
+                st.setAmount(Integer.parseInt(a[1]));
+                put(m, row + c, st, null);
+                row += 9;
+            }
+            c += 2;
+        }
+        if (game.match() == null || game.match().fighter(u) == null) put(m, 53, icon(Material.NETHER_STAR, "対戦の画面へ", false, "開催・参加する"), () -> main(p));
+        p.openInventory(m.inv);
+    }
+
+    private void gun(Menu m, int slot, Player p, Trooper t, Kit k, boolean second) {
+        String id = second ? game.loadouts().second(p.getUniqueId(), k) : game.loadouts().gun(p.getUniqueId(), k);
         ItemStack st = game.loadouts().build(p.getUniqueId(), id);
         ItemMeta im = st.getItemMeta();
         List<String> l = new ArrayList<>(im.getLore());
         l.add("");
         l.add(ChatColor.YELLOW + "クリックで" + (second ? "発射器" : "主武器") + "を選ぶ");
-        l.add(ChatColor.GRAY + "部品は出撃後に しゃがみ+Q で変えられ、次からも引き継がれます");
+        l.add(ChatColor.GRAY + "部品は銃を持って しゃがみ+Q で変えられ、次からも引き継がれます");
         im.setLore(l);
         st.setItemMeta(im);
-        put(m, slot, st, () -> guns(p, t, second, 0));
+        put(m, slot, st, () -> guns(p, t, k, second, 0));
     }
 
-    private void guns(Player p, Trooper t, boolean second, int page) {
-        List<String> cls = second ? List.of(t.kit.second) : t.kit.guns;
+    private void guns(Player p, Trooper t, Kit k, boolean second, int page) {
+        List<String> cls = second ? List.of(k.second) : k.guns;
         List<Defs.ItemDef> all = plugin.defs().items.values().stream().filter(d -> d.type().equals("gun") && cls.contains(d.data().getString("class", "")))
                 .sorted(java.util.Comparator.comparingInt(d -> cls.indexOf(d.data().getString("class", "")))).toList();
-        Menu m = menu(t.kit.label + "の" + (second ? "発射器" : "主武器") + "  " + (page + 1) + "/" + ((all.size() - 1) / 45 + 1));
-        m.match = game.match();
+        Menu m = menu(k.label + "の" + (second ? "発射器" : "主武器") + "  " + (page + 1) + "/" + ((all.size() - 1) / 45 + 1));
+        if (t != null) m.match = game.match();
         m.trooper = t;
-        String cur = second ? game.loadouts().second(p.getUniqueId(), t.kit) : game.loadouts().gun(p.getUniqueId(), t.kit);
+        String cur = second ? game.loadouts().second(p.getUniqueId(), k) : game.loadouts().gun(p.getUniqueId(), k);
         List<Stats.Stat> base = Stats.gun(plugin, cur, "");
         for (int i = 0; i < 45 && page * 45 + i < all.size(); i++) {
             Defs.ItemDef d = all.get(page * 45 + i);
@@ -292,13 +325,15 @@ final class GameMenu implements Listener {
             im.setLore(l);
             if (d.id().equals(cur)) im.setEnchantmentGlintOverride(true);
             st.setItemMeta(im);
-            put(m, i, st, () -> { game.loadouts().choose(p.getUniqueId(), t.kit, second, d.id()); deploy(p); });
+            put(m, i, st, () -> { game.loadouts().choose(p.getUniqueId(), k, second, d.id()); if (t == null) plugin.game().lobby().refit(p); back(p, t); });
         }
-        if (page > 0) put(m, 45, icon(Material.ARROW, "前へ", false), () -> guns(p, t, second, page - 1));
-        if ((page + 1) * 45 < all.size()) put(m, 53, icon(Material.ARROW, "次へ", false), () -> guns(p, t, second, page + 1));
-        put(m, 49, icon(Material.BARRIER, "戻る", false), () -> deploy(p));
+        if (page > 0) put(m, 45, icon(Material.ARROW, "前へ", false), () -> guns(p, t, k, second, page - 1));
+        if ((page + 1) * 45 < all.size()) put(m, 53, icon(Material.ARROW, "次へ", false), () -> guns(p, t, k, second, page + 1));
+        put(m, 49, icon(Material.BARRIER, "戻る", false), () -> back(p, t));
         p.openInventory(m.inv);
     }
+
+    private void back(Player p, Trooper t) { if (t == null) armory(p); else deploy(p); }
 
     // ------------------------------------------------------------ 無線
     /** 簡易チャット。上段=分隊への指示、中段=自軍への報告、下段=返事 */

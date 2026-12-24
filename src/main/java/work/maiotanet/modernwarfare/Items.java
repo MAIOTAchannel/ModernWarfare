@@ -63,7 +63,7 @@ public final class Items implements Listener {
         m.setMaxStackSize(d.stack());
         m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
         m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
-        if (d.type().equals("throwable") || d.type().equals("medkit")) {       // 指定しないと素材(紙)全体で待ち時間が共通になる
+        if (List.of("throwable", "medkit", "supply").contains(d.type())) {       // 指定しないと素材(紙)全体で待ち時間が共通になる
             UseCooldownComponent c = m.getUseCooldown();
             c.setCooldownSeconds(0.6f);
             c.setCooldownGroup(plugin.key(id));
@@ -96,12 +96,12 @@ public final class Items implements Listener {
             }
             case "mine" -> lore.add("地面を右クリック: 設置  自分の地雷の上でしゃがむ: 回収");
             case "gear" -> gear(m, d, lore);
-            case "supply" -> lore.add("車両・固定兵器を右クリック: 弾薬を満タンにする");
+            case "supply" -> lore.add("右クリック: 自分と近くの味方の銃の弾を補給(車両には使えない)");
             case "repair" -> {
                 lore.add("車両・ロボットを右クリック: 修理");
                 lore.add("しゃがみ+右クリック: 自分の車両を収納");
             }
-            case "medkit" -> lore.add("右クリック: 体力を回復");
+            case "medkit" -> lore.add("右クリック: 数秒かけて手当てし、体力を回復");
             case "controller" -> {
                 lore.add("無人機を右クリック: 接続  空中へ右クリック: 操縦開始");
                 lore.add("しゃがむ(操縦中): 切断");

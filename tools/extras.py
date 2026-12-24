@@ -237,6 +237,43 @@ def scope_image(line, tint, ring):
     return Image.fromarray(img, "RGBA")
 
 
+def vehicle_sight(air):
+    """車両の照準器 512x512。air=False は砲手の照準器(丸い視界・測距の目盛り)、True は枠だけの照準ポッド"""
+    n, c, R = 512, 256, 250
+    if air:
+        img = np.zeros((n, n, 4), np.uint8)
+    else:
+        img = np.array(scope_image((0, 0, 0, 0), (40, 70, 40, 26), (30, 34, 30)))
+        y, x = np.mgrid[0:n, 0:n] + .5 - c
+        img[np.hypot(x, y) <= 4] = (40, 70, 40, 26)                       # 小銃用の中心点は使わない
+    im = Image.fromarray(img, "RGBA")
+    d = ImageDraw.Draw(im)
+    col = (90, 255, 120, 235) if air else (255, 176, 60, 240)
+    line = lambda *a: d.line(a, fill=col, width=3)
+    if air:
+        for sx in (-1, 1):
+            for sy in (-1, 1):                                            # 四隅の枠
+                line(c + sx * 200, c + sy * 200, c + sx * 140, c + sy * 200)
+                line(c + sx * 200, c + sy * 200, c + sx * 200, c + sy * 140)
+                line(c + sx * 34, c + sy * 34, c + sx * 16, c + sy * 34)
+                line(c + sx * 34, c + sy * 34, c + sx * 34, c + sy * 16)
+            line(c + sx * 50, c, c + sx * 118, c)
+            line(c, c + sx * 50, c, c + sx * 118)
+        d.rectangle((c - 2, c - 2, c + 1, c + 1), fill=col)
+    else:
+        line(c, c, c - 14, c + 20)                                        # 中心の山形。頂点が狙点
+        line(c, c, c + 14, c + 20)
+        for sx in (-1, 1):
+            line(c + sx * 40, c, c + sx * 190, c)
+            for i in range(1, 6): line(c + sx * (40 + i * 28), c - (9 if i % 2 else 5), c + sx * (40 + i * 28), c)
+        for i in range(5):                                                # 落差の目盛り
+            y0, w = c + 44 + i * 26, 26 - i * 4
+            line(c - w, y0, c + w, y0)
+        line(c, c + 44, c, c + 170)
+        line(c, c - 190, c, c - 60)
+    return im
+
+
 SCOPE_TEXT = "\ue018\ue021\ue019\ue021\ue01a\ue020\ue010\ue020\ue011\ue020\ue024\ue012\ue020\ue013\ue020\ue01a\ue020"
 
 
@@ -249,6 +286,28 @@ def scope_glyphs(font, name, img, first):
         img.crop((x, y, x + 256, y + 256)).save(font / f"{name}_{i}.png")
         out.append((f"{name}_{i}", chr(first + i), LENS // 2, top - i // 2 * (LENS // 2)))
     return out
+
+
+def smoke_puffs():
+    """発煙弾の煙の塊。中ほどは不透明、縁だけがほどける灰白色の絵を3種類"""
+    n = 64
+    y, x = np.mgrid[0:n, 0:n] / (n - 1) * 2 - 1
+    for k in range(3):
+        rng = np.random.default_rng(900 + k)
+        tex = np.zeros((n, n))
+        for cells, g in ((4, .5), (8, .3), (16, .2)):                     # 大小のむらを重ねる
+            im = Image.fromarray((rng.random((cells, cells)) * 255).astype(np.uint8)).resize((n, n), Image.BICUBIC)
+            tex += np.asarray(im) / 255 * g
+        edge = 1 - np.hypot(x, y) + (tex - .5) * .55
+        a = np.clip(edge / .28, 0, 1)
+        shade = 176 + (tex - .5) * 90 - y * 16                            # 下ほど暗い
+        img = np.dstack([np.clip(shade + d, 0, 255) for d in (0, 1, 3)] + [a * 250]).astype(np.uint8)
+        name = f"smoke_puff_{k}"
+        Image.fromarray(img, "RGBA").save(A / "textures" / "item" / f"{name}.png")
+        face = {"uv": [0, 0, 16, 16], "texture": "#0"}
+        write_json(A / "models" / "item" / f"{name}.json", {"textures": {"0": f"{NS}:item/{name}", "particle": f"{NS}:item/{name}"},
+                   "elements": [{"from": [0, 0, 8], "to": [16, 16, 8], "shade": False, "faces": {"north": face, "south": face}}]})
+        write_json(A / "items" / f"{name}.json", {"model": {"type": "minecraft:model", "model": f"{NS}:item/{name}"}})
 
 
 def lock_image():
@@ -336,6 +395,7 @@ def build():
     font.mkdir(parents=True, exist_ok=True)
     glyphs = scope_glyphs(font, "scope", scope_image((8, 8, 8, 255), (0, 0, 0, 0), (38, 40, 44)), 0xE010)
     glyphs += scope_glyphs(font, "scope_ir", scope_image((10, 40, 16, 255), (60, 220, 90, 60), (30, 62, 36)), 0xE014)
+    glyphs += scope_glyphs(font, "sight_gunner", vehicle_sight(False), 0xE030) + scope_glyphs(font, "sight_pod", vehicle_sight(True), 0xE034)
     # レンズの外の黒板。上は「レンズ中心より上」、下は「レンズ下端より下」、左右はレンズの高さだけ
     top, (w, h) = LENS // 2 - 3, PLATE
     clear = LENS                                                          # 上の黒板の字は下にレンズ分の透明部を持つ(ascent <= height の制約)
@@ -347,6 +407,7 @@ def build():
     Image.new("RGBA", (side, LENS), (0, 0, 0, 255)).save(font / "plate_side.png")
     glyphs += [("plate_top", chr(0xE018), h + clear, h + top), ("plate_bottom", chr(0xE019), h, top - LENS), ("plate_side", chr(0xE01A), LENS, top), ("lock", chr(0xE003), 16, 5)]
     lock_image().save(font / "lock.png")
+    smoke_puffs()
     for old in ("scope.png", "scope_ir.png"):
         (font / old).unlink(missing_ok=True)
     side_adv = {chr(0xE020): -1, chr(0xE021): -(w + 1), chr(0xE024): -LENS}

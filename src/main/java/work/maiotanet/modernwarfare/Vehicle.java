@@ -72,6 +72,7 @@ public final class Vehicle {
     private final Lock lock = new Lock();
     private int selected, holdUntil = -1, warned = -100, flareUntil = -1;
     private double health;
+    private boolean sight;
     private float yaw, pitch, roll, turretYaw, gunPitch;     // turretYaw は車体からの相対(度)
     private double speed, throttle, rotor, rotorSpeed;
     private Vector vel = new Vector();
@@ -117,7 +118,7 @@ public final class Vehicle {
             a.getAttribute(Attribute.SCALE).setBaseValue(Math.max(0.0625, Math.min(16, seat / 1.975)));
             // F5 の視点を車体の大きさに合わせて離す(クライアントは 属性×台座の大きさ を使う)
             a.getAttribute(Attribute.CAMERA_DISTANCE).setBaseValue(Math.min(32, Math.max(5, Math.min(24, def.len() * 1.15 + 2)) / a.getAttribute(Attribute.SCALE).getBaseValue()));
-            a.getAttribute(Attribute.STEP_HEIGHT).setBaseValue(def.ground() ? 1.1 : 0.6);
+            a.getAttribute(Attribute.STEP_HEIGHT).setBaseValue(def.ground() ? climb() : 0.6);
             a.addScoreboardTag("modernwarfare");
         });
         for (Defs.Part p : def.model().parts()) {
@@ -215,7 +216,37 @@ public final class Vehicle {
         return true;
     }
 
+    /** 照準器を覗いているか(運転者だけ) */
+    boolean sight() { return sight; }
+
+    /** 照準器を覗く。視界を遮らないよう、覗いている本人にだけ自分の車体を隠す */
+    void sight(Player p, boolean on) {
+        if (on == sight || on && (arms.isEmpty() || def.drive() == Defs.Drive.AUTO)) return;
+        sight = on;
+        double zoom = def.drive() == Defs.Drive.PLANE ? 0.5 : def.flies() ? 0.75 : 0.92;
+        plugin.guns().zoom(p, on ? zoom : 0);
+        for (ItemDisplay d : displays.values()) if (d.isValid()) { if (on) p.hideEntity(plugin, d); else p.showEntity(plugin, d); }
+        if (!on) { p.resetTitle(); return; }
+        p.playSound(p, "modernwarfare:gun.aim", SoundCategory.PLAYERS, 0.8f, 0.8f);
+        Nms.title(p, def.flies() ? Guns.POD : Guns.GUNNER);
+    }
+
+    /** 視線の先までの距離。何も無ければ -1 */
+    private int range(Player p) {
+        Location eye = p.getEyeLocation();
+        Vector dir = eye.getDirection();
+        RayTraceResult r = eye.getWorld().rayTraceBlocks(eye, dir, 400, FluidCollisionMode.NEVER, true);
+        double best = r == null ? 400 : r.getHitPosition().distance(eye.toVector());
+        for (Vehicle v : plugin.vehicles().active()) {
+            if (v == this || v.world() != eye.getWorld()) continue;
+            double d = v.intersect(eye.toVector(), dir, best);
+            if (d >= 0 && d < best) best = d;
+        }
+        return best >= 400 ? -1 : (int) Math.round(best);
+    }
+
     void unmounted(Player p) {
+        if (sight && !riders.isEmpty() && riders.getFirst().equals(p.getUniqueId())) sight(p, false);
         riders.remove(p.getUniqueId());
         if (box != null) p.showEntity(plugin, box);
         plugin.vehicles().setHidden(p, false);
@@ -281,6 +312,7 @@ public final class Vehicle {
             default -> driveFixed();
         }
         if (removed) return;
+        shove(d);
         aim(d);
         if (d != null && in != null && in.isJump() && !(def.drive() == Defs.Drive.HELI || def.drive() == Defs.Drive.QUAD)) press(1);
         weapons(d);
@@ -293,6 +325,7 @@ public final class Vehicle {
         effects();
         if (plugin.now() % 20 == 0) for (Player p : riders()) plugin.vehicles().strip(p);
         if (d != null) hud(d);
+        if (sight && d != null && plugin.now() % 10 == 0) Nms.title(d, def.flies() ? Guns.POD : Guns.GUNNER);
     }
 
     private Vector forward() {
@@ -333,9 +366,42 @@ public final class Vehicle {
 
     Location muzzle() { return gunOrigin().toLocation(world()); }
 
+    private final java.util.Map<UUID, Integer> struck = new java.util.HashMap<>();
+
+    /** 車体に重なった人を外へ押し出す。動いている車両なら、速さに応じて傷つける(味方は押すだけ) */
+    private void shove(Player d) {
+        int now = plugin.now();
+        double s = vel.dot(forward());
+        boolean moving = Math.abs(s) > 0.12;
+        if (airborne || def.len() < 1.8 || !moving && now % 2 != 0) return;
+        double r = Math.hypot(def.len(), def.wid()) / 2 + 1, hx = def.wid() / 2 + 0.3, hz = def.len() / 2 + 0.3;
+        Entity by = d != null ? d : crew != null ? crew.entity() : null;
+        for (Entity e : world().getNearbyEntities(root.getLocation(), r, def.hei() + 1, r, x -> x instanceof LivingEntity && !(x instanceof ArmorStand))) {
+            LivingEntity le = (LivingEntity) e;
+            if (le.isDead() || le.isInsideVehicle() || le.getScoreboardTags().contains("mw_corpse") || le instanceof Player p && (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || p.isFlying())) continue;
+            Fighter f = plugin.game().fighter(le);
+            if (f instanceof Bot b && b.vehicle != null) continue;
+            double[] o = local(le.getLocation().toVector());
+            double px = hx - Math.abs(o[0]), pz = hz - Math.abs(o[2]);
+            if (px <= 0 || pz <= 0 || o[1] > def.hei() * 0.7 || o[1] < -1.5) continue;             // 上に立っている人は動かさない
+            boolean front = moving && o[2] * s > 0;
+            Vector out = right(forward()).multiply((o[0] < 0 ? -1 : 1) * Math.min(0.4, 0.12 + px * 0.3));
+            if (front) out.add(forward().multiply(s * 1.1));                                        // 進む先の人は、前と横へはね飛ばす
+            else if (pz < px) out = forward().multiply((o[2] < 0 ? -1 : 1) * Math.min(0.4, 0.12 + pz * 0.3));
+            if (f instanceof Bot b && b.alive) b.shove(out);
+            else if (!le.getScoreboardTags().contains("mw_target") && !(le instanceof org.bukkit.entity.Mannequin)) le.setVelocity(out.setY(front ? 0.18 : le.getVelocity().getY()));
+            if (!front || by == null || le instanceof org.bukkit.entity.Tameable || now - struck.getOrDefault(le.getUniqueId(), -100) < 10) continue;
+            if (le instanceof Player p ? plugin.ballistics().friendly(p, by.getUniqueId()) : plugin.game().allied(by, le)) continue;
+            struck.put(le.getUniqueId(), now);
+            Ballistics.crush(le, Math.abs(s) * 70, by, def.name());
+            world().playSound(le.getLocation(), "minecraft:entity.player.attack.knockback", SoundCategory.PLAYERS, 1, 0.6f);
+        }
+        if (now % 200 == 0) struck.values().removeIf(t -> now - t > 100);
+    }
+
     private void driveGround(double want, double steer) {
-        if (root.isInWater()) want *= 0.4;
-        double acc = def.speed() * (want == 0 || Math.signum(want) != Math.signum(speed) ? 0.07 : 0.035);
+        if (root.isInWater()) want *= 0.6;
+        double acc = def.speed() * (want == 0 || Math.signum(want) != Math.signum(speed) ? 0.07 : 0.045);
         speed += Math.max(-acc, Math.min(acc, want - speed));
         if (Math.abs(speed) < 0.004) speed = 0;
         if (steer != 0) {
@@ -345,7 +411,15 @@ public final class Vehicle {
         }
         Vector f = forward(), r = right(f);
         Location at = root.getLocation();
-        if (speed != 0 && blocked(at, f, r, Math.signum(speed))) speed = 0;
+        if (speed != 0) {
+            double sign = Math.signum(speed);
+            boolean mid = blocked(at, f, r, sign, 0), left = !mid && blocked(at, f, r, sign, -1), right = !mid && blocked(at, f, r, sign, 1);
+            if (mid || left && right) speed = 0;
+            else if (left || right) {                       // 角だけが引っかかったら、止まらずに車体を逸らして擦り抜ける
+                yaw = wrap(yaw + (float) ((left ? 2.2 : -2.2) * sign));
+                speed = sign * Math.min(Math.abs(speed), Math.max(0.12, def.speed() * 0.45));
+            }
+        }
         Vector v = f.clone().multiply(speed);
         double vy = root.getVelocity().getY();
         move(new Vector(v.getX(), Math.max(-3, Math.min(0.6, vy)), v.getZ()));
@@ -375,31 +449,56 @@ public final class Vehicle {
         return h;
     }
 
-    /** (x,z) で高さ h から 1 段以内に立てる床。塞がっていれば NaN、深い穴は h-1.5 */
-    private static double ground(World w, double x, double h, double z) {
+    /** 乗り越えられる段差。大きな車両は2ブロック、小型車は1.5ブロック */
+    private double climb() { return def.len() >= 4 ? 2.1 : 1.6; }
+
+    /** 車両が踏みつぶせる軽い物(葉・柵・ガラス・垣根など) */
+    private static boolean soft(org.bukkit.Material m) {
+        String n = m.name();
+        return org.bukkit.Tag.LEAVES.isTagged(m) || org.bukkit.Tag.FENCES.isTagged(m) || org.bukkit.Tag.FENCE_GATES.isTagged(m) || org.bukkit.Tag.WOODEN_TRAPDOORS.isTagged(m) || org.bukkit.Tag.WOODEN_DOORS.isTagged(m)
+                || n.endsWith("GLASS_PANE") || n.equals("IRON_BARS") || n.equals("BAMBOO") || n.equals("CACTUS") || n.equals("HAY_BLOCK") || n.equals("MELON") || n.equals("PUMPKIN") || n.endsWith("LANTERN") || n.equals("SCAFFOLDING");
+    }
+
+    /** 通れるか。対戦の専用ワールド(保存しない)では、軽い物を踏みつぶして通る */
+    private boolean clear(Block b) {
+        if (b.isPassable()) return true;
+        if (!plugin.game().arena(b.getWorld()) || !soft(b.getType())) return false;
+        b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.5, 0.5), 12, 0.3, 0.3, 0.3, b.getBlockData());
+        b.getWorld().playSound(b.getLocation(), b.getBlockData().getSoundGroup().getBreakSound(), SoundCategory.BLOCKS, 0.8f, 0.8f);
+        b.setType(org.bukkit.Material.AIR, false);
+        return true;
+    }
+
+    /** (x,z) で高さ h から乗り越えられる段差以内にある床。塞がっていれば NaN、深い穴は h-1.5 */
+    private double ground(World w, double x, double h, double z) {
         int bx = floor(x), bz = floor(z);
         if (!w.isChunkLoaded(bx >> 4, bz >> 4)) return Double.NaN;
-        int top = floor(h + 1.15);
+        double up = climb() + 0.05;
+        int top = floor(h + up);
         for (int y = top; y >= floor(h - 1.5); y--) {
             Block b = w.getBlockAt(bx, y, bz);
             if (b.isPassable()) continue;
             double t = b.getBoundingBox().getMaxY();
-            return t > h + 1.15 ? Double.NaN : t;
+            if (t > h + up && y >= h + def.hei()) continue;           // 頭上の物
+            return t > h + up ? Double.NaN : t;
         }
         return h - 1.5;
     }
 
-    private boolean blocked(Location at, Vector f, Vector r, double sign) {
-        double half = def.len() / 2 + 0.3, side = Math.max(0, def.wid() / 2 - 0.25);
-        for (double s : new double[]{0, -side, side}) {
+    /** 進む先が塞がっているか。lane は 0=車体の中心 -1=左端 1=右端 */
+    private boolean blocked(Location at, Vector f, Vector r, double sign, int lane) {
+        double half = def.len() / 2 + 0.3, s = lane * Math.max(0, def.wid() / 2 - 0.25);
+        {
             double h = at.getY();
             for (double d = 1; ; d++) {
                 double e = Math.min(d, half) * sign;
                 double x = at.getX() + f.getX() * e + r.getX() * s, z = at.getZ() + f.getZ() * e + r.getZ() * s;
+                if (plugin.game().arena(at.getWorld())) for (int y = floor(h + 0.5); y <= floor(h + 2.2); y++) clear(at.getWorld().getBlockAt(floor(x), y, floor(z)));
                 h = ground(at.getWorld(), x, h, z);
                 if (Double.isNaN(h)) return true;
                 if (d >= half) {
-                    for (double y = 1.2; y < def.hei(); y += 1) if (!at.getWorld().getBlockAt(floor(x), floor(h + y), floor(z)).isPassable()) return true;
+                    if (h - at.getY() > Math.max(climb() + 0.05, half)) return true;              // 45度より急な斜面は登れない
+                    for (double y = 1.2; y < def.hei(); y += 1) if (!clear(at.getWorld().getBlockAt(floor(x), floor(h + y), floor(z)))) return true;
                     break;
                 }
             }
@@ -827,7 +926,7 @@ public final class Vehicle {
         if (now - warned < 10 && now % 5 == 0) p.playSound(p, "modernwarfare:lock.warning", SoundCategory.PLAYERS, 0.8f, 1);
         if (now % 2 != 0) return;
         double r = health / def.health();
-        StringBuilder s = new StringBuilder(ChatColor.WHITE + def.name() + " " + (r > 0.6 ? ChatColor.GREEN : r > 0.3 ? ChatColor.YELLOW : ChatColor.RED) + Math.round(r * 100) + "%");
+        StringBuilder s = new StringBuilder(ChatColor.WHITE + (sight ? "" : def.name() + " ") + (r > 0.6 ? ChatColor.GREEN : r > 0.3 ? ChatColor.YELLOW : ChatColor.RED) + Math.round(r * 100) + "%");
         if (!arms.isEmpty()) {
             Arm a = arms.get(selected);
             s.append(ChatColor.GRAY).append("  [").append(a.w.name()).append("] ");
@@ -836,6 +935,7 @@ public final class Vehicle {
             else s.append(a.mag == 0 ? ChatColor.RED : ChatColor.WHITE).append(a.mag).append(ChatColor.GRAY).append("+").append(a.reserve);
             if (a.w.homing() != Defs.Homing.NONE) s.append("  ").append(lock.text());
         }
+        if (sight) { int m = range(p); s.append(ChatColor.GREEN).append("  距離 ").append(m < 0 ? "---" : m + "m"); }
         if (def.flies()) {
             s.append(ChatColor.AQUA).append("  高度 ").append(root.getLocation().getBlockY()).append("  ").append(Math.round(vel.length() * 72)).append("km/h");
             if (def.drive() == Defs.Drive.PLANE) s.append(" 推力").append(Math.round(throttle * 100)).append("%").append(airborne && speed < def.stall() ? ChatColor.RED + " 失速" : "");

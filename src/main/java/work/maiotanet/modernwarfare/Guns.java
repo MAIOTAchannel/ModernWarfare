@@ -64,6 +64,7 @@ public final class Guns implements Listener {
 
     private static final class State {
         String gun, reloading;
+        int healSlot = -1, healEnd;         // 救急キットで手当て中の枠と、終わる時刻
         final Map<String, Double> cooldowns = new HashMap<>();
         final Map<String, Integer> modes = new HashMap<>();
         int press = -10, holdUntil = -1, lastSwing = -10, lastRight = -10, noSwing = -1, lastShot = -100, burst;
@@ -87,6 +88,9 @@ public final class Guns implements Listener {
 
     private final ModernWarfarePlugin plugin;
     private final Map<UUID, State> states = new HashMap<>();
+    /** 車両の照準器。GUNNER=地上車両(丸い視界)、POD=航空機(枠だけで、周りも見える) */
+    static final String GUNNER = SCOPE.replace('\uE010', '\uE030').replace('\uE011', '\uE031').replace('\uE012', '\uE032').replace('\uE013', '\uE033');
+    static final String POD = "\uE034\uE020\uE035\uE020\uE024\uE036\uE020\uE037\uE020";
     private final NamespacedKey aimKey, holdKey;
     private final Set<UUID> holding = new HashSet<>();
     private boolean relay;
@@ -149,6 +153,11 @@ public final class Guns implements Listener {
             case "binoculars" -> {
                 if (e.getHand() == EquipmentSlot.HAND) { e.setCancelled(true); if (right) rightClick(p, d); }
             }
+            case "supply" -> {
+                if (!right || e.getHand() != EquipmentSlot.HAND) return;
+                e.setCancelled(true);
+                if (!blocked(p)) crate(p);
+            }
             case "medkit" -> {
                 if (!right || e.getHand() != EquipmentSlot.HAND || e.useInteractedBlock() == Event.Result.ALLOW && e.getClickedBlock() != null
                         && e.getClickedBlock().getType().isInteractable() && !e.getPlayer().isSneaking()) return;
@@ -189,12 +198,74 @@ public final class Guns implements Listener {
 
     private void heal(Player p, Defs.ItemDef d) {
         double max = p.getAttribute(Attribute.MAX_HEALTH).getValue();
-        if (p.getHealth() >= max || p.hasCooldown(p.getInventory().getItemInMainHand())) return;
-        p.setCooldown(p.getInventory().getItemInMainHand(), 60);
-        p.setHealth(Math.min(max, p.getHealth() + d.data().getDouble("heal", 10)));
-        p.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 100, 1));
+        State s = state(p);
+        if (p.getHealth() >= max || s.healSlot >= 0 || p.hasCooldown(p.getInventory().getItemInMainHand())) return;
+        int time = d.data().getInt("time", 80);
+        s.healSlot = p.getInventory().getHeldItemSlot();
+        s.healEnd = plugin.now() + time;
+        p.setCooldown(p.getInventory().getItemInMainHand(), time);      // 枠の白い覆いが、残り時間の目安になる
+        p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, time, 2, false, false, false));
         p.getWorld().playSound(p.getLocation(), "modernwarfare:tool.medkit", SoundCategory.PLAYERS, 1, 1);
+    }
+
+    /** 手当てを進める。持ち替える・乗り物に乗る・倒れるとやめる */
+    private void treat(Player p, State s, Defs.ItemDef d, int now) {
+        if (d == null || !d.type().equals("medkit") || p.getInventory().getHeldItemSlot() != s.healSlot || blocked(p) || p.isDead() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
+            s.healSlot = -1;
+            p.removePotionEffect(PotionEffectType.SLOWNESS);
+            Items.hud(p, ChatColor.GRAY + "手当てをやめました");
+            return;
+        }
+        int time = d.data().getInt("time", 80), left = s.healEnd - now;
+        if (left > 0) {
+            int n = 10 - left * 10 / time;
+            if (now % 4 == 0) Items.hud(p, ChatColor.GREEN + "手当て中 " + "■".repeat(Math.max(0, Math.min(10, n))) + ChatColor.DARK_GRAY + "■".repeat(Math.max(0, 10 - n)) + ChatColor.GRAY + "  持ち替えると中止");
+            return;
+        }
+        s.healSlot = -1;
+        double max = p.getAttribute(Attribute.MAX_HEALTH).getValue();
+        p.setHealth(Math.min(max, p.getHealth() + d.data().getDouble("heal", 10)));
         p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 1.6, 0), 4, 0.3, 0.3, 0.3);
+        Items.hud(p, ChatColor.GREEN + "手当てが終わりました");
+        Items.consumeHand(p);
+    }
+
+    /** 持っている銃の弾倉を n 個まで足す。足したら true */
+    boolean stock(Player p, int n) {
+        Map<String, Integer> want = new HashMap<>();
+        for (ItemStack st : p.getInventory().getContents()) {
+            Defs.ItemDef d = plugin.items().def(st);
+            if (d == null || !d.type().equals("gun")) continue;
+            int max = switch (d.data().getString("class", "")) { case "launcher" -> 5; case "pistol" -> 4; default -> 7; };
+            want.merge(d.data().getString("ammo", ""), max, Math::max);
+        }
+        boolean any = false;
+        for (Map.Entry<String, Integer> w : want.entrySet()) {
+            for (int add = Math.min(n, w.getValue() - plugin.items().count(p, w.getKey())); add > 0; add--) {
+                ItemStack st = plugin.items().create(w.getKey());
+                if (st == null) break;
+                st.setAmount(1);
+                if (!p.getInventory().addItem(st).isEmpty()) break;
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    /** 弾薬箱: 自分と、対戦では近くの味方の弾倉を満たす。車両には使えない */
+    private void crate(Player p) {
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (p.hasCooldown(hand)) return;
+        p.setCooldown(hand, 20);
+        int n = 0;
+        for (Player o : p.getWorld().getPlayers()) {
+            boolean mate = o == p || o.getLocation().distanceSquared(p.getLocation()) < 25 && plugin.game().allied(p, o) && plugin.game().fighter(o) instanceof Trooper t && t.present();
+            if (!mate || !stock(o, 99)) continue;
+            n++;
+            Items.hud(o, ChatColor.GREEN + (o == p ? "弾薬を補給しました" : p.getName() + " の弾薬箱で補給しました"));
+        }
+        if (n == 0) { Items.hud(p, ChatColor.GRAY + "弾薬は足りています"); return; }
+        p.getWorld().playSound(p.getLocation(), "modernwarfare:tool.supply", SoundCategory.PLAYERS, 1, 1);
         Items.consumeHand(p);
     }
 
@@ -290,6 +361,12 @@ public final class Guns implements Listener {
         p.playSound(p, "modernwarfare:gun.aim", SoundCategory.PLAYERS, 0.7f, 1);
     }
 
+    /** 乗り物の照準器の拡大。0 で戻す */
+    void zoom(Player p, double z) {
+        clearZoom(p);
+        if (z > 0) p.getAttribute(Attribute.MOVEMENT_SPEED).addModifier(new AttributeModifier(aimKey, -Math.min(0.96, z), AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
+    }
+
     private void clearZoom(Player p) {
         AttributeInstance a = p.getAttribute(Attribute.MOVEMENT_SPEED);
         if (a != null) for (AttributeModifier m : List.copyOf(a.getModifiers())) if (m.getKey().equals(aimKey)) a.removeModifier(m);
@@ -318,6 +395,7 @@ public final class Guns implements Listener {
                 if ((!gun || blocked) && !gunner(p)) lift(p, s);
             }
             hold(p);
+            if (s != null && s.healSlot >= 0) treat(p, s, d, now);
             if (d == null || blocked) continue;
             if (s != null && s.aimSlot >= 0) scope(p, d, now);
             if (gun) tickGun(p, d, state(p), now);

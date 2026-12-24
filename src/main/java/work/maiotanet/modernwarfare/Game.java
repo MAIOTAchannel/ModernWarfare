@@ -322,8 +322,8 @@ public final class Game implements Listener {
             match.rescue.down(f, by);
             return;
         }
-        if (f instanceof Trooper && e.getFinalDamage() >= ((LivingEntity) e.getEntity()).getHealth()) {
-            e.setCancelled(true);               // 死亡画面を出さず、そのまま出撃待ちへ
+        if (e.getFinalDamage() >= health) {
+            e.setCancelled(true);               // 死亡画面や倒れる動きを出さず、出撃待ちへ。体はあおむけで少し残す
             match.kill(f, by);
         }
     }

@@ -43,7 +43,7 @@ public final class Throwables implements Listener {
         boolean stuck, dead;
     }
 
-    private record Cloud(World world, Vector pos, double radius, int end, boolean fire, Entity owner) {}
+    private record Cloud(World world, Vector pos, double radius, int end, boolean fire, Entity owner, List<ItemDisplay> puffs) {}
 
     private final ModernWarfarePlugin plugin;
     private final List<Thrown> thrown = new ArrayList<>();
@@ -132,7 +132,7 @@ public final class Throwables implements Listener {
             if (t.dead) t.display.remove();
             return t.dead;
         });
-        clouds.removeIf(c -> plugin.now() >= c.end);
+        clouds.removeIf(c -> { if (plugin.now() < c.end) return false; c.puffs.forEach(Entity::remove); return true; });
         for (Cloud c : clouds) cloud(c);
         if (plugin.now() % 3 == 0) mines();
     }
@@ -177,11 +177,11 @@ public final class Throwables implements Listener {
         int dur = t.def.data().getInt("duration", 100);
         switch (t.def.data().getString("effect", "frag")) {
             case "smoke" -> {
-                clouds.add(new Cloud(t.world, l.toVector(), power, plugin.now() + dur, false, t.owner));
+                clouds.add(new Cloud(t.world, l.toVector(), power, plugin.now() + dur, false, t.owner, puffs(l, power)));
                 t.world.playSound(l, "modernwarfare:grenade.smoke", SoundCategory.PLAYERS, 2, 1);
             }
             case "fire" -> {
-                clouds.add(new Cloud(t.world, l.toVector(), power, plugin.now() + dur, true, t.owner));
+                clouds.add(new Cloud(t.world, l.toVector(), power, plugin.now() + dur, true, t.owner, List.of()));
                 t.world.playSound(l, "modernwarfare:grenade.fire", SoundCategory.PLAYERS, 2, 1);
             }
             case "flash" -> flash(l, power, dur);
@@ -210,6 +210,44 @@ public final class Throwables implements Listener {
         }
     }
 
+    private static final int PUFFS = 26, RISE = 30, FADE = 50;
+
+    /** 煙の塊。粒だけでは薄く、画面の設定でも減るので、大きな煙の絵を球状に重ねて向こうを見えなくする */
+    private List<ItemDisplay> puffs(Location l, double r) {
+        List<ItemDisplay> out = new ArrayList<>();
+        for (int i = 0; i < PUFFS; i++) {
+            // 球面に偏りなく並べる。内側に数個、残りは外側
+            double k = i < 6 ? 0.25 : 0.62, y = 1 - 2 * (i + 0.5) / PUFFS, a = i * 2.39996, q = Math.sqrt(1 - y * y);
+            Location at = l.clone().add(Math.cos(a) * q * r * k, r * 0.35 + y * r * 0.45, Math.sin(a) * q * r * k);
+            at.setYaw(0);
+            at.setPitch(0);
+            int n = i;
+            out.add(l.getWorld().spawn(at, ItemDisplay.class, d -> {
+                d.setPersistent(false);
+                d.setItemStack(plugin.ballistics().modelItem("smoke_puff_" + n % 3));
+                d.setBillboard(org.bukkit.entity.Display.Billboard.CENTER);
+                d.setViewRange(4);
+                d.setShadowRadius(0);
+                swell(d, 0.05, n, 0);
+            }));
+        }
+        return out;
+    }
+
+    private static void swell(ItemDisplay d, double size, double turn, int ticks) {
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(ticks);
+        d.setTransformation(new org.bukkit.util.Transformation(new org.joml.Vector3f(), new org.joml.Quaternionf().rotationZ((float) turn), new org.joml.Vector3f((float) size), new org.joml.Quaternionf()));
+    }
+
+    /** 広がる・ゆっくり渦を巻く・消える */
+    private void billow(Cloud c) {
+        int left = c.end - plugin.now(), i = 0;
+        if (left == FADE) for (ItemDisplay d : c.puffs) swell(d, 0.05, i++, FADE);
+        else if (left > FADE && c.puffs.stream().anyMatch(d -> d.getInterpolationDuration() == 0)) for (ItemDisplay d : c.puffs) { swell(d, c.radius * (0.95 + i % 4 * 0.08), i + 0.3, RISE); i++; }
+        else if (left > FADE + 60 && left % 60 == 0) for (ItemDisplay d : c.puffs) { swell(d, c.radius * (0.95 + (i + left / 60) % 4 * 0.08), i + left / 60 * (i % 2 == 0 ? 0.35 : -0.35), 60); i++; }
+    }
+
     private void cloud(Cloud c) {
         Location l = c.pos.toLocation(c.world);
         if (!c.world.isChunkLoaded(l.getBlockX() >> 4, l.getBlockZ() >> 4)) return;
@@ -217,7 +255,10 @@ public final class Throwables implements Listener {
         if (c.fire) {
             c.world.spawnParticle(Particle.FLAME, l, 14, r * 0.45, 0.1, r * 0.45, 0.02);
             c.world.spawnParticle(Particle.LAVA, l, 1, r * 0.4, 0.1, r * 0.4);
-        } else c.world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, l.clone().add(0, r * 0.3, 0), 9, r * 0.45, r * 0.3, r * 0.45, 0.004, null, true);
+        } else {
+            billow(c);
+            c.world.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, l.clone().add(0, r * 0.3, 0), 6, r * 0.45, r * 0.3, r * 0.45, 0.004, null, true);
+        }
         if (plugin.now() % 10 != 0) return;
         for (Entity e : c.world.getNearbyEntities(l, r, c.fire ? 1.5 : r, r, x -> x instanceof LivingEntity && !(x instanceof ArmorStand))) {
             LivingEntity le = (LivingEntity) e;
@@ -313,12 +354,14 @@ public final class Throwables implements Listener {
     void clearWorld(World w) {
         for (Thrown t : thrown) if (t.world == w) { t.dead = true; t.display.remove(); }
         thrown.removeIf(t -> t.dead);
-        clouds.removeIf(c -> c.world() == w);
+        clouds.removeIf(c -> { if (c.world() != w) return false; c.puffs.forEach(Entity::remove); return true; });
         for (ItemDisplay m : List.copyOf(mines)) if (m.getWorld() == w) m.remove();
         mines.removeIf(m -> !m.isValid());
     }
 
     void shutdown() {
+        clouds.forEach(c -> c.puffs.forEach(Entity::remove));
+        clouds.clear();
         thrown.forEach(t -> t.display.remove());
         thrown.clear();
     }

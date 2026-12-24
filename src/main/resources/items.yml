@@ -18,7 +18,7 @@ railgun:            {class: launcher, desc: 弾速が極めて速い次世代兵
 combat_knife:       {name: コンバットナイフ, type: melee, damage: 7, speed: 2.2, cost: {IRON_INGOT: 2, STICK: 1}}
 
 frag_grenade:       {name: 破片手りゅう弾, type: throwable, effect: frag, fuse: 50, power: 2.8, stack: 16, amount: 2, cost: {IRON_INGOT: 2, GUNPOWDER: 2}}
-smoke_grenade:      {name: 発煙手りゅう弾, type: throwable, effect: smoke, fuse: 30, power: 5, duration: 300, stack: 16, amount: 2, cost: {IRON_INGOT: 1, GUNPOWDER: 1, COAL: 1}}
+smoke_grenade:      {name: 発煙手りゅう弾, type: throwable, effect: smoke, fuse: 30, power: 6, duration: 300, stack: 16, amount: 2, cost: {IRON_INGOT: 1, GUNPOWDER: 1, COAL: 1}}
 flashbang:          {name: 閃光手りゅう弾, type: throwable, effect: flash, fuse: 35, power: 12, duration: 80, stack: 16, amount: 2, cost: {IRON_INGOT: 1, GUNPOWDER: 1, GLOWSTONE_DUST: 1}}
 incendiary_grenade: {name: 焼夷手りゅう弾, type: throwable, effect: fire, fuse: 30, power: 3.5, duration: 160, stack: 16, amount: 2, cost: {IRON_INGOT: 1, GUNPOWDER: 1, BLAZE_POWDER: 1}}
 c4:                 {name: C4爆薬, type: throwable, effect: c4, power: 5, stack: 16, amount: 1, cost: {TNT: 2, REDSTONE: 2}}
@@ -45,7 +45,7 @@ plate_carrier:      {name: 重防弾ベスト, type: gear, slot: CHEST, armor: 8
 tactical_pants:     {name: 戦闘ズボン, type: gear, slot: LEGS, armor: 5, toughness: 1, bullet: 0.08, cost: {IRON_INGOT: 3, STRING: 8}}
 combat_boots:       {name: 戦闘靴, type: gear, slot: FEET, armor: 2, toughness: 1, bullet: 0.02, effect: safe_fall, cost: {LEATHER: 4, IRON_INGOT: 1}}
 
-medkit:             {name: 救急キット, type: medkit, heal: 12, stack: 16, amount: 1, cost: {WHITE_WOOL: 2, GOLDEN_APPLE: 1}}
+medkit:             {name: 救急キット, type: medkit, heal: 12, time: 80, stack: 16, amount: 1, cost: {WHITE_WOOL: 2, GOLDEN_APPLE: 1}}
 repair_kit:         {name: 修理キット, type: repair, heal: 250, stack: 16, amount: 1, cost: {IRON_INGOT: 6, REDSTONE: 2}}
 drone_controller:   {name: 無人機コントローラー, type: controller, cost: {IRON_INGOT: 4, REDSTONE: 8, GLASS: 1}}
 binoculars:         {name: 双眼鏡, type: binoculars, zoom: 0.95, scope: ir, cost: {IRON_INGOT: 3, GLASS: 2}}

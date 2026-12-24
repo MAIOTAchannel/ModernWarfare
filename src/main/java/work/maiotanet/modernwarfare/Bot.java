@@ -15,13 +15,31 @@ import org.bukkit.profile.PlayerProfile;
 import org.bukkit.profile.PlayerSkinPatch;
 import org.bukkit.util.Vector;
 
+import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
 /** NPC 兵士。体は Mannequin で、毎 tick 位置を決めて動かす */
 final class Bot extends Fighter {
-    private static final String[] NAMES = {"ハヤブサ", "ツバメ", "クロガネ", "ミナト", "カイ", "レン", "ソラ", "アキラ", "ノア", "リク", "シオン", "ジン", "ハル", "ユウ", "トウヤ", "マコト",
-            "ナギ", "ヒビキ", "カナメ", "イブキ", "サクヤ", "タツミ", "ホクト", "ミカゲ", "アオイ", "ツカサ", "クレハ", "スバル", "ヤマト", "イツキ", "コウ", "ルイ"};
+    /** ゲームのユーザー名風の名前。実在の人やアカウントとは関係ない */
+    private static final List<String> NAMES = List.of(
+            "xX_Falcon_Xx", "NoScope77", "GhostPepper", "Rusty_Nail", "SilentMoose", "tango_down42", "MrWaffles", "PixelRaider", "Kazuki_FPS", "nekomimi_07",
+            "LazySniper", "Bravo6Actual", "StormBreaker9", "potato_soldier", "DustyBoots", "IronMango", "TacticalToast", "yamaneko222", "zer0gravity", "Night0wl_",
+            "CptPancake", "Reload_Please", "campfire_dave", "ArcticFoxx", "SgtBiscuit", "mizuiro_neko", "Vortex_31", "BlueJay88", "HeadshotHenry", "Kuma3",
+            "RocketRaccoonie", "quietstorm_", "OneTapTom", "Umibozu_X", "LeadFarmer99", "TurboTurtle", "BananaBandit", "shironeko_san", "Deadeye_Dan", "Wolfpack_12",
+            "coffee_first", "SneakyPenguin", "hayate_xx", "JetLagged", "Mudskipper", "FlankerFrank", "tofu_master", "RedPanda_64", "Clutch_or_Kick", "Obsidian_Ray",
+            "Mango_Lassi", "Smoke_n_Mirrors", "kurobuta55", "GrizzlyPaws", "AFK_Andy", "Tankbuster_T", "sakuramochi_z", "ColdBrew_", "Spud_Gunner", "CobaltKite",
+            "Zipline_Zoe", "onigiri_boy", "Bulletproof_Ben", "NachoLibro", "Echo_Seven", "DrPepperoni", "Tumbleweed_", "Rikuto_0419", "Longshot_Lee", "GravelEater",
+            "HotDrop_Hero", "MossyRock", "ramen_ouji", "Overcooked_", "Raven_Six", "wasabi_pea", "Frostbyte_x", "Sir_Lags_A_Lot", "Kestrel_9", "paper_tiger",
+            "Wildcard_Will", "haru_no_kaze", "Pineapple_Pete", "Zulu_Niner", "Trigger_Tibby", "Shadow_Taco", "mugicha_500ml", "Blitz_Bunny", "Crouching_Carl",
+            "Sandstorm_Sam", "Nori_maki", "LostMyKnife", "Badger_Bait", "Quickscope_Q", "SteelToad", "Midnight_Oil", "kitsune_udon", "Hammerhead_H", "Cloud_Nine_9",
+            "Dropshot_Dee", "Viper_Lite", "Gyoza_Tank", "NoAmmoNoCry", "Ashen_One_", "pon_de_ring", "Marble_Fox", "Payload_Pat", "Skylark_77", "Cactus_Jackal",
+            "RespawnRandy", "tanuki_ponpoko", "Copperhead_C", "Major_Mishap", "Lucky_Bamboo", "Foxhole_Fred", "yuzu_ponzu", "Thunder_Yak", "Bunkerboi", "Crispy_Bacon_",
+            "Solo_Queue_Sue", "Hawkeye_Hiro", "Boomstick_Bo", "Polar_Bearing", "daifuku_mogu", "Rogue_Pigeon", "Spare_Mag", "Kernel_Panic_", "Ninja_Noodle",
+            "Gopher_Broke", "Mochi_Bomb", "Static_Line", "tsuki_usagi", "Ember_Wolf", "Dizzy_Dingo", "Prone_Star", "Lone_Llama", "Kappa_Maki_", "Zigzag_Zed");
+
+    /** 試合ごとに順番を変えた名前の一覧 */
+    static List<String> names(Random r) { List<String> l = new java.util.ArrayList<>(NAMES); java.util.Collections.shuffle(l, r); return l; }
 
     final ModernWarfarePlugin plugin;
     final Match match;
@@ -52,7 +70,7 @@ final class Bot extends Fighter {
     private int helpAt, helpEnd;
     private boolean reviving;
     private int pathAt;
-    private Vector vel = new Vector();
+    private Vector vel = new Vector(), push;
     private double pace;
     private float yaw;
     private int dodge = -1, dodgeEnd, stuck, thinkAt;
@@ -62,7 +80,7 @@ final class Bot extends Fighter {
     private int carStuck, reverseEnd, bail;
 
     Bot(ModernWarfarePlugin plugin, Match match, Side side, int no) {
-        super(UUID.randomUUID(), NAMES[no % NAMES.length] + (no >= NAMES.length ? "-" + (no / NAMES.length + 1) : ""), side);
+        super(UUID.randomUUID(), match.names.get(no % match.names.size()) + (no >= match.names.size() ? "_" + (no / match.names.size() + 1) : ""), side);
         this.plugin = plugin;
         this.match = match;
         kit = new Kit[]{Kit.ASSAULT, Kit.ENGINEER, Kit.SUPPORT, Kit.RECON, Kit.MEDIC}[new int[]{0, 4, 1, 2, 0, 3, 4, 1}[no % 8]];
@@ -130,7 +148,7 @@ final class Bot extends Fighter {
         body.getEquipment().setItemInMainHand(st);
     }
 
-    /** 仮死: その場に伏せる */
+    /** 仮死: その場にあおむけに倒れる。匍匐と見分けがつくようにする */
     void collapse() {
         target = null;
         armor = null;
@@ -142,7 +160,7 @@ final class Bot extends Fighter {
         int c = match.nav.near(match.nav.cell(l.getX(), l.getZ()), false);
         if (c >= 0) { l.setY(Math.min(l.getY(), match.nav.y(c))); l.setPitch(0); body.teleport(l); }
         body.setFireTicks(0);
-        body.setPose(Pose.SWIMMING);
+        body.setPose(Pose.SLEEPING);
     }
 
     void recover() {
@@ -262,6 +280,8 @@ final class Bot extends Fighter {
         yaw = Vehicle.wrap(yaw + Math.max(-speed, Math.min(speed, Vehicle.wrap(want - yaw))));
     }
 
+    void shove(Vector v) { push = v; }
+
     private void move(Location at, int now, boolean sees) {
         if (spotted < 0) spotted++;
         else if (target != null) spotted = 1;
@@ -287,6 +307,7 @@ final class Bot extends Fighter {
             break;
         }
         vel.multiply(0.6).add(want.multiply(0.4));
+        if (push != null) { vel = push; push = null; }              // 車両に押された
         double nx = at.getX() + vel.getX(), nz = at.getZ() + vel.getZ();
         int n = nav.cell(nx, nz);
         if (n != c && !nav.step(c, n, false)) {          // 片方の軸だけ進めるなら壁沿いに滑る
@@ -387,34 +408,35 @@ final class Bot extends Fighter {
                 if (v != null) { advance(); seekAt = now + 20; break; }
                 state = State.HIDE;
                 exposed = 0;
-                stateEnd = now + 8 + random.nextInt(20);
+                stateEnd = now + 4 + random.nextInt(10);
                 return to(nav, post, at);
             }
             case HIDE -> {
                 exposed = sees ? exposed + 1 : 0;
                 if (exposed > 12 && now >= seekAt && seek(nav, at, c, now, danger, goal, hold)) return walk(nav, at, c);        // 回り込まれた
-                boolean busy = reloadEnd >= 0 || body.getHealth() < 9 && now - hurtAt < 260 || now - hurtAt < 25;
+                boolean busy = reloadEnd >= 0 || body.getHealth() < 6 && now - hurtAt < 80 || now - hurtAt < 8;
                 if (busy || now < stateEnd) return to(nav, post, at);
                 if (danger == null) { advance(); break; }
-                if (peek < 0 || peeks >= peekMax) {                 // 何度か撃ったら次の遮蔽へ。分隊の誰かが動いている間は残って援護する
-                    boolean cover = squad != null && squad.members.stream().anyMatch(f -> f != this && f instanceof Bot b && b.present() && b.state == State.ADVANCE && now < b.pushUntil);
-                    if (hold || cover) { peeks = 0; if (peek < 0) { stateEnd = now + 40; if (hold) return to(nav, post, at); } }
-                    if (!hold && !cover) { advance(); pushUntil = now + 40 + random.nextInt(40); break; }
+                if (peek < 0 || peeks >= peekMax) {                 // 1〜2度撃ったら前へ出る。拠点を守る間は持ち場に残る
+                    if (!hold) { advance(); pushUntil = now + 90 + random.nextInt(80); break; }
+                    peeks = 0;
+                    if (peek < 0) stateEnd = now + 40;
                     if (peek < 0) return to(nav, post, at);
                 }
                 state = State.PEEK;
                 thinkAt = now + (peek == post ? 2 : 6);             // 出たらすぐ索敵する
                 peeks++;
                 rest = Math.min(rest, now + 6);
-                stateEnd = now + 45 + random.nextInt(40);
+                stateEnd = now + 80 + random.nextInt(70);
                 return to(nav, peek, at);
             }
             case PEEK -> {
                 pace = 0.2;
-                if (hit || now >= stateEnd || ammo <= 0 || reloadEnd >= 0) {
+                boolean hurt = hit && body.getHealth() < 12;         // かすり傷では引っ込まず撃ち返す
+                if (hurt || now >= stateEnd || ammo <= 0 || reloadEnd >= 0) {
                     state = State.HIDE;
                     exposed = 0;
-                    stateEnd = now + (hit ? 30 : 14) + random.nextInt(25);
+                    stateEnd = now + (hurt ? 14 : 6) + random.nextInt(14);
                     return to(nav, post, at);
                 }
                 return to(nav, peek, at);
@@ -424,9 +446,10 @@ final class Bot extends Fighter {
         // 前進中: 撃たれるか敵を見つけたら遮蔽へ
         if (danger != null && pressed && now >= seekAt && (hit || now >= pushUntil)) {
             seekAt = now + 25 + random.nextInt(10);
-            if (seek(nav, at, c, now, danger, goal, hold)) { pace = 0.27; Vector v = walk(nav, at, c); return v == null ? new Vector() : v; }
-            open = true;
-            if (hit && now > smokeAt && at.toVector().distanceSquared(danger) > 225) {           // 隠れる所が無ければ煙幕を張る
+            if (random.nextDouble() < (hit ? body.getHealth() > 12 ? 0.55 : 0 : 0.7)) pushUntil = now + 60 + random.nextInt(60);        // 隠れずに、撃ちながら進む
+            else if (seek(nav, at, c, now, danger, goal, hold)) { pace = 0.27; Vector v = walk(nav, at, c); return v == null ? new Vector() : v; }
+            else open = true;
+            if (open && hit && now > smokeAt && at.toVector().distanceSquared(danger) > 225) {           // 隠れる所が無ければ煙幕を張る
                 smokeAt = now + 900;
                 Vector d = danger.clone().subtract(at.toVector()).setY(0).normalize();
                 if (clear(at.getWorld(), body.getEyeLocation().toVector(), body.getEyeLocation().toVector().add(d.clone().multiply(3)))) plugin.throwables().toss(body, "smoke_grenade", d.multiply(0.6).setY(0.3));
@@ -535,7 +558,7 @@ final class Bot extends Fighter {
         low = pick.low;
         open = false;
         peeks = exposed = 0;
-        peekMax = 2 + random.nextInt(3);
+        peekMax = 1 + random.nextInt(2);
         state = State.DASH;
         stateEnd = now + 30 + path.length * 7;
         return true;

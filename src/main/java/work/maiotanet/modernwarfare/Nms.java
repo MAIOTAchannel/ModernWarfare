@@ -85,6 +85,32 @@ final class Nms {
         p.sendTitle(text, "", 0, 15, 0);
     }
 
+    private static Constructor<?> data;
+    private static Method value;
+    private static Object poseKey, sleeping;
+    private static boolean noPose;
+
+    /** p を、本人以外の画面でだけ、あおむけに寝かせる(仮死と匍匐を見分けられるようにする) */
+    static void supine(Player p, Iterable<Player> to) {
+        if (noPose) return;
+        try {
+            if (data == null) {
+                Class<?> pose = Class.forName("net.minecraft.world.entity.Pose");
+                sleeping = pose.getField("SLEEPING").get(null);
+                Field f = Class.forName("net.minecraft.world.entity.Entity").getDeclaredField("DATA_POSE");
+                f.setAccessible(true);
+                poseKey = f.get(null);
+                value = Class.forName("net.minecraft.network.syncher.SynchedEntityData$DataValue").getMethod("create", Class.forName("net.minecraft.network.syncher.EntityDataAccessor"), Object.class);
+                data = Class.forName("net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket").getConstructor(int.class, java.util.List.class);
+            }
+            Object packet = data.newInstance(p.getEntityId(), java.util.List.of(value.invoke(null, poseKey, sleeping)));
+            for (Player o : to) if (o != p && o.canSee(p)) send(o, packet);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            noPose = true;
+            Logger.getLogger("ModernWarfare").log(Level.WARNING, "倒れた人をあおむけに表示できません", e);
+        }
+    }
+
     /** 視点を相対的に動かす(銃の反動)。移動は妨げない */
     static void kick(Player p, float yaw, float pitch) {
         if (broken) return;

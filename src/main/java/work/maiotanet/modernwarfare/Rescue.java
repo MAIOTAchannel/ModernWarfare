@@ -122,6 +122,7 @@ final class Rescue {
         if (h == null && now >= f.downUntil) { match.kill(f, null); return; }
         // 起こせる味方が近くにいない NPC は、長く寝かせておかない
         if (f instanceof Bot && now % 20 == 0 && now - f.downAt > 100 && match.fighters.values().stream().noneMatch(o -> o.present() && allowed(o, f) && o.location().distanceSquared(f.location()) < 45 * 45)) { match.kill(f, null); return; }
+        if (f instanceof Trooper t && (now % 10 == 0 || now - f.downAt < 4)) Nms.supine(t.player(), match.world.getPlayers());
         if (now % 5 != 0) return;
         int left = Math.max(0, (f.downUntil - now + 19) / 20);
         String gauge = h == null ? "" : bar(f.revive);

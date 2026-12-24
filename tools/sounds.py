@@ -170,6 +170,19 @@ def flare(r):
     return finish(x, .8, 1.3, .1)
 
 
+def war(r, hits, tail, f0=88, f1=40):
+    """戦場の知らせ: 低い太鼓のような砲声と、無線の雑音。旋律は付けない"""
+    x = np.zeros(int((hits[-1][0] + .9) * SR))
+    for at, g in hits:
+        hit = sweep(.8, f0, f1, .07) * decay(.8, .2, .002) + noise(r, .8, 40, 420) * decay(.8, .1) * .8 + noise(r, .8, 700, 3200) * decay(.8, .012) * .35
+        x = add(x, hit, at, g)
+    x = reverb(r, x, tail, .4, 900)
+    end = hits[-1][0]
+    for at, d, g in [(end + .3, .05, .5), (end + .36, .3, .22), (end + .68, .04, .4)]:          # 無線の送信ボタンと雑音
+        x = add(x, noise(r, d, 700, 3000) * decay(d, d * .7, .002), at, g)
+    return finish(x, .85, 1.5, .15)
+
+
 # ---- 機械・道具 ----
 def seq(r, dur, parts):
     x = np.zeros(int(dur * SR))
@@ -358,10 +371,10 @@ S = {
     "gun.flare": (flare, 2, "フレアの放出音"),
     "gun.release": (lambda r: finish(seq(r, .4, [(0, click(r, 800, .03, .2), 1), (.06, slide(r, .25, 200, 1500), .5)]), .75), 2, "投下音"),
     "gun.suppressed": (suppressed, 3, "消音された銃声"),
-    "game.start": (lambda r: tones([(392, .16), (392, .08), (523, .16), (659, .34)], "sin", .02), 1, "作戦開始の合図"),
+    "game.start": (lambda r: war(r, [(0, 1), (.42, .8), (.62, .9), (1.0, 1.2)], .5), 1, "作戦開始・区画突破の合図(遠い砲声と太鼓)"),
     "game.deploy": (lambda r: tones([(523, .07), (784, .13)], "sin", .02), 1, "出撃の合図"),
-    "game.captured": (lambda r: tones([(523, .1), (659, .1), (784, .24)], "sin", .01), 1, "拠点を制圧"),
-    "game.lost": (lambda r: tones([(494, .12), (392, .12), (294, .26)], "sin", .01), 1, "拠点を喪失"),
+    "game.captured": (lambda r: war(r, [(0, .8), (.2, 1.1)], .3), 1, "拠点を制圧(太鼓2打と無線)"),
+    "game.lost": (lambda r: war(r, [(0, 1.1)], .45, 62, 30), 1, "拠点を喪失(遠い砲声と無線)"),
     "game.death": (lambda r: finish(sweep(.7, 160, 45, .2) * decay(.7, .2) + noise(r, .7, 60, 500) * decay(.7, .09), .8, 1.4, .1), 1, "戦死"),
     "game.win": (lambda r: tones([(523, .15), (523, .08), (659, .15), (784, .15), (1047, .6)], "sin", .02), 1, "勝利の合図"),
     "game.lose": (lambda r: tones([(440, .22), (392, .22), (349, .22), (294, .6)], "sin", .02), 1, "敗北の合図"),

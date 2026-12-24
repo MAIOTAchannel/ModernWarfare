@@ -236,12 +236,32 @@ final class Lobby implements Listener {
         Kit kit = game.loadouts().kit(p.getUniqueId());
         inv.setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
         inv.setItem(1, plugin.items().create("pistol"));
+        inv.setItem(4, tool(Material.SMITHING_TABLE, "kit", "兵科と武器を選ぶ", "兵科ごとに主武器と発射器を決める。対戦に引き継がれます"));
+        second(p, kit);
         inv.setItem(5, tool(Material.BARRIER, "tidy", "車両を片付ける", "自分が出した車両とロボット犬をすべて消す"));
         inv.setItem(6, tool(Material.CHEST, "armory", "兵器庫", "銃・装備・車両を取り出す(ここでは無料)"));
         inv.setItem(7, tool(Material.NETHER_STAR, "play", "対戦", "開催・参加する"));
         inv.setItem(8, tool(Material.OAK_DOOR, "leave", "元の場所へ戻る", "持ち物も元に戻ります"));
         inv.setHeldItemSlot(0);
         supply(p);
+    }
+
+    /** 選んだ兵科の武器に持ち替える(待機場にいるときだけ) */
+    void refit(Player p) {
+        if (!holds(p)) return;
+        Kit kit = game.loadouts().kit(p.getUniqueId());
+        plugin.guns().lower(p);
+        p.getInventory().setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
+        second(p, kit);
+        supply(p);
+    }
+
+    /** 3番の枠: 兵科の発射器 */
+    private void second(Player p, Kit kit) {
+        PlayerInventory inv = p.getInventory();
+        if (kit.second != null) { inv.setItem(3, game.loadouts().build(p.getUniqueId(), game.loadouts().second(p.getUniqueId(), kit))); return; }
+        Defs.ItemDef d = plugin.items().def(inv.getItem(3));
+        if (d != null && d.type().equals("gun") && d.data().getString("class", "").equals("launcher")) inv.setItem(3, null);
     }
 
     private ItemStack tool(Material m, String id, String name, String desc) {
@@ -331,10 +351,10 @@ final class Lobby implements Listener {
         boolean down = d.damage >= 20;
         if (by instanceof Player p) {
             Items.notice(p, ChatColor.YELLOW + "威力 " + String.format("%.1f", e.getDamage()) + ChatColor.WHITE + "  距離 " + Math.round(p.getLocation().distance(d.body.getLocation())) + "m" + (down ? ChatColor.RED + "  撃破" : ""));
-            if (down) p.playSound(p, "modernwarfare:game.captured", SoundCategory.MASTER, 0.4f, 1.6f);
+            if (down) p.playSound(p, "modernwarfare:hit.head", SoundCategory.MASTER, 0.8f, 1);
         }
         if (down) {
-            d.body.setPose(Pose.SWIMMING);
+            d.body.setPose(Pose.SLEEPING);
             d.downUntil = now + 40;
         }
     }
@@ -354,7 +374,8 @@ final class Lobby implements Listener {
                 int n = sweep(p.getUniqueId());
                 Items.hud(p, n == 0 ? ChatColor.GRAY + "出している車両はありません" : ChatColor.GREEN + "" + n + "台を片付けました");
                 if (n > 0) p.playSound(p, "modernwarfare:vehicle.pack", SoundCategory.PLAYERS, 1, 1);
-            } else if (in(p)) p.performCommand(switch (id) { case "armory" -> "mw menu"; case "play" -> "mw play"; default -> "mw leave"; });
+            } else if (in(p) && id.equals("kit")) game.menu().armory(p);
+            else if (in(p)) p.performCommand(switch (id) { case "armory" -> "mw menu"; case "play" -> "mw play"; default -> "mw leave"; });
         });
     }
 

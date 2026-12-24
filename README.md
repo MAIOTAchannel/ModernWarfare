@@ -61,12 +61,12 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 | Grenades | Right click: throw / Sneak + right click: roll it at your feet |
 | C4 | Right click: place / Left click: detonate all |
 | Placing and boarding vehicles | Right click the ground to place / Right click the vehicle to board / Shift to get out |
-| All vehicles | Left click, right click or Space (ground vehicles and planes): fire / F: switch weapon |
+| All vehicles | Left click (hold for automatic fire) or Space (ground vehicles and planes): fire / Right click: gun sight on or off (zoom and range to target) / F: switch weapon |
 | Ground vehicles | W/S: forward and back / A/D: turn / Look: turret |
 | Helicopters and drones | WASD: move / Look: turn / Space: climb / Sprint key: descend |
 | Planes | W/S: throttle / Look: steer. Look up once you have enough speed to take off |
 | Unmanned vehicles | Right click one with the controller to connect and take control. Shift disconnects and returns you to where you were |
-| Maintenance | Repair kit, right click: repair / Ammo box, right click: resupply / Repair kit, sneak + right click: pack up |
+| Healing and maintenance | Medkit, right click: heal over about 4 seconds (switching items cancels it) / Ammo box, right click: refill magazines for you and nearby allies (not vehicles) / Repair kit, right click a vehicle: repair / Repair kit, sneak + right click: pack up |
 | Robot dog | Right click: switch between stay and follow |
 
 The first person to board drives and shoots. While sprinting you carry the gun across your body, and firing brings it back up.
@@ -80,6 +80,7 @@ Each team has 4 to 64 soldiers (64 by default). With 128 soldiers active, our te
 Players first enter the **lobby world** `mw_lobby`. Their items and location are saved, and they return with `/mw leave` or the door item.
 
 - Shooting range: 25 targets at 10 to 100 m (some moving) and 3 target vehicles. Hits show damage and distance, and ammo refills automatically.
+- Classes and weapons (the smithing table item, or the `/mw play` screen): choose a main weapon and launcher for each class. You can try them on the spot, and they carry over to matches.
 - The armory (`/mw menu`) is free here, and you take no damage.
 - Vehicle yard (225 × 204 blocks, with hills, earth banks and a runway): take out any vehicle and try it. In the lobby world, vehicles can only be placed inside this yard. To remove your own vehicle, sneak and right-click it, or use the "車両を片付ける" (clear vehicles) item.
 - When a match starts, everyone in the lobby joins automatically, and returns here when it ends.
@@ -100,17 +101,23 @@ Open the match screen with `/mw play`. If no match is running, choose a map and 
 
 All maps are fictional places. The only sides are the Blue and Red armies.
 
-- Classes are Assault, Engineer, Support, Medic and Recon. Choose your main weapon on the deploy screen. Attachments carry over to your next deployment. While waiting to deploy, sneak to open the screen.
+- Classes are Assault, Engineer, Support, Medic and Recon. Choose the main weapon for each class in the lobby world or on the deploy screen. Attachments carry over to your next deployment. While waiting to deploy, sneak to open the screen.
 - The **left side of the deploy screen is the map**, with flags (lettered markers), your base (bed) and squadmates (heads) at their real positions. Select a marker to see the ways to deploy from it on the right. Click the same marker again to deploy on foot.
 - The **minimap** on the right of the screen shows your heading (arrow), squadmates (green diamonds), allies (dots), downed allies (×) and flags (letters). Enemies are not shown.
 - You can **deploy already seated in a vehicle**, from those parked at your base or from vehicle depots at some flags (while your team holds the flag and it is not contested). The list shows how many are left, the restock time, the team limit and the wait before your next request.
 - During a match, `/mw menu` lets you collect a vehicle from a depot within 60 m. It needs the `modernwarfare.menu.match` permission (operators by default) and is blocked for 5 seconds after taking damage.
-- Unmanned vehicles appear on the battlefield at intervals. Chat gives a rough location, and either team can take them. You can also steal enemy vehicles when nobody is inside.
+- In **Breakthrough**, both teams deploy from the flags one step behind the ones being fought over. With no flag behind (the attackers' first sector and the defenders' last), you deploy from your base.
+- Every flag has a **supply point** (crates with a sign). At a flag your team holds, or at your base, infantry standing nearby slowly get magazines and class gear back. Vehicles parked next to it repair themselves and refill their ammo.
+- Vehicles always appear at fixed spots around each flag. Those at your base and at the flags are replaced some time after they are destroyed.
+- One empty vehicle is placed at each flag when the match starts. Either team can take it, and it is not replaced. You can also steal enemy vehicles when nobody is inside.
 - Only allies' names are visible. Kills and deaths are logged in chat.
 - When your health runs out you are **downed** instead of dying at once. For 30 seconds, a squadmate or a medic can revive you by staying close while sneaking or prone. A squadmate takes 5 seconds and restores 3 hearts, and a medic takes 2.5 seconds and restores half your health. Direct hits from tank guns, and damage taken inside a vehicle, kill outright. You can give up while downed to go to the deploy screen. NPCs revive each other, and players too.
 - Press **Q** in a match to open the radio (quick chat): attack or defend a flag, regroup, enemy spotted, need a medic and more. NPC squadmates follow their leader's orders, and "enemy spotted" marks the enemy you are looking at for your team only.
 - Squads have up to 4 members. You can deploy on a squadmate, and the leader can set a target flag with `/mw squad`.
-- NPCs run to nearby cover when shot at or when they spot an enemy, then lean out to fire short bursts. They reload and heal in cover and throw grenades at hidden enemies. They attack and defend flags, use anti-tank rockets and drive combat vehicles. Right click a vehicle driven by an allied NPC to take over its seat.
+- NPCs advance while firing and run to nearby cover when they are in danger. After firing from cover they push forward again. They throw grenades at hidden enemies, attack and defend flags, use anti-tank rockets and drive combat vehicles. Right click a vehicle driven by an allied NPC to take over its seat.
+- Large vehicles climb steps of up to 2 blocks, small ones 1.5. When only one corner catches on something, they steer around it. In a match they also crush leaves, fences, glass panes and similar light objects.
+- Moving ground vehicles run over enemies in their path and push allies aside. Direct hits from tank guns kill infantry outright, and the blast is dangerous several blocks away.
+- Smoke grenades form a dense cloud that you cannot see through, about 6 blocks in radius.
 - Your items, location and health are saved before you join, and restored when the match ends, when you leave or when you reconnect.
 - The `mw_<map>` worlds are created for each match and closed without saving afterwards.
 
@@ -154,7 +161,8 @@ Main settings in `config.yml`:
 - `game.kill-log`: combat log in chat (`players` for events involving players, `all` to also include NPC-only events)
 - `game.downed`: whether players are downed, how long they last, revive times, restored health and the damage that kills outright
 - `game.depots` / `front-depot` / `vehicle-limit` / `vehicle-cooldown`: which flags offer vehicles and how many, team limits and waiting time
-- `game.wild-vehicles`: interval, limit and types of vehicles that appear on their own
+- `game.supply-repair`: share of a vehicle's health restored each second at a supply point
+- `game.wild-vehicles`: number and types of empty vehicles placed at flags when a match starts
 - `vehicles.scale`: size of vehicles and aircraft (1.25 by default)
 - `vehicles.max-per-player`: how many vehicles each player can place
 
