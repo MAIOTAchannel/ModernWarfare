@@ -1,0 +1,33 @@
+#!/bin/bash
+# 使い方: tools/servertest/run.sh <段階...>  (reload は auto の後に自動で実行)
+#   ground air guns auto dog / arms0〜3 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false)
+# run/spigot-26.3.jar が必要。段階ごとに別フォルダ・別ポートで同時に動かす。
+set -e
+cd "$(dirname "$0")/../.."
+JDK=/c/tools/jdk-25.0.4+7/bin
+[ -d run/bundle ] || unzip -qo run/spigot-26.3.jar 'META-INF/*' -d run/bundle
+CP=$(find run/bundle -name "*.jar" | while read f; do cygpath -w "$f"; done | paste -sd';')
+rm -rf build/servertest;  mkdir -p build/servertest
+$JDK/javac.exe -nowarn -encoding UTF-8 -d build/servertest -cp "$CP" tools/servertest/src/mwtest/*.java > build/servertest.log 2>&1 || { iconv -f CP932 -t UTF-8 build/servertest.log 2>/dev/null || cat build/servertest.log; echo "テストのコンパイルに失敗"; exit 1; }
+cp tools/servertest/src/plugin.yml build/servertest/ && $JDK/jar.exe cf build/MWTest.jar -C build/servertest .
+one() {
+  local ph=$1 port=$2 d=run/t_$1
+  rm -rf "$d" && mkdir -p "$d/plugins/ModernWarfare"
+  cp run/eula.txt "$d/"; sed "s/^server-port=.*/server-port=$port/" run/server.properties > "$d/server.properties"
+  [[ "$ph" = cam* ]] && sed -i "s/^view-distance=.*/view-distance=24/" "$d/server.properties"
+  printf 'resource-pack:\n  send: true\n  required: false\n  url: ""\n  builtin: {enabled: true, bind: 127.0.0.1, port: %s, public-host: ""}\nbreak-blocks: false\nautonomous: {target-players: false}\nremote: {range: 400}\nvehicles: {max-per-player: 0}\nlobby: {enabled: %s, on-join: %s}\n' $((port+1000)) $([[ "$ph" = lobby* ]] && echo true || echo false) $([ "$ph" = lobby ] && echo true || echo false) > "$d/plugins/ModernWarfare/config.yml"
+  cp target/ModernWarfare-1.0.0.jar build/MWTest.jar "$d/plugins/"
+  start "$ph" "$d"
+  if [ "$ph" = auto ]; then start reload "$d"; fi
+}
+start() {
+  (cd "$2" && timeout ${MW_TIMEOUT:-230} $JDK/java.exe -Xmx1200M -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dmwtest="$1" -DIReallyKnowWhatIAmDoingISwear=true -jar ../spigot-26.3.jar nogui < /dev/null > "../$1.log" 2>&1) || true
+}
+[ -f target/ModernWarfare-1.0.0.jar ] || { echo "先に build.cmd"; exit 1; }
+p=${MW_PORT:-25601}
+for ph in "$@"; do one "$ph" $p & p=$((p+1)); done
+wait
+for ph in "$@" $(echo "$@" | grep -qw auto && echo reload); do
+  echo "=== $ph: $(grep -o 'MWT DONE.*' run/$ph.log || echo '完走せず') 例外 $(grep -E 'Exception|Could not pass event' run/$ph.log | grep -vcE 'oshi|jna')"
+  grep -hE "MWT FAIL" run/$ph.log | sed 's/.*MWT //' || true
+done

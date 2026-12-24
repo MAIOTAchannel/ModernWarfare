@@ -1,0 +1,33 @@
+name: ModernWarfare
+version: '${project.version}'
+main: work.maiotanet.modernwarfare.ModernWarfarePlugin
+api-version: '26.3'
+author: MAIOTANet
+description: 近代戦の車両・航空機・固定兵器・個人火器・装備・次世代兵器を追加する
+commands:
+  mw:
+    description: ModernWarfare の操作
+    usage: /mw <play|lobby|menu|gun|join|leave|squad|radio|prone|stop|give|spawn|pack|list|clear|reload>
+    aliases: [modernwarfare]
+permissions:
+  modernwarfare.use:
+    description: 兵器・装備を使う
+    default: true
+  modernwarfare.play:
+    description: 対戦に参加する
+    default: true
+  modernwarfare.host:
+    description: 対戦を始める
+    default: true
+  modernwarfare.menu:
+    description: 兵器庫メニューを開く(素材を消費して製造)
+    default: true
+  modernwarfare.menu.match:
+    description: 試合中にも /mw menu を使う(車両の受け取り)
+    default: op
+  modernwarfare.free:
+    description: 素材を消費せずに兵器庫から取り出す
+    default: op
+  modernwarfare.admin:
+    description: give / spawn / clear / reload
+    default: op

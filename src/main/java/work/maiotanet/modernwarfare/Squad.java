@@ -1,0 +1,29 @@
+package work.maiotanet.modernwarfare;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** 最大4人の分隊。先頭が分隊長 */
+final class Squad {
+    static final int SIZE = 4;
+    static final String[] NAMES = {"アルファ", "ブラボー", "チャーリー", "デルタ", "エコー", "フォックス", "ゴルフ", "ホテル",
+            "インディア", "ジュリエット", "キロ", "リマ", "マイク", "ノーベンバー", "オスカー", "パパ"};
+
+    final String name;
+    final Side side;
+    final List<Fighter> members = new ArrayList<>();
+    Flag order;                 // 分隊長(プレイヤー)の指示
+    Flag goal;                  // NPC が向かう拠点
+    int rethink;
+    int lane = java.util.concurrent.ThreadLocalRandom.current().nextInt(4);        // 通る道の選び方。分隊ごとに散らす
+    org.bukkit.util.Vector contact;        // 分隊の誰かが最後に敵を見た位置
+    int contactAt = -1000;
+
+    Squad(String name, Side side) {
+        this.name = name;
+        this.side = side;
+    }
+
+    Fighter leader() { return members.stream().filter(f -> f instanceof Trooper).findFirst().orElse(members.isEmpty() ? null : members.getFirst()); }
+    boolean full() { return members.size() >= SIZE; }
+}

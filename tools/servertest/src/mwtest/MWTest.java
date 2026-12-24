@@ -1,0 +1,1104 @@
+package mwtest;
+
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.ChannelFutureListener;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.Connection;
+import net.minecraft.network.PacketListener;
+import net.minecraft.network.ProtocolInfo;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.*;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec3;
+import org.bukkit.*;
+import org.bukkit.block.BlockFace;
+import org.bukkit.entity.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.util.Vector;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.net.InetSocketAddress;
+import java.util.*;
+
+/** 実サーバー上の結合テスト。擬似プレイヤーがパケット処理を通して操作する。結果は "MWT PASS/FAIL" で出す */
+public final class MWTest extends JavaPlugin {
+    static final class FakeConnection extends Connection {
+        FakeConnection() {
+            super(PacketFlow.SERVERBOUND);
+            channel = new EmbeddedChannel();
+            address = new InetSocketAddress("127.0.0.1", 1);
+        }
+        @Override public <T extends PacketListener> void setupInboundProtocol(ProtocolInfo<T> p, T l) {}
+        @Override public void setupOutboundProtocol(ProtocolInfo<?> p) {}
+        @Override public void send(Packet<?> p) { hear(p); }
+        @Override public void send(Packet<?> p, ChannelFutureListener l) { hear(p); }
+        @Override public void send(Packet<?> p, ChannelFutureListener l, boolean f) { hear(p); }
+        @Override public void flushChannel() {}
+        @Override public boolean isConnected() { return true; }
+    }
+
+    /** 届いた効果音: 名前 -> 届いた tick */
+    static final Map<String, List<Integer>> heard = new TreeMap<>();
+    static int blocks, roofs, pushes;
+    static final List<String> chat = new ArrayList<>(), called = new ArrayList<>();
+    static void hear(Packet<?> p) {
+        if (p instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c) (c.overlay() ? called : chat).add(c.content().getString());
+        if (p instanceof ClientboundBlockUpdatePacket u) { blocks++; if (u.getBlockState().is(net.minecraft.world.level.block.Blocks.BARRIER)) roofs++; }
+        if (p instanceof net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket) pushes++;
+        var h = p instanceof ClientboundSoundPacket a ? a.getSound() : p instanceof ClientboundSoundEntityPacket b ? b.getSound() : null;
+        if (h != null && h.value().location().getNamespace().equals("modernwarfare")) heard.computeIfAbsent(h.value().location().getPath(), k -> new ArrayList<>()).add(MinecraftServer.currentTick);
+    }
+    void sounds(String... want) {
+        then(1, () -> {
+            for (String n : want) check("音 " + n, heard.containsKey(n), heard.getOrDefault(n, List.of()).size() + "回");
+            heard.forEach((k, v) -> {
+                if (!k.startsWith("engine.")) return;
+                int gap = 0; for (int i = 1; i < v.size(); i++) { int g = v.get(i) - v.get(i - 1); if (g < 40) gap = Math.max(gap, g); }
+                getLogger().info("音の間隔 " + k + " 最大 " + gap + "tick " + v.size() + "回");
+            });
+            getLogger().info("届いた音 " + heard.keySet());
+        });
+    }
+
+    record Step(int delay, Runnable run) {}
+    final Deque<Step> steps = new ArrayDeque<>();
+    java.util.function.BooleanSupplier until;
+    int waiting;
+    void await(java.util.function.BooleanSupplier c) { until = c; waiting = 1500; }
+    int firing;      // 左クリックを押し続ける残り tick
+    int wait, pass, fail, tick;
+    Object mw, vehicles, items, dogs, ballistics, throwables;
+    World w;
+    Player p;
+    ServerPlayer sp;
+    double y;
+
+    // ---- 反射の補助(本体は package-private が多い)
+    static Object call(Object o, String name, Object... a) {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) for (Method m : c.getDeclaredMethods()) {
+            if (!m.getName().equals(name) || m.getParameterCount() != a.length) continue;
+            try { m.setAccessible(true); return m.invoke(o, a); }
+            catch (IllegalArgumentException e) { /* 別の多重定義 */ }
+            catch (InvocationTargetException e) { throw new RuntimeException(e.getCause()); }
+            catch (IllegalAccessException e) { throw new RuntimeException(e); }
+        }
+        throw new IllegalStateException(o.getClass().getSimpleName() + "." + name + " が無い");
+    }
+    static Object get(Object o, String f) {
+        try { Field x = o.getClass().getDeclaredField(f); x.setAccessible(true); return x.get(o); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+    }
+    static double num(Object o) { return ((Number) o).doubleValue(); }
+
+    void check(String n, boolean ok, Object info) {
+        if (ok) pass++; else fail++;
+        getLogger().info("MWT " + (ok ? "PASS " : "FAIL ") + n + "  [" + info + "]");
+    }
+    void then(int t, Runnable r) { steps.add(new Step(t, r)); }
+
+    @Override public void onEnable() {
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            tick++;
+            if (p != null && p.isOnline()) sp = ((org.bukkit.craftbukkit.entity.CraftPlayer) p).getHandle();      // 復帰すると実体が替わる
+            if (sp != null && p.isOnline()) try { ackTeleport(); if (p.isInsideVehicle()) sp.connection.handleMovePlayer(new ServerboundMovePlayerPacket.Rot(sp.getYRot(), sp.getXRot(), false, false)); sp.doTick(); } catch (Throwable t) { getLogger().log(java.util.logging.Level.SEVERE, "doTick", t); }
+            if (firing > 0 && sp != null) { firing--; punch(); }
+            if (until != null) { if (!until.getAsBoolean() && --waiting > 0) return; until = null; }
+            if (wait-- > 0) return;
+            Step s = steps.poll();
+            if (s == null) return;
+            try { s.run.run(); } catch (Throwable t) { check("例外", false, t); getLogger().log(java.util.logging.Level.SEVERE, "step", t); }
+            wait = steps.isEmpty() ? 0 : steps.peek().delay;
+        }, 40, 1);
+        w = Bukkit.getWorlds().getFirst();
+        Bukkit.getServerTickManager().setTickRate(60);      // 判定はすべて tick 数で行うので、3倍速で回す
+        w.setGameRule(GameRule.SPAWN_MOBS, false);
+        w.setTime(18000);
+        mw = Bukkit.getPluginManager().getPlugin("ModernWarfare");
+        for (String s : new String[]{"vehicles", "items", "dogs", "ballistics", "throwables"}) try { getClass().getDeclaredField(s).set(this, call(mw, s)); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+        y = w.getHighestBlockYAt(0, 0) + 1;
+        String phase = System.getProperty("mwtest", "main");
+        switch (phase) {
+            case "reload" -> phaseReload();
+            case "ground" -> { join(); ground(); sounds("engine.tracked", "gun.tank", "vehicle.reload", "explosion.large", "hit.metal"); }
+            case "air" -> { join(); air(); sounds("engine.heli", "engine.jet", "engine.quad", "engine.tracked", "gun.rocket", "gun.release", "vehicle.switch", "lock.on", "lock.search", "remote.link", "remote.unlink", "explosion.small"); }
+            case "guns" -> { join(); guns(); sounds("gun.rifle", "gun.suppressed", "gun.missile", "gun.reload_out", "gun.reload_in", "gun.aim", "hit.marker", "grenade.throw", "grenade.flash", "grenade.smoke", "grenade.detonator", "mine.place", "tool.medkit", "explosion.large"); }
+            case "dog" -> { join(); dogFollow(); }
+            case "auto" -> { join(); auto(); sounds("gun.smg", "gun.gatling", "gun.laser", "dog.command", "explosion.small"); }
+            default -> {
+                if (phase.equals("stance")) { stance(); water(); }
+                if (phase.equals("lobby")) lobby();
+                if (phase.equals("lobby2")) lobby2();
+                if (phase.startsWith("arms")) { join(); arsenal(phase.charAt(4) - '0'); }
+                if (phase.startsWith("motor")) { join(); motor(phase.charAt(5) - '0'); }
+                if (phase.startsWith("chart")) charts(phase.substring(5));
+                if (phase.startsWith("cam")) { join(); cam(phase.substring(4), phase.charAt(3) == 'b'); }
+                if (phase.startsWith("big")) { join(); big(phase.substring(4), phase.charAt(3) == 'b'); }
+                if (phase.startsWith("long")) { join(); longGame(phase.substring(6), phase.charAt(4) == 'b', phase.charAt(5)); }
+                if (phase.startsWith("war")) { join(); war(phase.substring(5), phase.charAt(3) == 'b'); }
+            }
+        }
+        then(5, () -> { getLogger().info("MWT DONE pass=" + pass + " fail=" + fail); Bukkit.shutdown(); });
+    }
+
+    // ---- 擬似プレイヤー
+    void join() { join(true); }
+    void join(boolean field) {
+        then(1, () -> {
+            MinecraftServer srv = MinecraftServer.getServer();
+            GameProfile gp = new GameProfile(UUID.nameUUIDFromBytes("mwtest".getBytes()), "Tester");
+            sp = new ServerPlayer(srv, ((org.bukkit.craftbukkit.CraftWorld) w).getHandle(), gp, ClientInformation.createDefault());
+            srv.getPlayerList().placeNewPlayer(new FakeConnection(), sp, CommonListenerCookie.createInitial(gp, false));
+            p = sp.getBukkitEntity();
+            sp.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+            if (!field) return;
+            p.setGameMode(GameMode.SURVIVAL);
+            p.setInvulnerable(false);
+            p.teleport(at(0, 0));
+            p.getInventory().clear();
+            for (int cx = -7; cx <= 7; cx++) for (int cz = -5; cz <= 12; cz++) w.addPluginChunkTicket(cx, cz, this);
+            check("参加", p.isOnline(), p.getName());
+        });
+    }
+    Location at(double x, double z) { return new Location(w, x + .5, y, z + .5); }
+    void look(Location t) {
+        Vector d = t.toVector().subtract(p.getEyeLocation().toVector());
+        look((float) Math.toDegrees(Math.atan2(-d.getX(), d.getZ())), (float) -Math.toDegrees(Math.atan2(d.getY(), Math.hypot(d.getX(), d.getZ()))));
+    }
+    void look(float yaw, float pitch) { sp.absSnapRotationTo(yaw, pitch); }
+    /** 本物のクライアントと同じく、サーバーからの位置変更に応答する */
+    void ackTeleport() throws ReflectiveOperationException {
+        Field pos = ServerGamePacketListenerImpl.class.getDeclaredField("awaitingPositionFromClient"), id = ServerGamePacketListenerImpl.class.getDeclaredField("awaitingTeleport");
+        pos.setAccessible(true); id.setAccessible(true);
+        Vec3 v = (Vec3) pos.get(sp.connection);
+        if (v != null) sp.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(id.getInt(sp.connection), v.x, v.y, v.z, sp.getYRot(), sp.getXRot()));
+    }
+    int ammo() { return (int) call(items, "ammo", p.getInventory().getItemInMainHand()); }
+    int pose(int slot) {
+        ItemStack st = p.getInventory().getItem(slot);
+        if (st == null || !st.getItemMeta().hasCustomModelDataComponent()) return 0;
+        List<Boolean> f = st.getItemMeta().getCustomModelDataComponent().getFlags();
+        return f.size() > 2 && f.get(2) ? 3 : f.size() > 1 && f.get(1) ? 2 : !f.isEmpty() && f.get(0) ? 1 : 0;
+    }
+    int seq;
+    void use() { sp.connection.handleUseItem(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, ++seq, sp.getYRot(), sp.getXRot())); }
+    void punch() { sp.connection.handlePunch(punchPacket()); }
+    static ServerboundPunchPacket punchPacket() {
+        try {
+            var c = ServerboundPunchPacket.class.getDeclaredConstructors();
+            for (var k : c) if (k.getParameterCount() == 0) { k.setAccessible(true); return (ServerboundPunchPacket) k.newInstance(); }
+            for (Field f : ServerboundPunchPacket.class.getDeclaredFields()) if (f.getType() == ServerboundPunchPacket.class) { f.setAccessible(true); return (ServerboundPunchPacket) f.get(null); }
+        } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+        throw new IllegalStateException("punch");
+    }
+    void interact(Entity e) { sp.connection.handleInteract(new ServerboundInteractPacket(e.getEntityId(), InteractionHand.MAIN_HAND, new Vec3(0, .5, 0), p.isSneaking())); }
+    void swap() { sp.connection.handlePlayerAction(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN)); }
+    void keys(String k) {
+        sp.connection.handlePlayerInput(new ServerboundPlayerInputPacket(new Input(k.contains("w"), k.contains("s"), k.contains("a"), k.contains("d"), k.contains("_"), k.contains("^"), k.contains("+"))));
+    }
+    void hold(String id, int n) { ItemStack s = (ItemStack) call(items, "create", id); s.setAmount(n); p.getInventory().setItemInMainHand(s); }
+    Object spawn(String id, Location l, float yaw) { l.setYaw(yaw); return call(vehicles, "create", id, l, p == null ? null : p.getUniqueId(), null); }
+    double hp(Object v) { return num(call(v, "health")); }
+    Location loc(Object v) { return (Location) call(v, "location"); }
+    Entity box(Object v) { return (Entity) get(v, "box"); }
+    void clear() { call(vehicles, "clear"); call(dogs, "clear"); for (Entity e : w.getEntities()) if (e instanceof Mob) e.remove(); }
+    Zombie zombie(Location l) { return w.spawn(l, Zombie.class, z -> { z.setAI(false); z.setAdult(); z.setRemoveWhenFarAway(false); z.setPersistent(true); z.getEquipment().clear(); }); }
+
+    // ---- 地上車両・固定兵器
+    Object a, b;
+    Location l0;
+    double h0;
+    void ground() {
+        then(2, () -> {
+            int n = 0, bad = 0;
+            Map<?, ?> defs = (Map<?, ?>) get(call(mw, "defs"), "items");
+            for (Object k : defs.keySet()) {
+                n++;
+                ItemStack s = (ItemStack) call(items, "create", k);
+                org.bukkit.configuration.file.YamlConfiguration yc = new org.bukkit.configuration.file.YamlConfiguration();
+                yc.set("i", s);
+                try { yc.loadFromString(yc.saveToString()); } catch (Exception e) { throw new RuntimeException(e); }
+                if (!s.equals(yc.getItemStack("i"))) { bad++; getLogger().info("往復不一致 " + k); }
+                Item d = w.dropItem(at(3, 3), s);
+                if (!k.equals(call(items, "id", d.getItemStack()))) bad++;
+                d.remove();
+            }
+            check("全アイテムの生成・保存往復", bad == 0 && n > 60, n);
+        });
+        List<Object> vs = new ArrayList<>();
+        then(100, () -> {
+            int i = 0;
+            for (Object id : ((Map<?, ?>) get(call(mw, "defs"), "vehicles")).keySet()) {
+                if (id.equals("robot_dog")) continue;
+                vs.add(spawn((String) id, at(-90 + (i % 10) * 20, 25 + (i / 10) * 20), 0));
+                i++;
+            }
+        });
+        then(20, () -> await(() -> vs.stream().allMatch(v -> ((ArmorStand) call(v, "root")).isOnGround())));
+        then(5, () -> {
+            for (Object v : vs) {
+                Object def = call(v, "def");
+                String id = (String) call(def, "id");
+                ArmorStand r = (ArmorStand) call(v, "root");
+                Map<?, ?> ds = (Map<?, ?>) call(v, "displays");
+                int parts = ((List<?>) call(call(def, "model"), "parts")).size();
+                boolean ok = r.isValid() && r.isOnGround() && ds.size() == parts && r.getPassengers().size() == parts;
+                double worst = 0;
+                Map<?, ?> poses = (Map<?, ?>) get(v, "poses");
+                for (Object k : ds.keySet()) {       // 表示の実位置 + 変形 = 車体座標での位置
+                    ItemDisplay d = (ItemDisplay) ds.get(k);
+                    org.joml.Vector3f want = (org.joml.Vector3f) get(poses.get(k), "pos");
+                    double got = d.getLocation().getY() - r.getLocation().getY() + d.getTransformation().getTranslation().y;
+                    worst = Math.max(worst, Math.abs(got - want.y));
+                }
+                check("配置 " + id, ok && worst < .02, "接地=" + r.isOnGround() + " 部品=" + ds.size() + "/" + parts + " 高さ誤差=" + String.format("%.3f", worst));
+            }
+            clear();
+        });
+        // 戦車
+        then(5, () -> { a = spawn("tank", at(0, 0), 0); b = spawn("truck", at(0, 60), 90); p.teleport(at(4, 0)); });
+        then(5, () -> { look(loc(a).add(0, 1, 0)); interact(box(a)); });
+        then(3, () -> { check("戦車に乗る", p.getVehicle() == call(a, "root") && call(vehicles, "controlling", p) == a, p.getVehicle()); l0 = loc(a); keys("w"); });
+        then(40, () -> { Location l = loc(a); check("前進", l.getZ() - l0.getZ() > 8 && Math.abs(l.getX() - l0.getX()) < .5, l.toVector().subtract(l0.toVector())); check("目の高さ", Math.abs(p.getEyeLocation().getY() - l.getY() - 4.1) < .5, p.getEyeLocation().getY() - l.getY()); keys("d"); });
+        then(20, () -> { float yw = (float) call(a, "yaw"); check("右旋回", yw > 15 && yw < 120, yw); keys(""); });
+        then(30, () -> look(loc(b).add(0, 1.3, 0)));
+        then(50, () -> { look(loc(b).add(0, 1.3, 0)); h0 = hp(b); });
+        then(10, () -> { getLogger().info("砲塔 " + call(a, "turretYaw") + " 俯仰 " + call(a, "gunPitch") + " 車体 " + call(a, "yaw")); punch(); });
+        then(25, () -> check("主砲がトラックに命中", hp(b) < h0 - 100, h0 + " -> " + hp(b)));
+        then(1, () -> { swap(); h0 = hp(b); if ((boolean) call(b, "removed")) { b = spawn("truck", at(0, 60), 90); h0 = hp(b); } keys("_"); });
+        then(40, () -> { keys(""); check("同軸機銃を連射(Space)", hp(b) < h0, h0 + " -> " + hp(b)); });
+        then(3, () -> { // 壁で止まる
+            l0 = loc(a);
+            Vector f = l0.getDirection();
+            for (int i = -4; i <= 4; i++) for (int h = 0; h < 4; h++) l0.clone().add(f.clone().multiply(9)).add(-f.getZ() * i, h, f.getX() * i).getBlock().setType(Material.OBSIDIAN);
+            keys("w");
+        });
+        then(60, () -> { double d = loc(a).distance(l0); check("壁の手前で停止", d > 1 && d < 7, d); keys("^"); p.setSneaking(true); });
+        then(5, () -> { keys(""); p.setSneaking(false); check("降車", !p.isInsideVehicle() && call(vehicles, "controlling", p) == null, p.getLocation().distance(loc(a))); check("降車位置は車外", p.getLocation().distance(loc(a)) > 1.7 && Math.abs(p.getLocation().getY() - y) < 2.1, p.getLocation().toVector()); });
+        then(2, () -> { hold("repair_kit", 3); call(a, "damageRaw", 500.0, null); h0 = hp(a); p.teleport(loc(a).add(4, 0, 0)); });
+        then(8, () -> { interact(box(a)); });
+        then(8, () -> { check("修理", hp(a) > h0 && p.getInventory().getItemInMainHand().getAmount() == 2, h0 + " -> " + hp(a)); p.setSneaking(true); interact(box(a)); });
+        then(8, () -> {
+            p.setSneaking(false);
+            ItemStack got = null;
+            for (ItemStack s : p.getInventory().getContents()) if ("tank".equals(call(items, "id", s))) got = s;
+            check("収納してアイテム化(損傷も保持)", (boolean) call(a, "removed") && got != null && Math.abs((Double) call(items, "storedHealth", got) - 1250) < 1, got == null ? null : call(items, "storedHealth", got));
+            p.getInventory().clear();
+        });
+        // 迫撃砲
+        then(3, () -> { clear(); a = spawn("mortar", at(0, 0), 0); b = null; p.teleport(at(2, 0)); });
+        then(5, () -> interact(box(a)));
+        then(5, () -> look(0f, 0f));
+        then(20, () -> { check("迫撃砲の仰角", num(call(a, "gunPitch")) < -39, call(a, "gunPitch")); punch(); });
+        then(6, () -> { List<?> s = (List<?>) call(ballistics, "shots"); check("砲弾が上へ飛ぶ", s.size() == 1 && ((Vector) get(s.getFirst(), "pos")).getY() > y + 5, s.size()); });
+        // 乗ったまま退出
+        then(3, () -> { p.leaveVehicle(); clear(); a = spawn("armored_car", at(0, 0), 0); p.teleport(at(3, 0)); });
+        then(6, () -> interact(box(a)));
+        then(5, () -> { check("装甲車に乗る", p.isInsideVehicle(), ""); int n = w.getEntitiesByClass(ArmorStand.class).size(); p.kickPlayer("bye"); check("退出後も車両は1台だけ残る", (boolean) call(a, "spawned") && w.getEntitiesByClass(ArmorStand.class).size() == n, n); sp = null; });
+    }
+
+    // ---- 航空機・無人機
+    void air() {
+        then(3, () -> { a = spawn("attack_heli", at(0, 0), 0); p.teleport(at(4, 0)); });
+        then(5, () -> interact(box(a)));
+        then(3, () -> { check("ヘリに乗る", p.isInsideVehicle(), ""); look(0f, 0f); keys("_"); });
+        then(100, () -> { Location l = loc(a); check("ヘリ上昇", l.getY() > y + 15 && (boolean) call(a, "airborne"), l.getY() - y); l0 = l; keys("w"); });
+        then(60, () -> { Location l = loc(a); check("ヘリ前進(+Z)", l.getZ() - l0.getZ() > 25 && Math.abs(l.getY() - l0.getY()) < 6, l.toVector().subtract(l0.toVector())); look(90f, 20f); });
+        then(40, () -> { float yw = (float) call(a, "yaw"); check("視線へ旋回", Math.abs(yw - 90) < 12, yw); keys(""); swap(); punch(); });
+        then(3, () -> check("ロケット発射", !((List<?>) call(ballistics, "shots")).isEmpty(), ((List<?>) call(ballistics, "shots")).size()));
+        then(40, () -> { l0 = loc(a); keys("^"); p.setSneaking(true); });
+        then(4, () -> { keys(""); p.setSneaking(false); check("空中脱出で落下傘", !p.isInsideVehicle() && p.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING), p.getLocation().getY() - y); });
+        then(140, () -> { check("無人ヘリは自動降下", loc(a).getY() < l0.getY() - 10 && !(boolean) call(a, "removed"), l0.getY() + " -> " + loc(a).getY()); clear(); p.teleport(at(0, 0)); p.setFallDistance(0); });
+        // 固定翼
+        then(5, () -> { a = spawn("fighter", at(0, 0), 0); });
+        then(5, () -> { p.teleport(at(4, 0)); interact(box(a)); });
+        then(3, () -> { check("戦闘機に乗る", p.isInsideVehicle(), ""); look(0f, 0f); keys("w"); });
+        then(60, () -> { l0 = loc(a); getLogger().info("滑走 速度 " + call(a, "velocity")); look(0f, -25f); });
+        then(50, () -> { Location l = loc(a); check("離陸", l.getY() > y + 8 && (boolean) call(a, "airborne") && l.getZ() > l0.getZ() + 30, l.toVector().subtract(l0.toVector())); look(0f, 0f); swap(); b = call(vehicles, "create", "transport_heli", loc(a).add(0, 0, 90), null, null); });
+        then(2, () -> look(loc(b).add(0, 1.5, 0)));
+        // 目標はすぐ降下するので毎 tick 視線を合わせる
+        for (int i = 0; i < 30; i++) then(1, () -> { if (!(boolean) call(b, "removed")) look(loc(b).add(0, 1.5, 0)); });
+        then(1, () -> { Object lk = get(a, "lock"); getLogger().info("捕捉 " + call(lk, "text") + " 目標まで " + loc(a).distance(loc(b))); keys(""); });
+        then(3, () -> { look(0f, 60f); });
+        for (int i = 0; i < 12; i++) then(10, () -> { if (!(boolean) call(a, "removed")) getLogger().info("急降下 y=" + loc(a).getY() + " z=" + loc(a).getZ() + " v=" + call(a, "velocity") + " 体=" + get(a, "pitch") + " 実体=" + call(a, "spawned") + " 乗=" + p.isInsideVehicle() + " 視線=" + p.getLocation().getPitch()); });
+        then(1, () -> { check("墜落で大破", (boolean) call(a, "removed"), hp(a)); check("墜落後の乗員", !p.isInsideVehicle(), p.getHealth()); clear(); if (p.isDead()) p.spigot().respawn(); });
+        // 乗車中のテレポートは引き戻されない
+        then(20, () -> { p.setGameMode(GameMode.SURVIVAL); p.setHealth(20); p.teleport(at(0, 0)); a = spawn("truck", at(3, 0), 0); });
+        then(5, () -> interact(box(a)));
+        then(10, () -> { check("トラックに乗る", p.isInsideVehicle(), ""); p.teleport(at(40, 40)); });
+        then(5, () -> { check("乗車中のテレポートが有効", p.getLocation().distance(at(40, 40)) < 3, p.getLocation()); clear(); p.teleport(at(0, 0)); });
+        // 無人機を撃墜されても操縦者は無傷
+        then(5, () -> { p.setHealth(20); a = spawn("recon_drone", at(2, 0), 0); hold("drone_controller", 1); });
+        then(5, () -> interact(box(a)));
+        for (int i = 0; i < 4; i++) then(4, this::use);
+        then(1, () -> { check("右クリック保持では投下しない", p.isInsideVehicle() && ((List<?>) call(ballistics, "shots")).isEmpty(), ""); p.setNoDamageTicks(0); call(a, "damageRaw", 9999.0, null); });
+        then(5, () -> { check("撃墜されても操縦者は無傷で戻る", (boolean) call(a, "removed") && p.getHealth() == 20 && p.getLocation().distance(at(0, 0)) < 2 && !p.isInvisible(), p.getHealth()); clear(); });
+        // 収納しても残弾は戻らない
+        then(5, () -> { a = spawn("tank", at(4, 0), 0); Object arm = ((List<?>) call(a, "arms")).get(0); try { Field f = arm.getClass().getDeclaredField("reserve"); f.setAccessible(true); f.set(arm, 7); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+            ItemStack k = (ItemStack) call(items, "packed", "tank", 100.0, 1000.0, call(a, "ammo")); check("収納時の残弾を保持", String.valueOf(call(items, "storedAmmo", k)).contains("+7"), call(items, "storedAmmo", k)); clear(); });
+        // 遠隔操縦
+        then(30, () -> { p.setGameMode(GameMode.SURVIVAL); p.setHealth(20); p.removePotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING); p.setFallDistance(0); p.teleport(at(0, 0)); a = spawn("recon_drone", at(2, 0), 0); hold("drone_controller", 1); });
+        then(5, () -> { l0 = p.getLocation(); interact(box(a)); });
+        then(5, () -> { check("ドローン接続", p.isInsideVehicle() && p.isInvisible() && w.getEntitiesByClass(Mannequin.class).size() == 1, w.getEntitiesByClass(Mannequin.class).size()); look(0f, 0f); keys("_"); });
+        then(40, () -> { check("ドローン上昇", loc(a).getY() > y + 6, loc(a).getY() - y); keys(""); punch(); });
+        then(3, () -> check("擲弾を投下", ((List<?>) call(ballistics, "shots")).size() == 1, ""));
+        then(20, () -> { keys("^"); p.setSneaking(true); });
+        then(5, () -> { keys(""); p.setSneaking(false); check("切断で元の場所へ戻る", p.getLocation().distance(l0) < 1 && !p.isInvisible() && w.getEntitiesByClass(Mannequin.class).isEmpty(), p.getLocation().distance(l0)); });
+        then(5, () -> use());
+        then(5, () -> { check("コントローラーで再接続", p.isInsideVehicle(), ""); Mannequin m = w.getEntitiesByClass(Mannequin.class).iterator().next(); h0 = p.getHealth(); m.damage(4); });
+        then(5, () -> { check("身代わりへの攻撃で切断され本人が受ける", !p.isInsideVehicle() && p.getHealth() < h0 && p.getLocation().distance(l0) < 2, h0 + " -> " + p.getHealth()); clear(); a = spawn("kamikaze_drone", at(2, 0), 0); b = spawn("truck", at(0, 25), 0); });
+        then(5, () -> interact(box(a)));
+        then(5, () -> { check("自爆ドローン接続", p.isInsideVehicle(), ""); look(0f, 0f); keys("_"); });
+        then(15, () -> { keys("w"); h0 = hp(b); });
+        for (int i = 0; i < 40; i++) then(1, () -> { if (!(boolean) call(a, "removed")) { look(loc(b).add(0, 1, 0)); if (loc(a).distance(loc(b)) < 5) { keys(""); punch(); } } });
+        then(5, () -> { check("自爆して目標に損害、操縦者は無傷で戻る", (boolean) call(a, "removed") && hp(b) < h0 && p.getLocation().distance(l0) < 2 && !p.isInvisible(), h0 + " -> " + hp(b)); clear(); });
+        // 操縦中の退出
+        then(5, () -> { a = spawn("ugv", at(3, 0), 0); });
+        then(5, () -> interact(box(a)));
+        then(5, () -> { check("無人車接続", p.isInsideVehicle(), ""); keys("w"); });
+        then(40, () -> { check("無人車が前進", loc(a).getZ() > 8, loc(a).getZ()); p.kickPlayer("bye"); check("操縦中に退出しても元の場所", p.getLocation().distance(l0) < 2 && w.getEntitiesByClass(Mannequin.class).isEmpty() && (boolean) call(a, "spawned"), p.getLocation().distance(l0)); sp = null; clear(); });
+    }
+
+    // ---- 個人火器
+    Zombie z;
+    void guns() {
+        then(3, () -> { hold("assault_rifle", 1); p.getInventory().addItem((ItemStack) call(items, "create", "rifle_mag")); z = zombie(at(0, 15)); });
+        then(5, () -> { look(z.getLocation().add(0, 1.2, 0)); });
+        then(1, () -> firing = 1);
+        then(12, () -> { int am = ammo(); check("1回クリックで1〜2発", am == 29 || am == 28, am); firing = 20; });
+        then(28, () -> { int am = ammo(); check("左クリック長押しで連射(20tick で約13発)", am < 20 && am > 9, am); firing = 14; });
+        then(22, () -> { check("ゾンビを撃破", z.isDead(), z.getHealth()); swap(); });
+        then(50, () -> { int am = (int) call(items, "ammo", p.getInventory().getItemInMainHand()); check("装填して予備を消費", am == 30 && (int) call(items, "count", p, "rifle_mag") == 0, am); use(); });
+        then(3, () -> { check("構える(モデル切替・ズーム)", pose(p.getInventory().getHeldItemSlot()) == 1 && p.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED).getModifiers().size() == 1, p.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED).getValue()); sp.connection.handleSetCarriedItem(new ServerboundSetCarriedItemPacket(5)); });
+        then(3, () -> { check("持ち替えで構え解除", pose(0) == 0 && p.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED).getModifiers().isEmpty(), ""); sp.connection.handleSetCarriedItem(new ServerboundSetCarriedItemPacket(0)); });
+        // ダッシュの姿勢: 走ると銃を体の前へ、撃つと戻る
+        then(3, () -> { hold("assault_rifle", 1); look(0f, 0f); p.setFoodLevel(20); p.setSprinting(true); });
+        then(12, () -> { check("ダッシュで銃を前に寄せる", pose(0) == 2, pose(0)); firing = 10; });
+        then(8, () -> { check("撃つと構え直す", pose(0) == 0 && ammo() < 30, pose(0) + " 残弾 " + ammo()); p.setSprinting(false); });
+        // 射撃モード
+        then(12, () -> { p.setSneaking(true); swap(); });
+        then(2, () -> { p.setSneaking(false); hold("assault_rifle", 1); firing = 15; });
+        then(20, () -> { check("モード切替で長押しでも1発(または3点射)", ammo() >= 27 && ammo() < 30, ammo()); p.setSneaking(true); swap(); });
+        then(2, () -> { swap(); p.setSneaking(false); });
+        // 空を狙っている間だけ、本人にだけ見えるバリアを置く
+        then(3, () -> { blocks = 0; look(30f, -50f); });
+        then(5, () -> { check("空を狙うと照準用の目印を送る", blocks > 0, blocks); blocks = 0; p.getInventory().setItemInMainHand(null); });
+        then(5, () -> { check("持ち替えると目印を消す", blocks > 0, blocks); check("実際のブロックは置かない", w.getHighestBlockYAt(0, 0) + 1 == (int) y, w.getHighestBlockYAt(0, 0)); });
+        // 部品の組み替えと性能
+        then(3, () -> { p.getInventory().clear(); hold("assault_rifle", 1); p.setOp(true); Bukkit.dispatchCommand(p, "mw gun"); });
+        then(3, () -> {
+            check("部品の画面が開く", p.getOpenInventory().getTopInventory().getSize() == 54, p.getOpenInventory().getTopInventory().getSize());
+            p.closeInventory();
+            ItemStack st = p.getInventory().getItemInMainHand();
+            int before = (int) call(call(call(mw, "defs"), "weapon", "assault_rifle", ""), "mag");
+            for (String[] q : new String[][]{{"optic", "red_dot"}, {"muzzle", "suppressor"}, {"under", "vertical_grip"}, {"side", "laser_sight"}, {"mag", "extended_mag"}}) call(items, "attach", st, q[0], q[1]);
+            p.getInventory().setItemInMainHand(st);
+            String att = (String) call(items, "attachments", st);
+            check("部品5種を取り付け", att.contains("red_dot") && att.contains("suppressor") && att.contains("extended_mag"), att);
+            check("延長弾倉で装弾数が増える", (int) call(call(call(mw, "defs"), "weapon", "assault_rifle", att), "mag") > before, before);
+            check("性能が説明文に出る", String.join("", st.getItemMeta().getLore()).contains("威力"), st.getItemMeta().getLore().size());
+            check("モデルに部品が付く", st.getItemMeta().getCustomModelDataComponent().getStrings().contains("red_dot"), st.getItemMeta().getCustomModelDataComponent().getStrings());
+            heard.remove("gun.suppressed"); look(0f, 0f); firing = 6;
+        });
+        then(8, () -> check("消音器で銃声が変わる", heard.containsKey("gun.suppressed"), heard.keySet().size()));
+        // 対戦車誘導弾: 捕捉して命中
+        then(4, () -> { a = call(vehicles, "create", "tank", at(6, 70), null, null); hold("guided_launcher", 1); });
+        then(5, () -> { look(loc(a).add(0, 1.2, 0)); punch(); });
+        then(5, () -> { check("捕捉前は撃てない", (int) call(items, "ammo", p.getInventory().getItemInMainHand()) == 1, ""); use(); });
+        then(35, () -> { h0 = hp(a); look(sp.getYRot() + 4, sp.getXRot()); punch(); });
+        then(50, () -> { check("誘導弾が戦車に命中", hp(a) <= h0 - 400, h0 + " -> " + hp(a)); clear(); });
+        // 投擲物
+        for (String g : new String[]{"frag_grenade", "incendiary_grenade", "flashbang", "smoke_grenade"}) {
+            then(15, () -> { hold(g, 2); z = zombie(at(0, 12)); look(0f, 10f); h0 = z.getHealth(); use(); });
+            then(90, () -> {
+                boolean eff = z.isDead() || z.getHealth() < h0 || !z.getActivePotionEffects().isEmpty();
+                check("投擲 " + g, eff && p.getInventory().getItemInMainHand().getAmount() == 1, z.getHealth() + " " + z.getActivePotionEffects().size());
+                z.remove();
+            });
+        }
+        then(15, () -> { hold("c4", 2); z = zombie(at(0, 5)); look(0f, 25f); use(); });
+        then(30, () -> { check("C4 は自動では爆発しない", !z.isDead(), z.getHealth()); look(0f, -60f); punch(); });
+        then(10, () -> check("C4 起爆", z.isDead() || z.getHealth() < 20, z.getHealth()));
+        then(5, () -> { call(throwables, "placeMine", p.getUniqueId(), at(0, 12)); z = zombie(at(0, 12)); });
+        then(10, () -> check("地雷", z.isDead() || z.getHealth() < 20, z.getHealth()));
+        // 装備
+        then(5, () -> { for (String g : new String[]{"heavy_helmet", "plate_carrier", "tactical_pants", "combat_boots"}) { hold(g, 1); look(0f, -80f); use(); } });
+        then(10, () -> check("装備を右クリックで着る", "heavy_helmet".equals(call(items, "id", p.getInventory().getHelmet())) && "plate_carrier".equals(call(items, "id", p.getInventory().getChestplate())) && p.getAttribute(org.bukkit.attribute.Attribute.ARMOR).getValue() >= 18, p.getAttribute(org.bukkit.attribute.Attribute.ARMOR).getValue()));
+        then(2, () -> { p.setHealth(6); hold("medkit", 2); use(); });
+        then(3, () -> { check("救急キット", p.getHealth() >= 17 && p.getInventory().getItemInMainHand().getAmount() == 1, p.getHealth()); });
+        // 製造メニュー
+        then(3, () -> { p.getInventory().clear(); p.getInventory().addItem(new ItemStack(Material.IRON_INGOT, 5)); p.setOp(false); Bukkit.dispatchCommand(p, "mw menu"); });
+        then(2, () -> click(16));     // 拳銃の分類へ
+        then(3, () -> {
+            org.bukkit.inventory.InventoryView v = p.getOpenInventory();
+            int slot = -1;
+            for (int i = 18; i < 54; i++) if ("pistol".equals(call(items, "id", v.getTopInventory().getItem(i)))) slot = i;
+            Bukkit.getPluginManager().callEvent(new org.bukkit.event.inventory.InventoryClickEvent(v, org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER, slot, org.bukkit.event.inventory.ClickType.LEFT, org.bukkit.event.inventory.InventoryAction.PICKUP_ALL));
+            check("素材で製造", (int) call(items, "count", p, "pistol") == 1 && p.getInventory().containsAtLeast(new ItemStack(Material.IRON_INGOT), 1) && !p.getInventory().containsAtLeast(new ItemStack(Material.IRON_INGOT), 2), slot);
+            Bukkit.getPluginManager().callEvent(new org.bukkit.event.inventory.InventoryClickEvent(v, org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER, slot, org.bukkit.event.inventory.ClickType.LEFT, org.bukkit.event.inventory.InventoryAction.PICKUP_ALL));
+            check("素材不足では作れない", (int) call(items, "count", p, "pistol") == 1, "");
+            p.closeInventory();
+        });
+        // 配置
+        then(3, () -> { p.getInventory().clear(); hold("truck", 1); p.teleport(at(0, 0)); look(0f, 50f); use(); });
+        then(5, () -> { check("車両アイテムの設置と消費", (int) call(vehicles, "size") == 1 && p.getInventory().getItemInMainHand().getType().isAir(), call(vehicles, "size")); clear(); });
+    }
+
+    // ---- 全銃: 発砲して当たる。3つに分けて並列に
+    void arsenal(int part) {
+        List<String> ids = new ArrayList<>();
+        Map<?, ?> defs = (Map<?, ?>) get(call(mw, "defs"), "items");
+        for (Object d : defs.values()) if ("gun".equals(call(d, "type"))) ids.add((String) call(d, "id"));
+        then(2, () -> { p.setInvulnerable(true); check("個人火器の数", ids.size() >= 100, ids.size()); });
+        for (int i = part; i < ids.size(); i += 4) {
+            String g = ids.get(i);
+            Object w0 = ((Map<?, ?>) get(call(mw, "defs"), "weapons")).get(g);
+            if (!"NONE".equals(call(w0, "homing").toString())) continue;
+            then(2, () -> { p.getInventory().clear(); hold(g, 1); p.teleport(at(0, 0)); z = zombie(at(0, 9)); look(z.getLocation().add(0, 1.1, 0)); h0 = z.getHealth(); heard.clear(); });
+            then(2, () -> firing = 1);
+            then(9, () -> { if (!z.isDead() && z.getHealth() >= h0) { look(z.getLocation().add(0, 1.1, 0)); firing = 12; } });
+            then(12, () -> {
+                ItemStack st = p.getInventory().getItemInMainHand();
+                boolean lore = String.join("", st.getItemMeta().getLore()).contains("威力");
+                check("銃 " + g, (z.isDead() || z.getHealth() < h0) && ammo() < num(call(w0, "mag")) && lore && heard.keySet().stream().anyMatch(k -> k.startsWith("gun.") && !k.contains("reload")), h0 + " -> " + z.getHealth() + " 残弾 " + ammo());
+                z.remove();
+            });
+        }
+    }
+
+    // ---- 全車両: 乗って動かし、全武器を撃つ
+    void motor(int part) {
+        List<Object> defs = new ArrayList<>(((Map<?, ?>) get(call(mw, "defs"), "vehicles")).values());
+        then(2, () -> { p.setInvulnerable(true); check("車両の数", defs.size() >= 50, defs.size()); });
+        for (int i = part; i < defs.size(); i += 8) {
+            Object d = defs.get(i);
+            String id = (String) call(d, "id"), drive = call(d, "drive").toString();
+            if (id.equals("robot_dog") || drive.equals("AUTO") || (boolean) call(d, "remote")) continue;
+            boolean air = (boolean) call(d, "flies");
+            then(3, () -> { clear(); p.setFallDistance(0); p.teleport(at(8, 0)); a = spawn(id, at(0, 0), 0); });
+            then(4, () -> { call(vehicles, "enter", p, a); });
+            then(3, () -> { l0 = loc(a); check("乗車 " + id, p.isInsideVehicle(), drive); look(0f, 0f); keys(drive.equals("HELI") ? "_" : "w"); });
+            then(air ? 70 : 30, () -> {
+                double m = loc(a).distance(l0);
+                if (drive.equals("TRACKED") || drive.equals("WHEELED") || air) check("移動 " + id, m > (air ? 6 : 2.5), String.format("%.1f", m));
+                keys("");
+            });
+            List<?> arms = (List<?>) call(d, "weapons");
+            for (int k = 0; k < arms.size(); k++) {
+                then(2, () -> { h0 = rounds(a); keys(drive.equals("PLANE") ? "w" : ""); firing = 6; });
+                then(8, () -> { double now = rounds(a); Object lk = get(a, "lock"); Object arm = ((List<?>) call(a, "arms")).get((int) get(a, "selected"));
+                    boolean lock = !"NONE".equals(call(get(arm, "w"), "homing").toString());
+                    check("武器 " + id + "/" + call(get(arm, "w"), "id"), now < h0 || lock, h0 + " -> " + now + (lock ? " 誘導" : "")); keys(""); swap(); });
+            }
+        }
+        then(3, this::clear);
+    }
+    double rounds(Object v) { double n = 0; for (Object x : (List<?>) call(v, "arms")) n += num(get(x, "mag")) + num(get(x, "reserve")); return n; }
+
+    // ---- 対戦: 開催 → 出撃 → NPC の戦い → 終了 → 復元
+    Object game, match;
+    Object trooper() { return call(match, "fighter", p.getUniqueId()); }
+    double[] cost = new double[2];
+    /** 地図の俯瞰図(1ブロック1画素、±400、北が上)を run/chart_<地図>.png に書き、青軍の本拠地から歩いて届くかを調べる */
+    void charts(String only) {
+        for (Object d : work()) if (only.isEmpty() || call(d, "id").equals(only)) then(1, () -> {
+            try {
+                String id = (String) call(d, "id");
+                ClassLoader l = mw.getClass().getClassLoader();
+                long t0 = System.nanoTime();
+                Object g = Class.forName("work.maiotanet.modernwarfare.maps.MapGenerator", true, l).getConstructors()[0].newInstance(d), plan = get(g, "plan");
+                Method render = null, data = null, get = null;
+                for (Class<?> c = plan.getClass(); c != null; c = c.getSuperclass()) for (Method m : c.getDeclaredMethods()) if (m.getName().equals("render")) render = m;
+                for (Method m : Class.forName("work.maiotanet.modernwarfare.maps.Pal", true, l).getDeclaredMethods()) if (m.getName().equals("data")) data = m;
+                for (Method m : Class.forName("work.maiotanet.modernwarfare.maps.Canvas", true, l).getDeclaredMethods()) if (m.getName().equals("get")) get = m;
+                render.setAccessible(true); data.setAccessible(true); get.setAccessible(true);
+                int R = 400; int[][] col = new int[R * 2][R * 2], top = new int[R * 2][R * 2];
+                Map<Short, Integer> rgb = new HashMap<>();
+                for (int cx = -R / 16; cx < R / 16; cx++) for (int cz = -R / 16; cz < R / 16; cz++) {
+                    Object c = render.invoke(plan, cx, cz);
+                    for (int x = cx * 16; x < cx * 16 + 16; x++) for (int z = cz * 16; z < cz * 16 + 16; z++) for (int y = 206; y > 33; y--) {
+                        short b = (short) get.invoke(c, x, y, z);
+                        if (b == 0) continue;
+                        Integer k = rgb.get(b);
+                        if (k == null) { org.bukkit.block.data.BlockData bd = (org.bukkit.block.data.BlockData) data.invoke(null, b); Color q = bd.getMaterial().isAir() ? null : bd.getMapColor(); rgb.put(b, k = q == null || q.getAlpha() == 0 || q.asRGB() == 0 ? -1 : q.asRGB()); }
+                        if (k < 0) continue;
+                        col[x + R][z + R] = k; top[x + R][z + R] = y; break;
+                    }
+                }
+                java.awt.image.BufferedImage im = new java.awt.image.BufferedImage(R * 2, R * 2, java.awt.image.BufferedImage.TYPE_INT_RGB);
+                for (int x = 0; x < R * 2; x++) for (int z = 0; z < R * 2; z++) {
+                    double f = 0.86 + Math.clamp((top[x][z] - top[Math.max(0, x - 1)][Math.max(0, z - 1)]) * 0.07, -0.3, 0.14);
+                    int c = col[x][z]; im.setRGB(x, z, (int) ((c >> 16 & 255) * f) << 16 | (int) ((c >> 8 & 255) * f) << 8 | (int) ((c & 255) * f));
+                }
+                javax.imageio.ImageIO.write(im, "png", new java.io.File("../chart_" + id + ".png"));
+                getLogger().info("MWCHART " + id + " 生成 " + (System.nanoTime() - t0) / 1000000 + "ms 置けなかった物 " + get2(plan, "skipped"));
+                // 歩いて届くか(登り1、降り3まで。水は不可)
+                int H = 332, W = H * 2, sea = (int) get2(plan, "sea"); int[] dist = new int[W * W], ys = new int[W * W]; Arrays.fill(dist, -1);
+                for (int i = 0; i < W * W; i++) ys[i] = (int) call(g, "surfaceY", i % W - H, i / W - H);
+                Object blue = call(d, "blue"); ArrayDeque<Integer> q = new ArrayDeque<>();
+                int s = ((int) call(blue, "z") + H) * W + (int) call(blue, "x") + H; dist[s] = 0; q.add(s);
+                while (!q.isEmpty()) { int c = q.poll(), x = c % W, z = c / W; for (int[] a : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) { int nx = x + a[0], nz = z + a[1], n = nz * W + nx; if (nx < 0 || nz < 0 || nx >= W || nz >= W || dist[n] >= 0 || ys[n] - ys[c] > 1 || ys[c] - ys[n] > 3 || ys[n] <= sea && col[nx - H + R][nz - H + R] == Color.fromRGB(64, 64, 255).asRGB()) continue; dist[n] = dist[c] + 1; q.add(n); } }
+                Map<String, Object> goals = new LinkedHashMap<>();
+                for (Object f : (List<?>) call(d, "flags")) goals.put("旗" + call(f, "key"), f);
+                int n = 0; for (Object f : (List<?>) call(d, "sectors")) { goals.put("攻撃側" + ++n, call(f, "attack")); goals.put("防衛側" + n, call(f, "defend")); }
+                goals.put("赤本拠地", call(d, "red"));
+                for (Map.Entry<String, Object> e : goals.entrySet()) { int x = (int) call(e.getValue(), "x"), z = (int) call(e.getValue(), "z"), v = dist[(z + H) * W + x + H]; check(id + " " + e.getKey() + " へ歩いて届く", v >= 0, "(" + x + "," + z + ") " + v + "歩 高さ " + ys[(z + H) * W + x + H]); }
+            } catch (ReflectiveOperationException | java.io.IOException e) { throw new RuntimeException(e); }
+        });
+    }
+
+    /** 撮影用: 64対64の試合を開いたままにする。MWCam という名前で入った人を OP にする */
+    void cam(String map, boolean breakthrough) {
+        Bukkit.getServerTickManager().setTickRate(20); Bukkit.setWhitelist(false); Bukkit.setWhitelistEnforced(false);
+        Bukkit.getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            /** /cam near|watch|foot: 交戦中の味方 NPC の隣(watch は斜め後ろの上空、foot は隣で敵を見ずに)へ移り、その敵を向く */
+            @org.bukkit.event.EventHandler public void on(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
+                if (!e.getMessage().startsWith("/cam")) return;
+                e.setCancelled(true);
+                boolean watch = e.getMessage().contains("watch");
+                int[] n = {0};
+                Bukkit.getScheduler().runTaskTimer(MWTest.this, k -> { if (look(e.getPlayer(), watch) || ++n[0] > 400) k.cancel(); }, 0, 2);
+            }
+            private boolean look(Player to, boolean watch) {
+                Location best = null; double bs = 1e9;
+                for (Object f : fighters()) {
+                    if (!f.getClass().getSimpleName().equals("Bot") || !alive(f) || get2(f, "side") != side(0) || get2(f, "vehicle") != null) continue;
+                    Object t = get2(f, "target");
+                    if (t == null || !alive(t) || get2(t, "vehicle") != null) continue;
+                    LivingEntity me = (LivingEntity) call(f, "entity"), foe = (LivingEntity) call(t, "entity");
+                    Vector d = foe.getEyeLocation().toVector().subtract(me.getEyeLocation().toVector());
+                    double len = d.length(), q = Math.abs(len - (watch ? 22 : 16)) + Math.random() * 8;
+                    if (len < 6 || len > 45 || q > bs) continue;
+                    Vector n = d.clone().setY(0).normalize(), r = new Vector(-n.getZ(), 0, n.getX());
+                    Location l = watch ? me.getEyeLocation().subtract(n.clone().multiply(6)).add(r.multiply(2.5)).add(0, 2.5, 0) : me.getLocation().add(r.multiply(0.9));
+                    if (!l.getBlock().isPassable() || !l.clone().add(0, 1, 0).getBlock().isPassable()) continue;
+                    l.setDirection(foe.getEyeLocation().subtract(0, 0.4, 0).toVector().subtract(watch ? l.toVector() : l.toVector().add(new Vector(0, 1.62, 0))));
+                    Location eye = l.clone().add(0, watch ? 0 : 1.62, 0);           // 目の前が塞がらず、敵まで射線が通る所だけ
+                    Vector to2 = foe.getEyeLocation().toVector().subtract(eye.toVector());
+                    if (l.getWorld().rayTraceBlocks(eye, to2, to2.length(), FluidCollisionMode.NEVER, true) != null) continue;
+                    bs = q; best = l;
+                }
+                if (best == null) return false;
+                getLogger().info("MWCAM " + best);
+                return to.teleport(best);
+            }
+            @org.bukkit.event.EventHandler public void on(org.bukkit.event.player.PlayerJoinEvent e) { if (e.getPlayer().getName().equals("MWCam")) e.getPlayer().setOp(true); }
+        }, this);
+        then(3, () -> {
+            p.setOp(true); game = call(mw, "game");
+            Object md = work().stream().filter(m -> call(m, "id").equals(map)).findFirst().orElseThrow();
+            call(game, "start", p, md, get(mw.getClass().getClassLoader(), "work.maiotanet.modernwarfare.Match$Mode", breakthrough ? 1 : 0), 64);
+            match = call(game, "match");
+        });
+        then(1, () -> { until = () -> { waiting = 1500; return false; }; });
+    }
+
+    /** 64対64を等速で2分動かし、1 tick の時間を測る */
+    void big(String map, boolean breakthrough) {
+        List<Double> ms = new ArrayList<>(); long[] t = {0};
+        then(3, () -> {
+            p.setOp(true); game = call(mw, "game"); t[0] = System.nanoTime();
+            Object md = work().stream().filter(m -> call(m, "id").equals(map)).findFirst().orElseThrow();
+            call(game, "start", p, md, get(mw.getClass().getClassLoader(), "work.maiotanet.modernwarfare.Match$Mode", breakthrough ? 1 : 0), 64);
+            match = call(game, "match");
+        });
+        then(1, () -> await(() -> get(match, "phase").toString().equals("PLAYING")));
+        then(1, () -> { check("準備の時間", true, String.format("%.1f秒", (System.nanoTime() - t[0]) / 1e9)); long[] seen = {-1}; until = () -> {
+            waiting = 1500; int k = MinecraftServer.getServer().getTickCount() - 1; long v = MinecraftServer.getServer().getTickTimesNanos()[Math.floorMod(k, 100)];
+            if (k != seen[0]) { seen[0] = k; ms.add(v / 1e6); }
+            return ms.size() > 2400; }; });
+        then(1, () -> {
+            List<Double> l = ms.subList(200, ms.size()).stream().sorted().toList(); double avg = l.stream().mapToDouble(d -> d).average().orElse(0);
+            long bots = fighters().stream().filter(f -> alive(f)).count();
+            int kills = 0, caps = 0; for (Object f : fighters()) { kills += (int) get2(f, "kills"); caps += (int) get2(f, "captures"); }
+            check("128人で 1 tick 50ms に収まる " + map, avg < 25 && l.get(l.size() * 99 / 100) < 50, String.format("平均 %.1f 中央 %.1f 99%% %.1f 最大 %.1f ms 生存 %d 撃破 %d 制圧 %d", avg, l.get(l.size() / 2), l.get(l.size() * 99 / 100), l.getLast(), bots, kills, caps));
+        });
+    }
+
+    /** 試合を最後まで早回しして長さを測る。lean: 0=互角 1=青が圧倒 2=赤が圧倒 */
+    void longGame(String map, boolean breakthrough, char lean) {
+        int[] t0 = {0, 0};
+        then(3, () -> {
+            p.setOp(true);
+            game = call(mw, "game");
+            Object md = null;
+            for (Object m : work()) if (call(m, "id").equals(map)) md = m;
+            call(game, "start", p, md, get(mw.getClass().getClassLoader(), "work.maiotanet.modernwarfare.Match$Mode", breakthrough ? 1 : 0), 64);
+            match = call(game, "match");
+        });
+        then(1, () -> await(() -> get(match, "phase").toString().equals("PLAYING")));
+        then(1, () -> { t0[0] = (int) call(mw, "now"); Bukkit.getServerTickManager().setTickRate(1000); until = () -> {
+            waiting = 1500;
+            int now = (int) call(mw, "now");
+            if (lean != '0' && now % 5 == 0) for (Object f : fighters()) if (f.getClass().getSimpleName().equals("Bot") && alive(f) && get2(f, "side") == side(lean == '1' ? 1 : 0)) { LivingEntity e = (LivingEntity) call(f, "entity"); if (e.getHealth() > 5) e.setHealth(5); }
+            if (now % 5 == 0) falls();
+            if ((now - t0[0]) % 6000 == 0) getLogger().info("MWLONG " + (now - t0[0]) / 1200 + "分 " + get(match, "tickets") + " 区画 " + get(match, "sector") + " 戦死 " + deaths(0) + "/" + deaths(1) + " 拠点 " + ((List<?>) get(match, "flags")).stream().map(g -> String.valueOf(get(g, "owner")).charAt(0)).toList());
+            return get(match, "phase").toString().equals("ENDED");
+        }; });
+        then(1, () -> {
+            double min = ((int) call(mw, "now") - t0[0]) / 1200.0;
+            check("試合の長さ " + map + (breakthrough ? " ブレークスルー" : " コンクエスト") + " 片寄り" + lean, min >= 14 && min <= 60.1, String.format("%.1f分 勝者 %s 戦力 %s 区画 %s 戦死 %d/%d", min, get(match, "winner"), get(match, "tickets"), get(match, "sector"), deaths(0), deaths(1)));
+            fell.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(24).forEach(e -> getLogger().info("MWFALL " + e.getValue() + " " + e.getKey()));
+            Bukkit.getServerTickManager().setTickRate(60);
+        });
+    }
+
+    void war(String map, boolean breakthrough) {
+        then(3, () -> {
+            p.setOp(true);
+            game = call(mw, "game");
+            p.getInventory().clear();
+            hold("assault_rifle", 1);
+            p.getInventory().addItem(new ItemStack(Material.DIAMOND, 7));
+            p.setSprinting(true);
+            p.teleport(at(5, 5));
+            Object md = null;
+            for (Object m : work()) if (call(m, "id").equals(map)) md = m;
+            Object mode = get(call(mw, "game").getClass().getClassLoader(), "work.maiotanet.modernwarfare.Match$Mode", breakthrough ? 1 : 0);
+            call(game, "start", p, md, mode, 12);
+            match = call(game, "match");
+            w.setGameRule(GameRule.KEEP_INVENTORY, true);
+            check("準備中は持ち物がそのまま", p.getInventory().contains(Material.DIAMOND, 7), "");
+            if (breakthrough) p.setHealth(0);       // 準備中に死亡画面のまま待つ
+            check("開催", match != null && trooper() != null, map);
+        });
+        then(1, () -> await(() -> get(match, "phase").toString().equals("PLAYING")));
+        then(1, () -> {
+            check("準備が終わる", get(match, "phase").toString().equals("PLAYING"), get(match, "phase"));
+            check("出撃待ちは観戦状態", p.getGameMode() == GameMode.SPECTATOR && p.getWorld().getName().equals("mw_" + map), p.getGameMode() + " " + p.getWorld().getName());
+            check("出撃メニュー", p.getOpenInventory().getTopInventory().getSize() == 54, "");
+            var sb = ((org.bukkit.craftbukkit.scoreboard.CraftScoreboard) p.getScoreboard()).getHandle();
+            check("敵の名前だけを隠す", !sb.getPlayerTeams().isEmpty() && sb.getPlayerTeams().stream().allMatch(t -> t.getNameTagVisibility() == net.minecraft.world.scores.Team.Visibility.HIDE_FOR_OTHER_TEAMS), sb.getPlayerTeams().stream().map(t -> t.getNameTagVisibility()).toList());
+            check("両軍12人", (long) call(match, "count", side(0)) == 12 && (long) call(match, "count", side(1)) == 12, call(match, "count", side(0)) + "/" + call(match, "count", side(1)));
+            click(15);
+        });
+        then(5, () -> {
+            check("出撃", p.getGameMode() == GameMode.SURVIVAL && (boolean) get2(trooper(), "alive"), p.getLocation().toVector());
+            check("兵科の装備", !p.getInventory().getItem(0).getType().isAir() && p.getInventory().getLeggings() != null && !p.getInventory().contains(Material.DIAMOND), p.getInventory().getItem(0).getItemMeta().getItemName());
+            check("足場の上", p.getLocation().getBlock().isPassable() && !p.getLocation().subtract(0, 1, 0).getBlock().isPassable(), p.getLocation().getBlock().getType());
+        });
+        for (int i = 0; i < 6; i++) then(10, () -> { for (Object f : fighters()) if (alive(f)) start.putIfAbsent(f, ((Entity) call(f, "entity")).getLocation()); });
+        then(300, () -> {
+            int moved = 0, n = 0, buried = 0;
+            for (Object f : fighters()) {
+                if (!alive(f) || !f.getClass().getSimpleName().equals("Bot")) continue;
+                Location l = ((Entity) call(f, "entity")).getLocation();
+                if (start.containsKey(f)) { n++; if (start.get(f).distance(l) > 12) moved++; }
+                if (get2(f, "vehicle") == null && !l.clone().add(0, 1, 0).getBlock().isPassable()) buried++;
+            }
+            check("NPC が前進する", n > 5 && moved >= n / 2, moved + "/" + n);
+            check("NPC が壁に埋まらない", buried == 0, buried);
+            cars = 0;
+            for (Object v : (Iterable<?>) call(vehicles, "all")) { cars++; cabs.put(v, loc(v)); }
+            check("車両が配置される", cars > 6, cars);
+            p.setGameMode(GameMode.SURVIVAL);
+        });
+        for (int i = 0; i < 60; i++) then(25, this::sample);
+        // 両軍が別々の拠点へ向かうと出会うまで時間がかかるので、交戦が始まるまで(最長5000tick)待つ
+        then(1, () -> { waiting = 5000; until = () -> { if (tick % 25 == 0) sample(); return hides > 20 && fighters().stream().mapToInt(f -> (int) get2(f, "kills")).sum() > 3; }; });
+        then(1, () -> {
+            check("脅威があるとき遮蔽を使う", using * 2 > danger, using + "/" + danger + " 状態 " + states);
+            check("隠れた NPC は敵の射線を切っている", hidden * 10 > hides * 7, hidden + "/" + hides);
+            check("車両が自然に現れる", ((List<?>) get(match, "wild")).size() > 0, ((List<?>) get(match, "wild")).size());
+            double far = 0; int crewed = 0;
+            for (Object v : (Iterable<?>) call(vehicles, "all")) if (cabs.containsKey(v)) { if (get(v, "crew") != null) crewed++; far = Math.max(far, cabs.get(v).distance(loc(v))); }
+            check("NPC が車両を操縦して進む", far > 25, "最大 " + Math.round(far) + "m 操縦中 " + crewed);
+            double ms = MinecraftServer.getServer().getAverageTickTimeNanos() / 1e6;
+            int kills = 0, caps = 0;
+            for (Object f : fighters()) { kills += (int) get2(f, "kills"); caps += (int) get2(f, "captures"); }
+            check("NPC どうしが戦う", kills > 3, kills + "撃破  青の戦死 " + deaths(0) + " 赤の戦死 " + deaths(1));
+            check("拠点が動く", caps > 0 || breakthrough, caps + "制圧");
+            check("戦力が減る", num(((Map<?, ?>) get(match, "tickets")).get(side(0))) < (breakthrough ? 113 : 810) || deaths(0) == 0, get(match, "tickets"));
+            check("処理が遅れない(平均 25ms/tick 未満)", ms < 25, String.format("%.1f", ms));
+            check("画面表示", p.getScoreboard().getObjective("mw") != null, "");
+            List<?> hud = (List<?>) get2(trooper(), "hud");
+            getLogger().info("MWHUD " + String.join("|", hud.stream().map(String::valueOf).toList()));
+            check("ミニマップに拠点と味方が出る", hud.size() == 14 && hud.get(4).toString().chars().filter(c -> c >= 0xE200 && c < 0xEC00).count() >= 7 + fighters().stream().filter(f -> f != trooper() && alive(f) && get2(f, "side") == get2(trooper(), "side")).count(), hud.size() + "行");
+        });
+        // 被弾して戦死 → 出撃待ち → 再出撃
+        then(5, () -> { if (!alive(trooper())) call(match, "deploy", trooper(), ((List<?>) call(match, "spawns", trooper())).getFirst()); });
+        then(140, () -> { if (!alive(trooper())) call(match, "deploy", trooper(), ((List<?>) call(match, "spawns", trooper())).getFirst()); });
+        then(70, () -> { sp.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket()); boolean up = alive(trooper()); p.setNoDamageTicks(0); if (up) p.damage(100); check("戦死で死亡画面を出さず出撃待ちへ", !p.isDead() && !alive(trooper()) && p.getGameMode() == GameMode.SPECTATOR, up + " " + p.getGameMode()); });
+        then(130, () -> { call(call(game, "menu"), "deploy", p); click(15); });
+        then(3, () -> { check("再出撃", alive(trooper()), p.getGameMode()); call(call(game, "menu"), "squads", p); for (int k = 19; k < 24 && get(get2(trooper(), "squad"), "order") == null; k++) { click(k); Bukkit.getScheduler().runTask(this, () -> { }); } });
+        then(3, () -> { Object sq = get2(trooper(), "squad"); check("分隊長が拠点を指示", get(sq, "order") != null || breakthrough, ((List<?>) get(sq, "members")).size()); p.closeInventory(); });
+        // 味方の弾は当たらない、敵には当たる
+        then(3, () -> {
+            Object mate = null, foe = null;
+            for (Object f : fighters()) if (f != trooper() && alive(f)) { if (get2(f, "side") == get2(trooper(), "side")) mate = f; else foe = f; }
+            check("味方の判定", mate != null && (boolean) call(game, "allied", p, call(mate, "entity")), "");
+            check("敵の判定", foe != null && (boolean) call(game, "hostile", call(foe, "entity"), p.getUniqueId()), "");
+        });
+        then(3, () -> { p.teleport(at(0, 0)); check("試合場の外へは移れない", p.getWorld().getName().equals("mw_" + map), p.getWorld().getName()); });
+        // 空の敵車両は奪える。乗員がいれば乗れない
+        then(3, () -> {
+            p.setHealth(20); p.setNoDamageTicks(200);
+            if (!alive(trooper())) { check("車両の試験の前提", false, "戦死中"); return; }
+            Object v = call(vehicles, "create", "truck", p.getLocation(), null, null);
+            try { Field f = v.getClass().getDeclaredField("side"); f.setAccessible(true); f.set(v, side(get2(trooper(), "side") == side(0) ? 1 : 0)); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+            Object bot = fighters().stream().filter(f -> f != trooper() && alive(f)).findFirst().orElse(null);
+            try { Field f = v.getClass().getDeclaredField("crew"); f.setAccessible(true); f.set(v, bot); check("乗員のいる敵車両には乗れない", !(boolean) call(vehicles, "enter", p, v), ""); f.set(v, null); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+            check("空の敵車両を奪う", (boolean) call(vehicles, "enter", p, v) && get(v, "side") == get2(trooper(), "side"), get(v, "side"));
+            p.leaveVehicle();
+        });
+        // 待つ間は上空の定位置から離れられない・陣営は続けて替えられない
+        then(3, () -> { if (alive(trooper())) call(match, "kill", trooper(), null); p.closeInventory(); });
+        then(12, () -> p.teleport(p.getLocation().add(90, 0, 40)));
+        then(12, () -> {
+            Location o = (Location) call(match, "overlook", trooper());
+            check("出撃待ちの間は敵陣へ飛べない", p.getLocation().distance(o) < 5, p.getLocation().distance(o));
+            Object was = get2(trooper(), "side"); call(match, "switchSide", trooper());
+            Object now = get2(trooper(), "side"); call(match, "switchSide", trooper());
+            check("陣営は続けて替えられない", was != now && get2(trooper(), "side") == now, was + " " + now + " " + get2(trooper(), "side"));
+            ((Map<?, ?>) get(match, "sideAt")).clear(); call(match, "switchSide", trooper()); ((Map<?, ?>) get(match, "sideAt")).clear();
+        });
+        // 車両に乗って出撃する
+        then(3, () -> { if (alive(trooper())) call(match, "kill", trooper(), null); call(call(game, "menu"), "deploy", p); });
+        then(130, () -> {
+            String key = null; List<String> all = new ArrayList<>();
+            for (Object r : (List<?>) call(match, "rides", trooper())) { all.add(call(r, "key") + "=" + call(r, "left") + "/" + call(r, "max") + (call(r, "block") == null ? "" : "(" + call(r, "block") + ")")); if (key == null && call(r, "block") == null) key = (String) call(r, "key"); }
+            check("車両出撃の一覧", key != null, all);
+            org.bukkit.inventory.Inventory top = p.getOpenInventory().getTopInventory();
+            StringBuilder ic = new StringBuilder();
+            for (int k = 0; k < 54; k++) if (top.getItem(k) != null) ic.append('|').append(k).append('=').append(top.getItem(k).getType());
+            getLogger().info("MWTITLE " + p.getOpenInventory().getTitle() + ic);
+            int flags = 0, mates = 0;
+            for (int k = 0; k < 54; k++) if (k % 9 < 6 && top.getItem(k) != null) { String nm = top.getItem(k).getItemMeta().getItemName(); if (nm.contains("拠点 ")) flags++; if (nm.contains("分隊員")) mates++; }
+            check("出撃の地図に拠点と分隊員が並ぶ", flags == 7 && mates > 0 || breakthrough && flags == 7, flags + " " + mates);
+            Object mate = ((List<?>) call(match, "spawns", trooper())).stream().filter(z -> call(z, "mate") != null).findFirst().orElse(null);
+            if (mate != null) {
+                setf(trooper(), "pick", "base"); call(call(game, "menu"), "refresh", p);
+                String nm = (String) call(mate, "name");
+                for (int k = 0; k < 54; k++) if (k % 9 < 6 && top.getItem(k) != null && top.getItem(k).getItemMeta().getItemName().contains(nm)) { ((Runnable) ((Map<?, ?>) get(top.getHolder(), "act")).get(k)).run(); break; }
+                check("地図で分隊員を選べる", get(trooper(), "pick").equals(call(mate, "key")) && !alive(trooper()), get(trooper(), "pick"));
+                setf(trooper(), "pick", "base");
+            }
+            Object no = key == null ? "無し" : call(match, "ride", trooper(), key);
+            Object v = call(vehicles, "riding", p);
+            check("車両に乗って出撃", no == null && alive(trooper()) && v != null && get(v, "side") == get2(trooper(), "side"), key + " " + no);
+            p.closeInventory();
+        });
+        then(3, () -> { p.setOp(false); chat.clear(); p.performCommand("mw menu"); });
+        then(3, () -> { check("権限が無ければ試合中の /mw menu は開かない", p.getOpenInventory().getTopInventory().getSize() != 54 && chat.stream().anyMatch(c -> c.contains("試合中は使えません")), chat); p.setOp(true); });
+        then(5, () -> { check("対戦中の /mw menu", p.performCommand("mw menu") && p.getOpenInventory().getTopInventory().getSize() == 54, p.getOpenInventory().getTitle()); p.closeInventory(); p.leaveVehicle(); });
+        // 仮死と蘇生
+        then(3, () -> {
+            p.setGameMode(GameMode.SURVIVAL); keys("");
+            if (!alive(trooper())) { check("仮死の試験の前提", false, "戦死中"); return; }
+            p.teleport((Location) call(match, "scatter", ((List<?>) call(match, "spawns", trooper())).getFirst()));
+            p.setNoDamageTicks(0); setf(trooper(), "protectUntil", 0); p.setHealth(4);
+            before = p.getInventory().getItem(0).getType();
+            p.damage(10);
+        });
+        then(15, () -> {
+            check("倒れて仮死になる", (boolean) get2(trooper(), "down") && !alive(trooper()) && p.getPose() == Pose.SWIMMING && p.getGameMode() == GameMode.SURVIVAL, p.getPose() + " " + p.getHealth());
+            check("仮死中は銃を持てない", call(items, "held", p) == null && p.getInventory().getItem(0).getType() == Material.BELL, "");
+            Object mate = null, other = null, foe = null;
+            for (Object f : fighters()) if (f != trooper()) { if (get2(f, "side") != get2(trooper(), "side")) foe = f; else if (get2(f, "squad") != get2(trooper(), "squad") && !get(f, "kit").toString().equals("MEDIC")) other = f; }
+            Class<?> rc = get(match, "rescue").getClass();
+            try { Method ok = rc.getDeclaredMethod("allowed", get2class(), get2class()); ok.setAccessible(true); check("別の分隊と敵は起こせない", !(boolean) ok.invoke(null, other, trooper()) && !(boolean) ok.invoke(null, foe, trooper()), ""); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+            chat.clear();
+            p.performCommand("mw radio medic");
+        });
+        then(3, () -> {
+            check("仮死中も無線を送れる", chat.stream().anyMatch(c -> c.contains("衛生兵!")), chat);
+            for (Object f : fighters()) if (f != trooper() && alive(f) && get2(f, "vehicle") == null && get2(f, "squad") == get2(trooper(), "squad")) { ((Entity) call(f, "entity")).teleport(p.getLocation().add(1, 0, 0)); setf(f, "helpAt", 0); }
+            setf(trooper(), "downUntil", (int) call(mw, "now") + 1200);
+        });
+        then(1, () -> await(() -> {
+            if (waiting % 40 == 0) for (Object f : fighters()) if (f != trooper() && alive(f) && get2(f, "vehicle") == null && get2(f, "squad") == get2(trooper(), "squad") && get2(f, "help") == null) { ((Entity) call(f, "entity")).teleport(p.getLocation().add(1, 0, 0)); setf(f, "helpAt", 0); }
+            if (waiting % 100 == 0) { StringBuilder b = new StringBuilder(); for (Object f : fighters()) if (f != trooper() && get2(f, "side") == get2(trooper(), "side") && get2(f, "squad") == get2(trooper(), "squad")) b.append(alive(f) ? "生" : (boolean) get2(f, "down") ? "倒" : "死").append(get2(f, "vehicle") != null ? "車" : "").append(get2(f, "help") == trooper() ? "救" : "").append(get2(f, "target") != null ? "敵" : "").append(alive(f) ? Math.round(((Entity) call(f, "entity")).getLocation().distance(p.getLocation())) : ""); trace.add(b.toString()); }
+            return !(boolean) get2(trooper(), "down");
+        }));
+        then(2, () -> { check("NPC が起こしてくれる", alive(trooper()) && p.getInventory().getItem(0).getType() == before && p.getPose() != Pose.SWIMMING && p.getHealth() >= 6 && p.getHealth() <= 11, "体力 " + p.getHealth() + " " + p.getPose() + " " + trace); });
+        then(1, () -> {
+            mateBot = fighters().stream().filter(f -> f != trooper() && alive(f) && get2(f, "vehicle") == null && get2(f, "side") == get2(trooper(), "side")).findFirst().orElseThrow();
+            Object sq = get2(mateBot, "squad"); setf(mateBot, "squad", get2(trooper(), "squad"));
+            for (Object f : fighters()) if (f != mateBot && f != trooper()) { setf2(f, "helpAt", Integer.MAX_VALUE); setf2(f, "help", null); }
+            call(get(match, "rescue"), "down", mateBot, null);
+            kitWas = get(trooper(), "kit"); setf(trooper(), "kit", kitOf(0));
+            p.setNoDamageTicks(400); setf(trooper(), "protectUntil", Integer.MAX_VALUE);
+        });
+        for (int i = 0; i < 9; i++) then(10, () -> { if ((boolean) get2(mateBot, "down")) { p.teleport(((Entity) call(mateBot, "entity")).getLocation().add(.8, 0, 0)); keys("^"); } });
+        then(1, () -> check("5秒より前には起きない", (boolean) get2(mateBot, "down"), get2(mateBot, "revive")));
+        then(25, () -> { check("仲間を起こすと体力はハート3個", alive(mateBot) && Math.abs(((LivingEntity) call(mateBot, "entity")).getHealth() - 6) < 3, alive(mateBot) ? ((LivingEntity) call(mateBot, "entity")).getHealth() : "起きない"); keys(""); });
+        then(2, () -> { if (alive(mateBot)) call(get(match, "rescue"), "down", mateBot, null); setf(trooper(), "kit", kitOf(3)); });
+        for (int i = 0; i < 6; i++) then(10, () -> { if ((boolean) get2(mateBot, "down")) { p.teleport(((Entity) call(mateBot, "entity")).getLocation().add(.8, 0, 0)); keys("^"); } });
+        then(5, () -> { check("衛生兵は早く、半分まで戻す", alive(mateBot) && Math.abs(((LivingEntity) call(mateBot, "entity")).getHealth() - 10) < 3, alive(mateBot) ? ((LivingEntity) call(mateBot, "entity")).getHealth() : "起きない 進み " + get2(mateBot, "revive") + " down " + get2(mateBot, "down") + " 自分 " + alive(trooper()) + p.isSneaking() + prone() + get(trooper(), "kit") + " 距離 " + (get2(mateBot, "body") == null ? "体なし" : ((Entity) get2(mateBot, "body")).getLocation().distance(p.getLocation()))); keys(""); setf(trooper(), "kit", kitWas); chat.clear(); p.performCommand("mw radio attack"); });
+        then(3, () -> { check("無線で拠点を指示", chat.stream().anyMatch(c -> c.contains("拠点を攻撃")) && get(get2(trooper(), "squad"), "order") != null, chat); p.performCommand("mw radio"); });
+        then(2, () -> { check("無線の画面", p.getOpenInventory().getTopInventory().getSize() == 27, p.getOpenInventory().getTitle()); p.closeInventory(); setf(trooper(), "protectUntil", 0); call(get(match, "rescue"), "down", trooper(), null); });
+        then(5, () -> { p.getInventory().setHeldItemSlot(8); use(); });
+        then(5, () -> check("あきらめると出撃待ちへ", !(boolean) get2(trooper(), "down") && p.getGameMode() == GameMode.SPECTATOR && !prone() && p.getInventory().isEmpty(), p.getGameMode()));
+        then(130, () -> { call(call(game, "menu"), "deploy", p); click(15); });
+        then(3, () -> check("その後も出撃できる", alive(trooper()) && p.getPose() == Pose.STANDING, p.getPose()));
+        // 前線の置き場の車両は、乗り捨てると枠が戻る
+        then(3, () -> {
+            depot = ((List<?>) get(match, "depots")).getFirst();
+            Location far = p.getLocation().add(70, 0, 0); far.setY(far.getWorld().getHighestBlockYAt(far) + 1);
+            Object v = call(vehicles, "create", "truck", far, null, null);
+            @SuppressWarnings("unchecked") Map<Object, Object> out = (Map<Object, Object>) get(depot, "out");
+            out.put(v, (int) call(mw, "now") - 1900);
+            left = v;
+        });
+        then(25, () -> check("乗り捨てた車両の枠が戻る", !((Map<?, ?>) get(depot, "out")).containsKey(left) && (boolean) call(left, "removed"), ((Map<?, ?>) get(depot, "out")).size()));
+        then(3, () -> check("戦闘記録がチャットに出る", chat.stream().anyMatch(c -> c.contains("戦死") || c.contains("»")), chat.size()));
+        if (breakthrough) {
+            then(3, () -> { p.setSprinting(false); p.damage(1000); if (alive(trooper())) call(match, "kill", trooper(), null); });
+            then(130, () -> { call(call(game, "menu"), "deploy", p); click(53); click(15); });      // 退出と出撃を同じ tick に押す
+            then(10, () -> {
+                check("退出と出撃の同時操作でも持ち物が戻る", p.getInventory().contains(Material.DIAMOND, 7) && p.getWorld() == w, p.getWorld().getName());
+                check("最後の1人が抜けると閉じる", call(game, "match") == null && Bukkit.getWorld("mw_" + map) == null && (int) call(vehicles, "size") == 0, "");
+                check("退避ファイルが残らない", !new java.io.File(((org.bukkit.plugin.Plugin) mw).getDataFolder(), "players/" + p.getUniqueId() + ".yml").exists(), "");
+            });
+            return;
+        }
+        then(3, () -> { p.setSprinting(false); call(match, "finish", side(0)); check("決着", get(match, "phase").toString().equals("ENDED"), get(match, "winner")); });
+        then(260, () -> {
+            check("終了後に試合が閉じる", call(game, "match") == null && Bukkit.getWorld("mw_" + map) == null, "");
+            check("持ち物と場所が戻る", p.getInventory().contains(Material.DIAMOND, 7) && "assault_rifle".equals(call(items, "id", p.getInventory().getItemInMainHand())) && p.getWorld() == w && p.getLocation().distance(at(5, 5)) < 3 && p.getGameMode() == GameMode.SURVIVAL,
+                    p.getLocation().toVector() + " " + p.getGameMode());
+            check("ダッシュ姿勢が残らない", pose(p.getInventory().getHeldItemSlot()) == 0, "");
+            check("車両が残らない", (int) call(vehicles, "size") == 0, call(vehicles, "size"));
+        });
+    }
+    int deaths(int i) { return fighters().stream().filter(f -> get2(f, "side") == side(i)).mapToInt(f -> (int) get2(f, "deaths")).sum(); }
+    final Map<Object, Object[]> stood = new HashMap<>();
+    final Map<String, Integer> fell = new HashMap<>();
+    /** 倒れた・戦死した場所(32マス単位)と原因を数える */
+    void falls() {
+        for (Object f : fighters()) {
+            Object[] o = stood.get(f);
+            if (o != null && !alive(f)) {
+                org.bukkit.event.entity.EntityDamageEvent d = ((LivingEntity) o[0]).getLastDamageCause();
+                Location l = (Location) o[1], k = d instanceof org.bukkit.event.entity.EntityDamageByEntityEvent b ? b.getDamager().getLocation() : null;
+                String at = String.valueOf(get2(f, "side")).charAt(0) + " ", far = k == null ? "" : k.distance(l) < 30 ? " 近" : k.distance(l) < 70 ? " 中" : " 遠";
+                fell.merge("場所 " + at + Math.floorDiv(l.getBlockX() + 16, 32) * 32 + "," + Math.floorDiv(l.getBlockZ() + 16, 32) * 32, 1, Integer::sum);
+                fell.merge("原因 " + at + (d == null ? "?" : d.getCause()) + (k == null ? "" : ((org.bukkit.event.entity.EntityDamageByEntityEvent) d).getDamager().isInsideVehicle() ? " 車両" : " 歩兵") + far, 1, Integer::sum);
+                stood.remove(f);
+            } else if (alive(f) && call(f, "entity") instanceof LivingEntity e) stood.put(f, new Object[]{e, e.getLocation()});
+        }
+    }
+
+    int danger, using, hides, hidden;
+    final Map<String, Integer> states = new TreeMap<>();
+    /** 脅威を感じている歩兵 NPC の動きを数える */
+    void sample() {
+        int now = (int) call(mw, "now");
+        for (Object f : fighters()) {
+            if (!alive(f) || !f.getClass().getSimpleName().equals("Bot") || get2(f, "vehicle") != null) continue;
+            Object st = get2(f, "state");
+            boolean seen = get2(f, "target") != null || now - (int) get2(f, "hurtAt") < 60;
+            if (seen) { danger++; if (!st.toString().equals("ADVANCE")) using++; states.merge(st.toString(), 1, Integer::sum); }
+            Object foe = get2(f, "memory");
+            if (!st.toString().equals("HIDE") || foe == null || !alive(foe) || now - (int) get2(f, "seenAt") > 100) continue;
+            Location eye = ((LivingEntity) call(foe, "entity")).getEyeLocation(), me = ((Entity) call(f, "entity")).getLocation().add(0, .4, 0);
+            Vector d = me.toVector().subtract(eye.toVector());
+            hides++;
+            if (d.length() < 1 || eye.getWorld().rayTraceBlocks(eye, d, d.length(), FluidCollisionMode.NEVER, true) != null) hidden++;
+        }
+    }
+
+    // ---- 匍匐とスライディング
+    void stance() {
+        join();
+        then(5, () -> { hold("assault_rifle", 1); ground(true); keys("^"); });
+        then(2, () -> keys(""));
+        then(5, () -> { check("1回のしゃがみでは伏せない", !prone(), p.getPose()); });
+        then(20, () -> { roofs = 0; ground(true); keys("^"); });
+        then(1, () -> keys(""));
+        then(1, () -> { ground(true); keys("^"); });
+        then(1, () -> keys(""));
+        then(30, () -> check("しゃがみ2回で伏せる", prone() && p.getPose() == Pose.SWIMMING && p.getEyeHeight() < .6 && roofs > 0, p.getPose() + " 目 " + p.getEyeHeight() + " 天井 " + roofs));
+        then(1, () -> {
+            for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { org.bukkit.block.Block g = p.getLocation().add(3 + i, 0, j).getBlock(); for (int h = 0; h < 2; h++) { org.bukkit.block.data.Bisected d = (org.bukkit.block.data.Bisected) Material.TALL_GRASS.createBlockData(); d.setHalf(h == 0 ? org.bukkit.block.data.Bisected.Half.BOTTOM : org.bukkit.block.data.Bisected.Half.TOP); g.getRelative(0, h, 0).setBlockData(d, false); } }
+            p.teleport(p.getLocation().add(3, 0, 0)); roofs = 0;
+        });
+        then(5, () -> { check("背の高い草の中でも天井が付いて移る", roofs >= 9, roofs); use(); firing = 5; });
+        then(10, () -> { check("伏せたまま構えて撃てる", prone() && pose(p.getInventory().getHeldItemSlot()) == 1, p.getPose()); keys("_"); });
+        then(4, () -> { check("ジャンプで起きる", !prone() && p.getPose() == Pose.STANDING, p.getPose()); keys(""); });
+        then(40, () -> { p.setSprinting(true); });
+        then(3, () -> { pushes = 0; ground(true); keys("^"); });
+        then(6, () -> check("ダッシュ中のしゃがみで滑る", (boolean) call(call(mw, "stance"), "sliding", p) && pushes > 2, pushes));
+        then(20, () -> { check("滑りが止まる", !(boolean) call(call(mw, "stance"), "sliding", p), ""); keys(""); p.setSprinting(false); p.getInventory().clear(); });
+        then(20, () -> { ground(true); keys("^"); });
+        then(1, () -> keys(""));
+        then(1, () -> { ground(true); keys("^"); });
+        then(1, () -> keys(""));
+        then(3, () -> check("銃が無い普段の操作は変えない", !prone(), p.getPose()));
+    }
+    void ground(boolean on) { sp.connection.handleMovePlayer(new ServerboundMovePlayerPacket.StatusOnly(on, false)); }
+    void water() {
+        then(5, () -> { for (int i = 0; i < 3; i++) for (int h = 0; h < 2; h++) at(20 + i, 0).add(0, h, 0).getBlock().setType(Material.WATER, false); p.teleport(at(21, 0)); call(call(mw, "stance"), "lie", p, true); });
+        then(20, () -> { check("水の中でも仮死の姿勢が解けない", prone(), p.getPose() + " 水 " + p.isInWater()); call(call(mw, "stance"), "stand", p); });
+        then(5, () -> check("解除で立つ", !prone(), p.getPose()));
+    }
+    boolean prone() { return (boolean) call(call(mw, "stance"), "prone", p); }
+
+    // ---- 待機ワールド(参加時に移さない設定)
+    boolean saved() { return new java.io.File(((org.bukkit.plugin.Plugin) mw).getDataFolder(), "players/" + UUID.nameUUIDFromBytes("mwtest".getBytes()) + ".yml").exists(); }
+    void lobby2() {
+        join();
+        then(5, () -> {
+            check("参加しても移さない", p.getWorld() == w, p.getWorld().getName());
+            p.getInventory().addItem(new ItemStack(Material.DIAMOND, 7));
+            Bukkit.dispatchCommand(p, "mw lobby");
+        });
+        then(5, () -> { check("待機中に抜ける", p.getWorld().getName().equals("mw_lobby") && saved(), ""); p.kickPlayer("bye"); sp = null; });
+        then(10, () -> { });
+        join(false);
+        then(10, () -> {
+            check("再参加で元の場所と持ち物へ戻る", p.getWorld() == w && p.getInventory().contains(Material.DIAMOND, 7) && !saved(), p.getWorld().getName());
+            a = spawn("recon_drone", at(5, 0), 0);
+            p.teleport(at(0, 0)); keep = p.getLocation();
+            call(call(vehicles, "remote"), "start", p, a);
+        });
+        then(3, () -> keys("_"));
+        then(40, () -> { check("無人機を操縦中", (boolean) call(call(vehicles, "remote"), "active", p), p.getLocation().getY() - y); keys(""); Bukkit.dispatchCommand(p, "mw lobby"); });
+        then(20, () -> {
+            check("操縦を終えて待機ワールドへ", p.getWorld().getName().equals("mw_lobby") && !(boolean) call(call(vehicles, "remote"), "active", p) && !p.isInvisible(), p.getWorld().getName());
+            call(vehicles, "create", "recon_drone", p.getLocation().add(3, 0, 0), p.getUniqueId(), null);
+            for (Object v : (Iterable<?>) call(vehicles, "all")) if (loc(v).getWorld() == p.getWorld() && p.getUniqueId().equals(call(v, "owner"))) call(call(vehicles, "remote"), "start", p, v);
+            call(dogs, "create", p.getLocation().add(-3, 0, 0), p, null);
+        });
+        then(15, () -> { check("待機ワールドで無人機を操縦", (boolean) call(call(vehicles, "remote"), "active", p), ""); Bukkit.dispatchCommand(p, "mw leave"); });
+        then(25, () -> check("操縦を始めた地上へ戻る", p.getWorld() == w && p.getLocation().distance(keep) < 2 && p.getInventory().contains(Material.DIAMOND, 7) && !saved() && (int) call(dogs, "count") == 0, p.getLocation().toVector() + " 犬 " + call(dogs, "count")));
+        then(3, () -> Bukkit.dispatchCommand(p, "mw lobby"));
+        then(10, () -> check("待機中のままサーバーを止める", p.getWorld().getName().equals("mw_lobby") && saved(), ""));
+    }
+    Location keep;
+    @Override public void onDisable() {
+        if ("lobby2".equals(System.getProperty("mwtest"))) getLogger().info("STOP 退避 " + saved() + " 本体 " + ((org.bukkit.plugin.Plugin) mw).isEnabled() + " " + p.getWorld().getName());
+    }
+
+    // ---- 待機ワールド
+    void lobby() {
+        join(false);
+        then(10, () -> {
+            check("参加した人は待機ワールドへ", p.getWorld().getName().equals("mw_lobby"), p.getWorld().getName());
+            Bukkit.dispatchCommand(p, "mw leave");
+        });
+        then(5, () -> {
+            check("元の場所へ戻る", p.getWorld() == w && p.getInventory().isEmpty(), p.getWorld().getName());
+            p.setGameMode(GameMode.SURVIVAL);
+            p.getInventory().addItem(new ItemStack(Material.DIAMOND, 7));
+            Bukkit.dispatchCommand(p, "mw lobby");
+        });
+        then(60, () -> {
+            check("待機ワールドで銃を配る", p.getWorld().getName().equals("mw_lobby") && !p.getInventory().contains(Material.DIAMOND) && call(items, "id", p.getInventory().getItem(0)) != null, p.getLocation().toVector());
+            check("待機ワールドの足場", p.getLocation().getBlock().isPassable() && !p.getLocation().subtract(0, 1, 0).getBlock().isPassable(), p.getLocation().subtract(0, 1, 0).getBlock().getType());
+            check("標的が並ぶ", p.getWorld().getEntitiesByClass(Mannequin.class).size() == 25, p.getWorld().getEntitiesByClass(Mannequin.class).size());
+            check("標的車両", (int) call(vehicles, "size") == 3, call(vehicles, "size"));
+            p.damage(5);
+            check("待機中は傷つかない", p.getHealth() == 20, p.getHealth());
+            p.teleport(w.getSpawnLocation());
+            check("持ち出しの移動を止める", p.getWorld().getName().equals("mw_lobby"), "");
+            Entity t = p.getWorld().getEntitiesByClass(Mannequin.class).stream().min(Comparator.comparingDouble(e -> e.getLocation().distanceSquared(p.getLocation()))).get();
+            p.teleport(t.getLocation().add(0, 0, -5));
+            z2 = t;
+        });
+        then(5, () -> { look(z2.getLocation().add(0, 1.1, 0)); p.getInventory().setHeldItemSlot(0); firing = 40; });
+        then(50, () -> check("標的を撃つと倒れる", z2.isValid() && called.stream().anyMatch(s -> s.contains("威力")), called.stream().filter(s -> s.contains("威力")).toList().size() + "回 " + ((LivingEntity) z2).getPose()));
+        then(100, () -> { check("標的が起き上がる", ((LivingEntity) z2).getPose() == Pose.STANDING, ((LivingEntity) z2).getPose()); Bukkit.dispatchCommand(p, "mw menu"); });
+        then(3, () -> { check("兵器庫が開く", p.getOpenInventory().getTopInventory().getSize() == 54, p.getOpenInventory().getTitle()); p.closeInventory(); });
+        then(3, () -> {
+            game = call(mw, "game");
+            Object md = work().getFirst();
+            map0 = "mw_" + call(md, "id");
+            call(game, "start", p, md, get(mw.getClass().getClassLoader(), "work.maiotanet.modernwarfare.Match$Mode", 0), 12);
+            match = call(game, "match");
+        });
+        then(1, () -> await(() -> get(match, "phase").toString().equals("PLAYING")));
+        then(5, () -> { check("待機中の人が試合へ入る", p.getWorld().getName().equals(map0), p.getWorld().getName()); call(match, "finish", side(0)); });
+        then(260, () -> { check("終了後は待機ワールドへ戻る", p.getWorld().getName().equals("mw_lobby") && call(game, "match") == null, p.getWorld().getName()); Bukkit.dispatchCommand(p, "mw leave"); });
+        then(5, () -> check("最初の持ち物が戻る", p.getWorld() == w && p.getInventory().contains(Material.DIAMOND, 7) && p.getInventory().getItem(8) == null, p.getWorld().getName()));
+    }
+    Entity z2;
+    Material before;
+    final List<String> trace = new ArrayList<>();
+    Object mateBot, kitWas;
+    Object kitOf(int i) { return kitWas.getClass().getEnumConstants()[i]; }
+    Class<?> get2class() { return trooper().getClass().getSuperclass(); }
+    static void setf(Object o, String f, Object v) {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) try { Field x = c.getDeclaredField(f); x.setAccessible(true); x.set(o, v); return; } catch (NoSuchFieldException e) { } catch (IllegalAccessException e) { throw new RuntimeException(e); }
+        throw new IllegalStateException(f);
+    }
+    static void setf2(Object o, String f, Object v) { try { setf(o, f, v); } catch (IllegalStateException e) { } }
+    Object depot, left;
+    String map0;
+    final Map<Object, Location> start = new HashMap<>(), cabs = new HashMap<>();
+    int cars;
+    List<Object> fighters() { return new ArrayList<>(((Map<?, ?>) get(match, "fighters")).values()); }
+    boolean alive(Object f) { return (boolean) call(f, "present"); }
+    static Object get2(Object o, String f) {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) try { Field x = c.getDeclaredField(f); x.setAccessible(true); return x.get(o); } catch (NoSuchFieldException e) { } catch (IllegalAccessException e) { throw new RuntimeException(e); }
+        throw new IllegalStateException(f);
+    }
+    Object get(ClassLoader l, String c, int i) { try { return Class.forName(c, true, l).getEnumConstants()[i]; } catch (ClassNotFoundException e) { throw new RuntimeException(e); } }
+    Object side(int i) { return get(mw.getClass().getClassLoader(), "work.maiotanet.modernwarfare.Side", i); }
+    List<?> work() { try { return (List<?>) Class.forName("work.maiotanet.modernwarfare.maps.Maps", true, mw.getClass().getClassLoader()).getMethod("all").invoke(null); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }
+    void click(int slot) {
+        Bukkit.getPluginManager().callEvent(new org.bukkit.event.inventory.InventoryClickEvent(p.getOpenInventory(), org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER, slot, org.bukkit.event.inventory.ClickType.LEFT, org.bukkit.event.inventory.InventoryAction.PICKUP_ALL));
+    }
+
+    // ---- ロボット犬の追従を向きを変えて繰り返す
+    void dogFollow() {
+        then(3, () -> { dog = (Wolf) call(dogs, "create", at(3, 0), p, null); });
+        for (int k = 0; k < 16; k++) {
+            int n = k; StringBuilder log = new StringBuilder();
+            then(k == 0 ? 20 : 1, () -> { double r = n * Math.PI / 4; Location l = dog.getLocation().add(Math.sin(r) * 16, 0, Math.cos(r) * 16); l.setY(y); p.teleport(l); });
+            for (int i = 0; i < 6; i++) then(10, () -> log.append(String.format("%.1f ", dog.getLocation().distance(p.getLocation()))));
+            then(1, () -> check("追従 " + n, dog.getLocation().distance(p.getLocation()) < 13, log + " 標的=" + dog.getTarget() + " 座=" + dog.isSitting()));
+        }
+    }
+
+    // ---- 自動兵器
+    Wolf dog;
+    void auto() {
+        then(3, () -> { dog = (Wolf) call(dogs, "create", at(3, 0), p, null); });
+        then(20, () -> { check("ロボット犬の部品", dog.getPassengers().size() == 6 && dog.isInvisible(), dog.getPassengers().size()); z = zombie(at(3, 15)); });
+        then(80, () -> { check("ロボット犬がゾンビを攻撃", z.isDead() || z.getHealth() < 20, z.getHealth()); z.remove(); p.teleport(dog.getLocation().add(0, 0, -16)); });
+        then(60, () -> { check("ロボット犬が追従", dog.getLocation().distance(p.getLocation()) < 13, dog.getLocation().distance(p.getLocation())); p.teleport(dog.getLocation().add(1, 0, 0)); p.getInventory().clear(); });
+        then(3, () -> interact(dog));
+        then(5, () -> { check("待機の指示", dog.isSitting(), ""); clear(); check("犬の撤去で部品も消える", w.getEntitiesByClass(ItemDisplay.class).stream().noneMatch(Entity::isValid), ""); p.teleport(at(0, 0)); });
+        for (String t : new String[]{"ciws", "laser_turret"}) {
+            then(5, () -> { a = spawn(t, at(0, 10), 0); z = zombie(at(20, 20)); });
+            then(60, () -> { check(t + " がゾンビを攻撃", z.isDead() || z.getHealth() < 20, z.getHealth()); z.remove(); h0 = hp(a); });
+            // 敵(所有者なし)のミサイルを6発。迎撃は確率なので、半分以上を落とせば合格
+            then(1, () -> { try { Field f = a.getClass().getDeclaredField("health"); f.setAccessible(true); f.set(a, 1e6); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } });
+            for (int i = 0; i < 6; i++) then(15, () -> {
+                Object wp = ((Map<?, ?>) get(call(mw, "defs"), "weapons")).get("guided_launcher");
+                Location f = at(0, 85).add(0, 25, 0);
+                Vector d = loc(a).add(0, 1, 0).toVector().subtract(f.toVector()).normalize();
+                call(ballistics, "fire", f, d, wp, 1.0, null, UUID.randomUUID(), null, null);
+            });
+            then(50, () -> { long hits = Math.round((1e6 - hp(a)) / 480); check(t + " が6発中3発以上を迎撃", hits <= 3, "被弾 " + hits); clear(); });
+        }
+        // 再起動の準備: 損傷した戦車と犬と地雷を残す
+        then(5, () -> { a = spawn("tank", at(-20, 0), 45); call(a, "damageRaw", 300.0, null); dog = (Wolf) call(dogs, "create", at(-10, 5), p, null); dog.setSitting(true); call(throwables, "placeMine", p.getUniqueId(), at(-14, 12)); });
+        then(10, () -> { p.kickPlayer("bye"); sp = null; check("保存前", (int) call(vehicles, "size") == 1, ""); });
+    }
+
+    void phaseReload() {
+        then(20, () -> { for (int x = -3; x <= 1; x++) for (int c = -2; c <= 2; c++) w.addPluginChunkTicket(x, c, this); });
+        then(60, () -> {
+            List<Object> l = new ArrayList<>();
+            ((Iterable<?>) call(vehicles, "all")).forEach(l::add);
+            Object v = l.isEmpty() ? null : l.getFirst();
+            check("再起動後に戦車が復元", l.size() == 1 && (boolean) call(v, "spawned") && Math.abs(hp(v) - 1200) < 1 && Math.abs(num(call(v, "yaw")) - 45) < 1, v == null ? 0 : hp(v));
+            check("表示の重複なし", w.getEntitiesByClass(ArmorStand.class).size() == 1, w.getEntitiesByClass(ArmorStand.class).size());
+            check("ロボット犬が復元", (int) call(dogs, "count") == 1 && w.getEntitiesByClass(Wolf.class).iterator().next().getPassengers().size() == 6, call(dogs, "count"));
+            check("地雷が残る", (int) call(throwables, "clearMines") == 1, "");
+            clear();
+        });
+    }
+}

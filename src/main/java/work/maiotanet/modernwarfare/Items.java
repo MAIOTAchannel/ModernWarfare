@@ -1,0 +1,391 @@
+package work.maiotanet.modernwarfare;
+
+import net.md_5.bungee.api.ChatMessageType;
+import net.md_5.bungee.api.chat.TextComponent;
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.inventory.CraftItemEvent;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.inventory.EntityEquipment;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.AttackRangeComponent;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
+import org.bukkit.inventory.meta.components.SwingAnimationComponent;
+import org.bukkit.inventory.meta.components.ToolComponent;
+import org.bukkit.inventory.meta.components.EquippableComponent;
+import org.bukkit.inventory.meta.components.UseCooldownComponent;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.UUID;
+import java.util.Map;
+
+/** アイテムの生成・判定と、装備の効果 */
+public final class Items implements Listener {
+    private final ModernWarfarePlugin plugin;
+    private final NamespacedKey idKey, ammoKey, healthKey, loadKey, attKey;
+
+    Items(ModernWarfarePlugin plugin) {
+        this.plugin = plugin;
+        idKey = plugin.key("id");
+        ammoKey = plugin.key("ammo");
+        healthKey = plugin.key("health");
+        loadKey = plugin.key("load");
+        attKey = plugin.key("attachments");
+    }
+
+    public ItemStack create(String id) {
+        Defs.ItemDef d = plugin.defs().items.get(id);
+        if (d == null) return null;
+        ItemStack st = new ItemStack(Material.PAPER);
+        ItemMeta m = st.getItemMeta();
+        m.setItemName(ChatColor.WHITE + d.name());
+        m.setItemModel(plugin.key(id));
+        m.setMaxStackSize(d.stack());
+        m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
+        m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
+        if (d.type().equals("throwable") || d.type().equals("medkit")) {       // 指定しないと素材(紙)全体で待ち時間が共通になる
+            UseCooldownComponent c = m.getUseCooldown();
+            c.setCooldownSeconds(0.6f);
+            c.setCooldownGroup(plugin.key(id));
+            m.setUseCooldown(c);
+        }
+        List<String> lore = new ArrayList<>();
+        switch (d.type()) {
+            case "gun" -> {
+                m.getPersistentDataContainer().set(ammoKey, PersistentDataType.INTEGER, plugin.defs().weapons.get(id).mag());
+                gunComponents(m);
+                speed(m, id, -d.data().getDouble("slow"), EquipmentSlotGroup.MAINHAND);
+                look(m, 0);
+                m.setLore(gunLore(d, m));
+                st.setItemMeta(m);
+                String optic = d.data().getString("class", "").equals("marksman") ? "acog" : "sniper_scope";
+                Defs.Attachment o = plugin.defs().attachments.get(optic);
+                if (d.data().contains("scope") && o != null && plugin.defs().fits(id, o)) attach(st, "optic", optic);     // 狙撃銃は照準器付きで渡す
+                return st;
+            }
+            case "melee" -> {
+                m.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(plugin.key(id + "_damage"), d.data().getDouble("damage", 6) - 1,
+                        AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+                m.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(plugin.key(id + "_speed"), d.data().getDouble("speed", 2) - 4,
+                        AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
+                lore.add("威力 " + num(d.data().getDouble("damage", 6)) + "  背後から2倍");
+            }
+            case "throwable" -> {
+                lore.add("右クリック: 投げる  しゃがみ+右クリック: 足元へ転がす");
+                if (d.data().getString("effect", "").equals("c4")) lore.add("左クリック: 設置したC4をすべて起爆");
+            }
+            case "mine" -> lore.add("地面を右クリック: 設置  自分の地雷の上でしゃがむ: 回収");
+            case "gear" -> gear(m, d, lore);
+            case "supply" -> lore.add("車両・固定兵器を右クリック: 弾薬を満タンにする");
+            case "repair" -> {
+                lore.add("車両・ロボットを右クリック: 修理");
+                lore.add("しゃがみ+右クリック: 自分の車両を収納");
+            }
+            case "medkit" -> lore.add("右クリック: 体力を回復");
+            case "controller" -> {
+                lore.add("無人機を右クリック: 接続  空中へ右クリック: 操縦開始");
+                lore.add("しゃがむ(操縦中): 切断");
+            }
+            case "binoculars" -> lore.add("右クリック: のぞく  のぞいている間、敵を発光表示");
+            case "vehicle" -> vehicleLore(d, lore);
+            default -> { }
+        }
+        lore.replaceAll(s -> ChatColor.GRAY + s);
+        m.setLore(lore);
+        st.setItemMeta(m);
+        return st;
+    }
+
+    private void vehicleLore(Defs.ItemDef d, List<String> lore) {
+        Defs.VehicleDef v = plugin.defs().vehicles.get(d.id());
+        lore.add("地面を右クリック: 配置");
+        lore.add("耐久 " + num(v.health()) + (v.armor() > 0 ? "  装甲 " + num(v.armor()) : "") + (v.seats() > 0 ? "  定員 " + v.seats() : ""));
+        String desc = d.data().getString("desc", "");
+        if (!desc.isEmpty()) lore.addFirst(desc);
+        lore.addAll(Stats.lines(Stats.vehicle(v), null));
+        for (Defs.Weapon w : v.weapons()) lore.add("・" + w.name());
+        if (v.remote()) lore.add("無人機コントローラーで操縦");
+        if (v.drive() == Defs.Drive.AUTO || v.drive() == Defs.Drive.DOG) lore.add("自動で敵を攻撃");
+    }
+
+    private void gear(ItemMeta m, Defs.ItemDef d, List<String> lore) {
+        EquipmentSlot slot = EquipmentSlot.valueOf(d.data().getString("slot", "HEAD"));
+        EquippableComponent eq = m.getEquippable();
+        eq.setSlot(slot);
+        if (slot != EquipmentSlot.HEAD) eq.setModel(plugin.key(d.id()));   // 頭は 3D モデルをそのまま被る
+        eq.setEquipOnInteract(false);
+        m.setEquippable(eq);
+        EquipmentSlotGroup g = slot.getGroup();
+        add(m, Attribute.ARMOR, d.id() + "_armor", d.data().getDouble("armor"), g);
+        add(m, Attribute.ARMOR_TOUGHNESS, d.id() + "_tough", d.data().getDouble("toughness"), g);
+        speed(m, d.id(), -d.data().getDouble("slow"), g);
+        if (d.data().getString("effect", "").equals("safe_fall")) add(m, Attribute.SAFE_FALL_DISTANCE, d.id() + "_fall", 3, g);
+        lore.add("防御 " + num(d.data().getDouble("armor")) + "  " + (slot == EquipmentSlot.HEAD ? "頭部への銃弾" : "銃弾") + " -"
+                + Math.round(d.data().getDouble("bullet") * 100) + "%");
+        switch (d.data().getString("effect", "")) {
+            case "night_vision" -> lore.add("暗視");
+            case "gas_mask" -> lore.add("煙・閃光・毒を防ぐ");
+            case "safe_fall" -> lore.add("着地の衝撃を軽減");
+            default -> { }
+        }
+    }
+
+    private void add(ItemMeta m, Attribute a, String key, double v, EquipmentSlotGroup g) {
+        if (v != 0) m.addAttributeModifier(a, new AttributeModifier(plugin.key(key), v, AttributeModifier.Operation.ADD_NUMBER, g));
+    }
+
+    private void speed(ItemMeta m, String id, double v, EquipmentSlotGroup g) {
+        if (v != 0) m.addAttributeModifier(Attribute.MOVEMENT_SPEED, new AttributeModifier(plugin.key(id + "_slow"), v, AttributeModifier.Operation.MULTIPLY_SCALAR_1, g));
+    }
+
+    static String num(double d) { return d == Math.rint(d) ? String.valueOf((long) d) : String.valueOf(d); }
+
+    public String id(ItemStack st) {
+        if (st == null || st.getType() != Material.PAPER || !st.hasItemMeta()) return null;
+        return st.getItemMeta().getPersistentDataContainer().get(idKey, PersistentDataType.STRING);
+    }
+
+    public Defs.ItemDef def(ItemStack st) {
+        String id = id(st);
+        return id == null ? null : plugin.defs().items.get(id);
+    }
+
+    public Defs.ItemDef held(Player p) { return def(p.getInventory().getItemInMainHand()); }
+
+    public int ammo(ItemStack st) {
+        Integer a = st.getItemMeta().getPersistentDataContainer().get(ammoKey, PersistentDataType.INTEGER);
+        return a == null ? 0 : a;
+    }
+
+    public void setAmmo(ItemStack st, int n) {
+        ItemMeta m = st.getItemMeta();
+        m.getPersistentDataContainer().set(ammoKey, PersistentDataType.INTEGER, n);
+        st.setItemMeta(m);
+    }
+
+    /** 左クリックの長押しを検知できるようにする: 遠くのブロックまで「採掘中」として腕振りが送られ続ける。壊れはしない */
+    private void gunComponents(ItemMeta m) {
+        AttackRangeComponent r = m.getAttackRange();        // 最短 64 = 手前の生き物を選ばず、その奥のブロックを指す
+        r.setMinReach(64);
+        r.setMaxReach(64);
+        r.setMinCreativeReach(64);
+        r.setMaxCreativeReach(64);
+        r.setHitboxMargin(0);
+        m.setAttackRange(r);
+        SwingAnimationComponent sw = m.getSwingAnimation();
+        sw.setType(SwingAnimationComponent.Type.NONE);
+        m.setSwingAnimation(sw);
+        ToolComponent t = m.getTool();
+        t.setDefaultMiningSpeed(0);
+        t.setDamagePerBlock(0);
+        t.setCanDestroyBlocksInCreative(false);
+        m.setTool(t);
+        add(m, Attribute.ATTACK_SPEED, "gun_steady", 1000, EquipmentSlotGroup.MAINHAND);        // 左クリックのたびに銃が画面の下へ沈むのを防ぐ
+        add(m, Attribute.BLOCK_INTERACTION_RANGE, "gun_range", 60, EquipmentSlotGroup.MAINHAND);
+        m.addAttributeModifier(Attribute.BLOCK_BREAK_SPEED, new AttributeModifier(plugin.key("gun_break"), -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.MAINHAND));
+    }
+
+    private List<String> gunLore(Defs.ItemDef d, ItemMeta m) {
+        String att = m.getPersistentDataContainer().getOrDefault(attKey, PersistentDataType.STRING, "");
+        List<String> lore = new ArrayList<>(Stats.lines(Stats.gun(plugin, d.id(), att), null));
+        String desc = d.data().getString("desc", "");
+        if (!desc.isEmpty()) lore.addFirst(ChatColor.GRAY + desc);
+        Defs.ItemDef ammo = plugin.defs().items.get(d.data().getString("ammo", ""));
+        lore.add(ChatColor.GRAY + "射撃: " + String.join("・", plugin.defs().weapons.get(d.id()).modes().stream().map(Guns::modeName).toList())
+                + (ammo == null ? "" : "  弾薬: " + ammo.name()));
+        for (String a : parse(att).values()) {
+            Defs.Attachment x = plugin.defs().attachments.get(a);
+            if (x != null) lore.add(ChatColor.AQUA + "＋" + x.name());
+        }
+        lore.add(ChatColor.DARK_GRAY + "左クリック: 射撃  右クリック: 構える  F: 装填");
+        lore.add(ChatColor.DARK_GRAY + "しゃがみ+F: 射撃モード  しゃがみ+Q: 部品と性能");
+        if (plugin.defs().weapons.get(d.id()).homing() != Defs.Homing.NONE) lore.add(ChatColor.DARK_GRAY + "構えて目標を捉え続けると捕捉(ロックオン)");
+        return lore;
+    }
+
+    static Map<String, String> parse(String att) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (att != null) for (String kv : att.split(",")) {
+            int i = kv.indexOf('=');
+            if (i > 0) out.put(kv.substring(0, i), kv.substring(i + 1));
+        }
+        return out;
+    }
+
+    public String attachments(ItemStack st) { return st.getItemMeta().getPersistentDataContainer().getOrDefault(attKey, PersistentDataType.STRING, ""); }
+
+    /** 部品を付け替える。id が null なら外す */
+    public void attach(ItemStack st, String slot, String id) {
+        Defs.ItemDef d = def(st);
+        ItemMeta m = st.getItemMeta();
+        Map<String, String> cur = parse(attachments(st));
+        if (id == null) cur.remove(slot); else cur.put(slot, id);
+        String att = String.join(",", Defs.SLOTS.keySet().stream().filter(cur::containsKey).map(k -> k + "=" + cur.get(k)).toList());
+        m.getPersistentDataContainer().set(attKey, PersistentDataType.STRING, att);
+        Integer n = m.getPersistentDataContainer().get(ammoKey, PersistentDataType.INTEGER);
+        m.getPersistentDataContainer().set(ammoKey, PersistentDataType.INTEGER, Math.min(n == null ? 0 : n, plugin.defs().weapon(d.id(), att).mag()));
+        double slow = d.data().getDouble("slow");
+        for (String a : cur.values()) if (plugin.defs().attachments.containsKey(a)) slow += plugin.defs().attachments.get(a).data().getDouble("slow");
+        m.removeAttributeModifier(Attribute.MOVEMENT_SPEED);
+        speed(m, d.id(), -Math.min(0.6, slow), EquipmentSlotGroup.MAINHAND);
+        look(m, 0);
+        m.setLore(gunLore(d, m));
+        st.setItemMeta(m);
+    }
+
+    /** 銃の姿勢 0=腰だめ 1=構え 2=ダッシュ 3=スコープを覗く(銃を描かない)。部品と合わせてモデルを選ぶ(items/<id>.json の custom_model_data) */
+    public void setPose(ItemStack st, int pose) {
+        ItemMeta m = st.getItemMeta();
+        look(m, pose);
+        st.setItemMeta(m);
+    }
+
+    private void look(ItemMeta m, int pose) {
+        Map<String, String> att = parse(m.getPersistentDataContainer().getOrDefault(attKey, PersistentDataType.STRING, ""));
+        CustomModelDataComponent c = m.getCustomModelDataComponent();
+        c.setFlags(List.of(pose == 1, pose == 2, pose == 3));
+        c.setStrings(List.of(att.getOrDefault("optic", ""), att.getOrDefault("muzzle", ""), att.getOrDefault("under", ""), att.getOrDefault("side", "")));
+        m.setCustomModelDataComponent(c);
+    }
+
+    public Double storedHealth(ItemStack st) { return st.getItemMeta().getPersistentDataContainer().get(healthKey, PersistentDataType.DOUBLE); }
+
+    public String storedAmmo(ItemStack st) { return st.getItemMeta().getPersistentDataContainer().get(loadKey, PersistentDataType.STRING); }
+
+    /** ammo は残弾。満タンなら null */
+    public ItemStack packed(String id, double health, double max, String ammo) {
+        ItemStack st = create(id);
+        if (st != null && ammo != null) {
+            ItemMeta m = st.getItemMeta();
+            m.getPersistentDataContainer().set(loadKey, PersistentDataType.STRING, ammo);
+            List<String> lore = new ArrayList<>(m.getLore());
+            lore.add(ChatColor.YELLOW + "弾薬を消費済み");
+            m.setLore(lore);
+            st.setItemMeta(m);
+        }
+        if (st != null && health < max) {
+            ItemMeta m = st.getItemMeta();
+            m.getPersistentDataContainer().set(healthKey, PersistentDataType.DOUBLE, health);
+            List<String> lore = new ArrayList<>(m.getLore());
+            lore.add(ChatColor.YELLOW + "損傷: 耐久 " + Math.round(health) + " / " + num(max));
+            m.setLore(lore);
+            st.setItemMeta(m);
+        }
+        return st;
+    }
+
+    static boolean infinite(Player p) { return p.getGameMode() == GameMode.CREATIVE; }
+
+    boolean take(Player p, String id) {
+        if (infinite(p)) return true;
+        PlayerInventory inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack st = inv.getItem(i);
+            if (id.equals(id(st))) {
+                st.setAmount(st.getAmount() - 1);
+                inv.setItem(i, st.getAmount() > 0 ? st : null);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    int count(Player p, String id) {
+        int n = 0;
+        for (ItemStack st : p.getInventory().getContents()) if (id.equals(id(st))) n += st.getAmount();
+        return n;
+    }
+
+    static void consumeHand(Player p) {
+        if (infinite(p)) return;
+        ItemStack st = p.getInventory().getItemInMainHand();
+        st.setAmount(st.getAmount() - 1);
+        p.getInventory().setItemInMainHand(st.getAmount() > 0 ? st : null);
+    }
+
+    static void giveOrDrop(Player p, ItemStack st) {
+        p.getInventory().addItem(st).values().forEach(r -> p.getWorld().dropItem(p.getLocation(), r));
+    }
+
+    private record Note(String text, long until) {}
+    private static final Map<UUID, Note> NOTES = new java.util.HashMap<>();
+
+    static void hud(Player p, String s) {
+        Note n = NOTES.get(p.getUniqueId());
+        if (n != null && System.currentTimeMillis() > n.until) { NOTES.remove(p.getUniqueId()); n = null; }
+        bar(p, n == null ? s : s + "   " + n.text);
+    }
+
+    /** 得点などの小さな知らせ。しばらくの間、残弾などの表示の右に添える */
+    static void notice(Player p, String s) {
+        NOTES.put(p.getUniqueId(), new Note(s, System.currentTimeMillis() + 2500));
+        bar(p, s);
+    }
+
+    static void forget(Player p) { NOTES.remove(p.getUniqueId()); }
+
+    private static void bar(Player p, String s) { p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(TextComponent.fromLegacyText(s))); }
+
+    /** 銃弾の軽減後の倍率 */
+    double bulletFactor(LivingEntity e, boolean head) {
+        EntityEquipment eq = e.getEquipment();
+        if (eq == null) return 1;
+        double cut = 0;
+        ItemStack[] body = head ? new ItemStack[]{eq.getHelmet()} : new ItemStack[]{eq.getChestplate(), eq.getLeggings(), eq.getBoots()};
+        for (ItemStack st : body) {
+            Defs.ItemDef d = def(st);
+            if (d != null && d.type().equals("gear")) cut += d.data().getDouble("bullet");
+        }
+        return Math.max(0.2, 1 - cut);
+    }
+
+    boolean wearing(LivingEntity e, String effect) {
+        if (e.getEquipment() == null) return false;
+        Defs.ItemDef d = def(e.getEquipment().getHelmet());
+        return d != null && d.type().equals("gear") && effect.equals(d.data().getString("effect"));
+    }
+
+    void tick() {
+        if (plugin.now() % 20 != 0) return;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (wearing(p, "night_vision")) p.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 260, 0, true, false, false));
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onGas(EntityDamageEvent e) {
+        if (e.getEntity() instanceof LivingEntity le && (e.getCause() == EntityDamageEvent.DamageCause.POISON || e.getCause() == EntityDamageEvent.DamageCause.DRAGON_BREATH)
+                && wearing(le, "gas_mask")) e.setCancelled(true);
+    }
+
+    /** 土台が紙なので、本や地図などバニラのレシピに使われないようにする */
+    @EventHandler
+    public void onPrepare(PrepareItemCraftEvent e) {
+        for (ItemStack st : e.getInventory().getMatrix()) if (id(st) != null) { e.getInventory().setResult(null); return; }
+    }
+
+    @EventHandler
+    public void onCraft(CraftItemEvent e) {
+        for (ItemStack st : e.getInventory().getMatrix()) if (id(st) != null) { e.setCancelled(true); return; }
+    }
+}

@@ -1,0 +1,1165 @@
+package work.maiotanet.modernwarfare;
+
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Chunk;
+import org.bukkit.Color;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Particle;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BarStyle;
+import org.bukkit.boss.BossBar;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.scoreboard.Criteria;
+import org.bukkit.scoreboard.DisplaySlot;
+import org.bukkit.scoreboard.Objective;
+import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
+import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import work.maiotanet.modernwarfare.maps.MapDef;
+import work.maiotanet.modernwarfare.maps.MapGenerator;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+/** 1試合。準備(地形の読み込み)→ 戦闘 → 結果発表 */
+final class Match {
+    enum Mode {
+        CONQUEST("コンクエスト", "5つの拠点を奪い合い、先に相手の戦力を尽きさせる"),
+        BREAKTHROUGH("ブレークスルー", "青軍は区画を順に突破、赤軍は守り抜く");
+
+        final String label, desc;
+
+        Mode(String label, String desc) { this.label = label; this.desc = desc; }
+    }
+
+    enum Phase { LOADING, PLAYING, ENDED }
+
+    /** 車両の置き場 */
+    private static final class Garage {
+        MapDef.Pad pad;
+        Side side;
+        Vehicle vehicle;
+        int next, idle;
+    }
+
+    /** 前線の車両置き場。数に限りがあり、壊れてから次が届くまで待つ */
+    private static final class Depot {
+        String key, kind, type;
+        Flag flag;                  // 拠点の置き場。null なら side の前線基地
+        Side side;
+        int max, next;
+        final Map<Vehicle, Integer> out = new LinkedHashMap<>();      // 出した車両と、最後に使われた時刻
+    }
+
+    /** 一定の間隔で戦場に現れる、早い者勝ちの車両 */
+    private static final class Wild {
+        Vehicle vehicle;
+        int idle;
+    }
+
+    /** 乗ったまま出撃できる車両。block が null でなければ、今は使えない理由 */
+    record Ride(String key, String where, String kind, String type, int left, int max, String block, Location at, Vehicle parked, Object depot) {}
+
+    static final Map<String, String> KINDS = new LinkedHashMap<>();
+    static {
+        String[] k = {"tank", "戦車", "ifv", "歩兵戦闘車", "light", "軽車両", "aa", "対空車両", "artillery", "砲兵車両", "heli", "ヘリコプター", "jet", "戦闘機"};
+        for (int i = 0; i < k.length; i += 2) KINDS.put(k[i], k[i + 1]);
+    }
+
+    record Spawn(String key, String name, Location at, Fighter mate) {}
+
+    private static final Map<Side, Map<String, List<String>>> MOTOR = Map.of(
+            Side.BLUE, Map.of("tank", List.of("m1a2", "leopard2", "type10", "k2", "merkava4", "challenger2"), "ifv", List.of("m2bradley", "puma", "ifv", "stryker", "mobile_gun"),
+                    "light", List.of("humvee", "mrap", "buggy", "recon_bike"), "aa", List.of("spaag", "aa_missile_vehicle"), "artillery", List.of("himars", "caesar", "sp_howitzer"),
+                    "heli", List.of("ah1z", "mh6", "attack_heli", "transport_heli"), "jet", List.of("f16", "f15", "f35b", "fighter"), "static", List.of("heavy_mg", "atgm_launcher", "aa_gun", "mortar")),
+            Side.RED, Map.of("tank", List.of("t90m", "t72b3"), "ifv", List.of("bmp2", "btr82a", "type96"),
+                    "light", List.of("technical", "buggy", "recon_bike", "armored_car"), "aa", List.of("pantsir", "spaag"), "artillery", List.of("mlrs", "rocket_technical"),
+                    "heli", List.of("mi24", "ka52", "mi8"), "jet", List.of("su27", "mig29", "su25"), "static", List.of("heavy_mg", "atgm_launcher", "aa_gun", "mortar")));
+
+    final ModernWarfarePlugin plugin;
+    final Game game;
+    final MapDef map;
+    final Mode mode;
+    final World world;
+    final MapGenerator generator;
+    final Nav nav;
+    final Scoreboard board;
+    final Map<UUID, Fighter> fighters = new LinkedHashMap<>();
+    final Map<UUID, Fighter> past = new HashMap<>();        // 倒れた NPC の体や退出者。飛んでいる弾の陣営を調べるのに使う
+    final Map<Side, List<Squad>> squads = new EnumMap<>(Side.class);
+    final Map<Side, Double> tickets = new EnumMap<>(Side.class);
+    final List<Flag> flags = new ArrayList<>();
+    final Map<Side, Location> bases = new EnumMap<>(Side.class);
+    Phase phase = Phase.LOADING;
+    int sector, startedAt, endedAt;
+    Side winner;
+
+    private final Random random = new Random();
+    private final Deque<int[]> load = new ArrayDeque<>();
+    private final int chunks, perSide;
+    private final List<Garage> garages = new ArrayList<>();
+    private final List<Depot> depots = new ArrayList<>();
+    private final List<Wild> wild = new ArrayList<>();
+    private int wildAt;
+    final Rescue rescue;
+    private static final int SWITCH = 3600;
+    private final Map<UUID, Integer> sideAt = new HashMap<>(), backAt = new HashMap<>();      // 次に陣営を替えられる時刻、抜けた人が次に出撃できる時刻
+    private final Map<UUID, Integer> rideAt = new HashMap<>();      // 次に車両を要請できる時刻。抜けて入り直しても残す
+    private final Map<String, int[]> routes = new HashMap<>();
+    private final Map<String, CompletableFuture<int[]>> pending = new HashMap<>();
+    private final Map<Squad, int[]> chase = new HashMap<>();
+    private final Map<Squad, Integer> chaseAt = new HashMap<>();
+    private final Objective side;
+    private int botNo;
+
+    Match(ModernWarfarePlugin plugin, Game game, MapDef map, Mode mode, int perSide, World world, MapGenerator generator) {
+        this.plugin = plugin;
+        rescue = new Rescue(plugin, this);
+        this.game = game;
+        this.map = map;
+        this.mode = mode;
+        this.world = world;
+        this.generator = generator;
+        this.perSide = perSide;
+        nav = new Nav(map.minX() - 12, map.minZ() - 12, map.maxX() + 12, map.maxZ() + 12);
+        for (int x = nav.x0 >> 4; x <= nav.x0 + nav.w - 1 >> 4; x++) for (int z = nav.z0 >> 4; z <= nav.z0 + nav.h - 1 >> 4; z++) load.add(new int[]{x, z});
+        for (MapDef.Pad p : map.pads()) {       // 滑走路など区域の外にある置き場も読み込む
+            int[] c = {p.x() >> 4, p.z() >> 4};
+            if (load.stream().noneMatch(a -> a[0] == c[0] && a[1] == c[1])) load.add(c);
+        }
+        chunks = load.size();
+        board = Bukkit.getScoreboardManager().getNewScoreboard();
+        side = board.registerNewObjective("mw", Criteria.DUMMY, ChatColor.GOLD + "" + ChatColor.BOLD + mode.label + ChatColor.RESET + ChatColor.WHITE + "  " + map.name());
+        side.setDisplaySlot(DisplaySlot.SIDEBAR);
+        for (Side s : Side.values()) {
+            Team t = board.registerNewTeam(s.name());
+            t.setColor(s.chat);
+            t.setPrefix(s.chat + "");
+            t.setAllowFriendlyFire(false);
+            // 名前は「FOR_OTHER_TEAMS=ほかの陣営から隠す」。FOR_OWN_TEAM は逆に味方から隠す
+            t.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.FOR_OTHER_TEAMS);
+            t.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
+            List<Squad> l = new ArrayList<>();
+            for (int i = 0; i < Math.min(Squad.NAMES.length, (perSide + 3) / 4); i++) l.add(new Squad(Squad.NAMES[i], s));
+            squads.put(s, l);
+        }
+    }
+
+    // ------------------------------------------------------------ 進行
+    void tick(int now) {
+        switch (phase) {
+            case LOADING -> {
+                long until = System.nanoTime() + 30_000_000L;
+                while (!load.isEmpty() && System.nanoTime() < until) {
+                    int[] c = load.poll();
+                    Chunk k = world.getChunkAt(c[0], c[1]);
+                    k.addPluginChunkTicket(plugin);
+                    nav.scan(k, generator);
+                }
+                if (now % 5 == 0) troopers().forEach(t -> {
+                    t.bar.setTitle(ChatColor.YELLOW + map.name() + " を準備中");
+                    t.bar.setProgress(1 - load.size() / (double) chunks);
+                });
+                if (load.isEmpty()) begin(now);
+            }
+            case PLAYING -> play(now);
+            case ENDED -> {
+                if (now - endedAt > 240) game.close();
+            }
+        }
+    }
+
+    private double conf(String k, double d) { return plugin.getConfig().getDouble("game." + k, d); }
+
+    private void begin(int now) {
+        nav.finish();
+        phase = Phase.PLAYING;
+        startedAt = now;
+        // 戦死で減る分は人数に比例するので、1チーム64人を基準に戦力を合わせる
+        double crowd = perSide / 64.0, full = mode == Mode.CONQUEST ? conf("conquest-tickets", 900) * (0.6 + 0.4 * crowd) : conf("breakthrough-tickets", 600) * Math.max(0.15, crowd);
+        full = Math.round(full);
+        tickets.put(Side.BLUE, full);
+        tickets.put(Side.RED, mode == Mode.CONQUEST ? full : 0);
+        if (mode == Mode.CONQUEST) for (MapDef.Flag f : map.flags()) add(f);
+        else for (MapDef.Sector s : map.sectors()) for (MapDef.Flag f : s.points()) {
+            Flag g = add(f);
+            g.owner = Side.RED;
+            g.progress = -100;
+        }
+        sector(0);
+        for (MapDef.Pad p : map.pads()) {
+            Garage g = new Garage();
+            g.pad = p;
+            g.side = p.side().equals("blue") ? Side.BLUE : Side.RED;
+            garages.add(g);
+        }
+        depots();
+        wildAt = now + plugin.getConfig().getInt("game.wild-vehicles.interval", 75) * 20;
+        fill();
+        for (Trooper t : troopers()) stage(t, 0);
+        announce(ChatColor.GOLD + mode.label, ChatColor.WHITE + map.name(), "modernwarfare:game.start");
+    }
+
+    private Flag add(MapDef.Flag f) {
+        Flag g = new Flag(f.key(), f.name(), ground(f.x(), f.z()), f.radius());
+        flags.add(g);
+        g.label = world.spawn(g.at.clone().add(0, 9.5, 0), TextDisplay.class, t -> {
+            t.setPersistent(false);
+            t.setBillboard(Display.Billboard.CENTER);
+            t.setSeeThrough(true);
+            t.setShadowed(true);
+            t.setBackgroundColor(Color.fromARGB(90, 0, 0, 0));
+            t.setBrightness(new Display.Brightness(15, 15));
+            t.setViewRange(8);
+            t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(5), new Quaternionf()));
+        });
+        g.pole = block(g.at.clone().add(-0.08, 0, -0.08), Material.IRON_BLOCK, new Vector3f(0.16f, 8.5f, 0.16f));
+        g.cloth = block(g.at.clone().add(0.08, 6.6, -0.03), Material.WHITE_WOOL, new Vector3f(2.6f, 1.6f, 0.06f));
+        return g;
+    }
+
+    private BlockDisplay block(Location l, Material m, Vector3f scale) {
+        return world.spawn(l, BlockDisplay.class, d -> {
+            d.setPersistent(false);
+            d.setBlock(m.createBlockData());
+            d.setViewRange(4);
+            d.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), scale, new Quaternionf()));
+        });
+    }
+
+    /** 出撃地点と、争う拠点を区画に合わせる */
+    private void sector(int n) {
+        sector = n;
+        if (mode == Mode.CONQUEST) {
+            bases.put(Side.BLUE, base(map.blue()));
+            bases.put(Side.RED, base(map.red()));
+            return;
+        }
+        sectorAt = plugin.now();
+        MapDef.Sector s = map.sectors().get(n);
+        bases.put(Side.BLUE, base(s.attack()));
+        bases.put(Side.RED, base(s.defend()));
+        List<String> keys = new ArrayList<>();
+        int i = 0;
+        for (MapDef.Sector q : map.sectors()) for (MapDef.Flag ignored : q.points()) flags.get(i++).open = q == s;
+        squads.values().forEach(l -> l.forEach(q -> { q.goal = null; q.order = null; q.rethink = 0; }));
+    }
+
+    private Location base(MapDef.Base b) {
+        Location l = ground(b.x(), b.z());
+        l.setYaw(b.yaw());
+        return l;
+    }
+
+    Location ground(int x, int z) { return new Location(world, x + 0.5, generator.surfaceY(x, z) + 1, z + 0.5); }
+
+    private void play(int now) {
+        for (Fighter f : List.copyOf(fighters.values())) {
+            if (f.down) rescue.tick(f, now);
+            else if (f instanceof Bot b) {
+                if (b.present()) b.tick(now);
+                else if (b.alive) kill(b, null);                // 実体が消えた
+                else if (now >= b.respawnAt && phase == Phase.PLAYING) b.spawn(botSpawn(b));
+            } else if (f instanceof Trooper t) trooper(t, now);
+            if (phase != Phase.PLAYING) return;
+        }
+        if (now % 5 == 0) for (Trooper t : troopers()) hud(t, now);
+        if (now % 10 == 0) {
+            for (Trooper t : troopers()) if (!t.alive && !t.down && t.player() != null) game.menu().refresh(t.player());
+            capture();
+            command(now);
+            if (phase == Phase.PLAYING) { garage(now); resupply(now); wild(now); }
+        }
+        if (now % 20 == 0) {
+            fill();
+            display();
+            int limit = plugin.getConfig().getInt("game.time-limit", 60) * 1200;
+            if (phase == Phase.PLAYING && now - startedAt > limit) {
+                finish(mode == Mode.BREAKTHROUGH ? Side.RED : tickets.get(Side.BLUE) >= tickets.get(Side.RED) ? Side.BLUE : Side.RED);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ 拠点
+    private void capture() {
+        double speed = mode == Mode.CONQUEST ? conf("conquest-capture-speed", 0.5) : conf("breakthrough-capture-speed", 0.1);
+        for (Flag g : flags) {
+            g.blue = g.red = 0;
+            if (!g.open) continue;
+            for (Fighter f : fighters.values()) {
+                if (!f.present() || !g.inside(f.location())) continue;
+                if (f.entity() instanceof Player p && plugin.vehicles().riding(p) != null && plugin.vehicles().riding(p).airborne()) continue;
+                if (f.side == Side.BLUE) g.blue++; else g.red++;
+            }
+            int d = Math.max(-4, Math.min(4, g.blue - g.red));
+            if (d == 0 || d > 0 && g.progress >= 100 || d < 0 && g.progress <= -100) continue;
+            double before = g.progress;
+            g.progress = Math.max(-100, Math.min(100, g.progress + Math.signum(d) * (2.6 + Math.abs(d) * 1.1) * speed * (mode == Mode.BREAKTHROUGH && d < 0 ? 0.4 : 1)));
+            if (plugin.now() % 100 == 0) for (Fighter f : fighters.values()) if (f.side == (d > 0 ? Side.BLUE : Side.RED) && f.present() && g.inside(f.location())) reward(f, 20, "拠点 " + g.key + " を占領中");
+            Side by = d > 0 ? Side.BLUE : Side.RED;
+            if (g.owner != null && g.owner != by && before * g.progress <= 0) {
+                g.owner = null;
+                say(by.other(), ChatColor.YELLOW + "拠点 " + g.key + " (" + g.name + ") を失いました", "modernwarfare:game.lost");
+            }
+            if (Math.abs(g.progress) >= 100 && g.owner != by) {
+                g.owner = by;
+                for (Fighter f : fighters.values()) if (f.side == by && f.present() && g.inside(f.location())) { f.captures++; reward(f, 200, "拠点 " + g.key + " を制圧"); }
+                say(by, ChatColor.GREEN + "拠点 " + g.key + " (" + g.name + ") を制圧しました", "modernwarfare:game.captured");
+                say(by.other(), ChatColor.RED + "敵が拠点 " + g.key + " (" + g.name + ") を制圧しました", "modernwarfare:game.lost");
+                squads.values().forEach(l -> l.forEach(q -> { if (q.goal == g) q.rethink = 0; }));
+            }
+        }
+        if (mode == Mode.CONQUEST) {
+            int b = 0, r = 0;
+            for (Flag g : flags) { if (g.owner == Side.BLUE) b++; if (g.owner == Side.RED) r++; }
+            if (b != r) lose(b > r ? Side.RED : Side.BLUE, Math.abs(b - r) * conf("conquest-drain", 0.12) / 2);
+        } else if (flags.stream().filter(g -> g.open).allMatch(g -> g.owner == Side.BLUE)) {
+            if (sector + 1 >= map.sectors().size()) { finish(Side.BLUE); return; }
+            tickets.merge(Side.BLUE, (double) Math.round(conf("sector-bonus", 200) * Math.max(0.15, perSide / 64.0)), Double::sum);
+            sector(sector + 1);
+            announce(ChatColor.GOLD + "区画を突破", ChatColor.WHITE + "次: " + map.sectors().get(sector).name() + "  青軍に増援", "modernwarfare:game.start");
+        }
+    }
+
+    private void lose(Side s, double n) {
+        if (mode == Mode.BREAKTHROUGH && s == Side.RED || phase != Phase.PLAYING) return;      // 防衛側の戦力は減らない
+        double t = Math.max(0, tickets.get(s) - n);
+        tickets.put(s, t);
+        if (t <= 0) finish(s.other());
+    }
+
+    private void finish(Side win) {
+        if (phase == Phase.ENDED) return;
+        phase = Phase.ENDED;
+        winner = win;
+        endedAt = plugin.now();
+        List<Fighter> top = fighters.values().stream().sorted(Comparator.comparingInt((Fighter f) -> -f.score)).limit(5).toList();
+        for (Trooper t : troopers()) {
+            Player p = t.player();
+            if (p == null) continue;
+            p.closeInventory();
+            rescue.drop(t);
+            plugin.stance().stand(p);
+            p.leaveVehicle();
+            p.setGameMode(GameMode.SPECTATOR);
+            p.sendTitle(t.side == win ? ChatColor.GOLD + "勝利" : ChatColor.GRAY + "敗北", win.text() + ChatColor.WHITE + " の勝ち", 10, 100, 20);
+            p.playSound(p, t.side == win ? "modernwarfare:game.win" : "modernwarfare:game.lose", SoundCategory.MASTER, 1, 1);
+            p.sendMessage(ChatColor.GOLD + "―― 結果 " + map.name() + " / " + mode.label + " ――");
+            for (int i = 0; i < top.size(); i++) {
+                Fighter f = top.get(i);
+                p.sendMessage(ChatColor.YELLOW + "" + (i + 1) + ". " + f.side.chat + f.name + ChatColor.WHITE + "  " + f.score + "点  " + f.kills + "撃破 / " + f.deaths + "戦死 / " + f.captures + "制圧");
+            }
+            p.sendMessage(ChatColor.GRAY + "あなた: " + t.score + "点  " + t.kills + "撃破 / " + t.deaths + "戦死 / " + t.captures + "制圧  (まもなく元の場所へ戻ります)");
+        }
+        for (Fighter f : List.copyOf(fighters.values())) if (f instanceof Bot b) { rescue.drop(b); b.remove(); }
+    }
+
+    // ------------------------------------------------------------ NPC への指示と経路
+    private void command(int now) {
+        if (mode == Mode.BREAKTHROUGH && (now > thrustEnd || thrust == null || !thrust.open || thrust.owner == Side.BLUE)) {      // 攻撃側は狙いを1つに絞って数で押す
+            List<Flag> l = flags.stream().filter(g -> g.open && g.owner != Side.BLUE).toList();
+            Flag was = thrust;
+            thrust = l.isEmpty() ? null : l.stream().filter(g -> g != was).skip(l.size() > 2 ? random.nextInt(2) : 0).findFirst().orElse(l.getFirst());
+            thrustEnd = now + 4800;
+            for (Squad q : squads.get(Side.BLUE)) q.rethink = 0;
+        }
+        for (Side s : Side.values()) for (Squad q : squads.get(s)) {
+            if (q.order != null && (!q.order.open || mode == Mode.BREAKTHROUGH && q.order.owner == Side.BLUE && s == Side.BLUE)) q.order = null;
+            if (q.order != null && q.members.stream().noneMatch(m -> m instanceof Trooper)) { q.order = null; q.rethink = 0; }        // 指示した分隊長が抜けた
+            if (q.order != null) { q.goal = q.order; continue; }
+            if (now < q.rethink && q.goal != null && q.goal.open) continue;
+            q.rethink = now + 400 + random.nextInt(400);
+            Fighter lead = q.leader();
+            Location from = lead != null && lead.present() ? lead.location() : bases.get(s);
+            Flag best = null;
+            double bs = Double.MAX_VALUE;
+            for (Flag g : flags) {
+                if (!g.open) continue;
+                boolean mine = g.owner == s;
+                int foes = s == Side.BLUE ? g.red : g.blue;
+                double c = g.at.distance(from) * (mode == Mode.CONQUEST ? 1 : 0.4) + random.nextInt(90) + (mine && foes == 0 && !(mode == Mode.BREAKTHROUGH && s == Side.RED) ? 170 : 0);
+                if (g == thrust && s == Side.BLUE) c -= 330;
+                for (Squad o : squads.get(s)) if (o != q && o.goal == g) c += 35;       // 分散させる
+                if (c < bs) { bs = c; best = g; }
+            }
+            if (q.goal != best) q.lane = random.nextInt(4);
+            q.goal = best;
+        }
+    }
+
+    /** 拠点への距離表。無ければ裏で作り、できるまで null */
+    private Flag thrust;            // ブレークスルーの攻撃側が集中している拠点
+    private int thrustEnd, sectorAt;
+    private final Map<Integer, List<Bot>> crowd = new HashMap<>();
+    private int crowdAt = -1;
+    /** 同じマスにいる NPC */
+    List<Bot> near(int cell) {
+        if (crowdAt != plugin.now()) {
+            crowdAt = plugin.now();
+            crowd.clear();
+            for (Fighter f : fighters.values()) if (f instanceof Bot b && b.present()) { Location l = b.location(); crowd.computeIfAbsent(nav.cell(l.getX(), l.getZ()), k -> new ArrayList<>(2)).add(b); }
+        }
+        return crowd.getOrDefault(cell, List.of());
+    }
+
+    int[] route(Flag g, boolean car) { return route(g, car, 0); }
+
+    int[] route(Flag g, boolean car, int lane) {
+        if (g == null) return null;
+        String k = g.key + flags.indexOf(g) + car + lane;
+        int[] r = routes.get(k);
+        if (r != null) return r;
+        CompletableFuture<int[]> f = pending.computeIfAbsent(k, x -> {
+            int c = nav.cell(g.at.getX(), g.at.getZ());
+            return CompletableFuture.supplyAsync(() -> nav.field(c, car, lane));
+        });
+        if (!f.isDone()) return null;
+        pending.remove(k);
+        r = f.join();
+        routes.put(k, r);
+        return r;
+    }
+
+    /** 分隊長のプレイヤーについて行くための距離表(2秒ごとに作り直す) */
+    int[] follow(Squad q, Fighter lead) {
+        String k = "follow" + q.side + q.name;
+        CompletableFuture<int[]> f = pending.get(k);
+        if (f != null && f.isDone()) { chase.put(q, f.join()); pending.remove(k); f = null; }
+        if (f == null && plugin.now() - chaseAt.getOrDefault(q, -100) > 40) {
+            chaseAt.put(q, plugin.now());
+            int c = nav.cell(lead.location().getX(), lead.location().getZ());
+            pending.put(k, CompletableFuture.supplyAsync(() -> nav.field(c, false)));
+        }
+        return chase.get(q);
+    }
+
+    Collection<Fighter> enemies(Side s, Location at, double range) {
+        double r = range * range;
+        return fighters.values().stream().filter(f -> f.side != s && f.present() && f.location().getWorld() == world && f.location().distanceSquared(at) < r)
+                .sorted(Comparator.comparingDouble(f -> f.location().distanceSquared(at))).toList();
+    }
+
+    // ------------------------------------------------------------ 出撃
+    List<Spawn> spawns(Fighter f) {
+        List<Spawn> out = new ArrayList<>();
+        out.add(new Spawn("base", mode == Mode.CONQUEST ? "本拠地" : f.side == Side.BLUE ? "攻撃側の拠点" : "防衛側の拠点", bases.get(f.side), null));
+        for (Flag g : flags) if ((mode == Mode.CONQUEST || g.open && f.side == Side.BLUE) && g.owner == f.side && !g.contested()) out.add(new Spawn("flag" + g.key, "拠点 " + g.key + " " + g.name, g.at, null));
+        if (f.squad != null) for (Fighter m : f.squad.members) {
+            if (m == f || !m.present() || plugin.now() - m.hurtAt < 100) continue;
+            Location l = m.location();
+            Vehicle v = m instanceof Bot b ? b.vehicle : plugin.vehicles().riding(m.entity());
+            if (v != null && v.def().flies()) continue;
+            out.add(new Spawn("mate" + m.id, "分隊員 " + m.name, l, m));
+        }
+        return out;
+    }
+
+    /** 出撃地点の周りの足場を選ぶ */
+    Location scatter(Spawn s) {
+        int c = nav.cell(s.at().getX(), s.at().getZ());
+        double r = s.mate() != null ? 3 : s.key().equals("base") ? 11 : 14;
+        for (int i = 0; i < 40; i++) {
+            int k = nav.cell(s.at().getX() + (random.nextDouble() - 0.5) * 2 * r, s.at().getZ() + (random.nextDouble() - 0.5) * 2 * r);
+            if (!nav.walkable(k) || Math.abs(nav.y(k) - s.at().getY()) > 4) continue;
+            Location l = new Location(world, nav.x(k) + 0.5, nav.y(k), nav.z(k) + 0.5, s.at().getYaw(), 0);
+            if (plugin.vehicles().active().stream().anyMatch(v -> v.world() == world && v.distance(l.toVector()) < 1)) continue;
+            return l;
+        }
+        int k = nav.near(c, false);
+        return k < 0 ? s.at().clone() : new Location(world, nav.x(k) + 0.5, nav.y(k), nav.z(k) + 0.5, s.at().getYaw(), 0);
+    }
+
+    private Location botSpawn(Bot b) {
+        List<Spawn> l = spawns(b);
+        Flag g = b.squad == null ? null : b.squad.goal;
+        if (g == null || random.nextInt(5) == 0) return scatter(l.getFirst());
+        return scatter(l.stream().min(Comparator.comparingDouble(s -> s.at().distanceSquared(g.at))).orElse(l.getFirst()));
+    }
+
+    void enlist(Fighter f, Entity body) {
+        fighters.values().removeIf(x -> x == f);        // NPC は体が変わるたびに登録し直す
+        fighters.put(body.getUniqueId(), f);
+        if (f instanceof Bot) fighters.remove(f.id);
+        Team t = board.getTeam(f.side.name());
+        String e = body instanceof Player p ? p.getName() : body.getUniqueId().toString();
+        if (!t.hasEntry(e)) t.addEntry(e);
+    }
+
+    /** ID(プレイヤー、NPC の体、NPC 自身)から参加者を引く */
+    Fighter fighter(UUID id) {
+        if (id == null) return null;
+        Fighter f = fighters.get(id);
+        if (f != null) return f;
+        for (Fighter x : fighters.values()) if (x.id.equals(id)) return x;
+        return null;
+    }
+
+    List<Trooper> troopers() { return fighters.values().stream().filter(f -> f instanceof Trooper).map(f -> (Trooper) f).toList(); }
+    long count(Side s) { return fighters.values().stream().filter(f -> f.side == s).count(); }
+
+    /** 人数の少ない側を NPC で埋め、多ければ NPC を減らす */
+    private void fill() {
+        for (Side s : Side.values()) {
+            long n = count(s);
+            for (; n < perSide; n++) {
+                Bot b = new Bot(plugin, this, s, botNo++);
+                b.respawnAt = plugin.now() + random.nextInt(40);
+                fighters.put(b.id, b);
+                assign(b, null);
+            }
+            if (n > perSide) fighters.values().stream().filter(f -> f instanceof Bot && f.side == s && (!f.alive && !f.down || f.squad == null || f.squad.members.size() > Squad.SIZE)).findFirst()
+                    .or(() -> fighters.values().stream().filter(f -> f instanceof Bot && f.side == s).findFirst()).ifPresent(f -> dismiss((Bot) f));
+        }
+    }
+
+    /** 仮死のまま抜けた人も戦死に数える */
+    private void abandon(Fighter f) {
+        if (phase != Phase.PLAYING) return;
+        f.deaths++;
+        lose(f.side, 1);
+    }
+
+    private void dismiss(Bot b) {
+        if (b.squad != null) b.squad.members.remove(b);
+        boolean down = b.down;
+        rescue.drop(b);
+        fighters.values().removeIf(x -> x == b);
+        b.remove();
+        if (down) abandon(b);
+    }
+
+    /** 分隊へ入れる。満員なら NPC と入れ替える */
+    boolean assign(Fighter f, Squad want) {
+        List<Squad> l = squads.get(f.side);
+        Squad q = want;
+        if (q == null) q = l.stream().filter(x -> !x.full()).min(Comparator.comparingInt(x -> f instanceof Trooper && x.members.stream().anyMatch(m -> m instanceof Trooper) ? 0 : 1)).orElse(l.getFirst());
+        if (want == null && q.full()) q = l.stream().filter(x -> x.members.stream().anyMatch(m -> m instanceof Bot && f instanceof Trooper)).findFirst().orElse(null);
+        if (q == null) l.add(q = new Squad(l.size() < Squad.NAMES.length ? Squad.NAMES[l.size()] : "第" + (l.size() + 1), f.side));     // どこも満員なら分隊を増やす
+        if (q == f.squad) return true;
+        if (q.full()) {
+            if (f instanceof Bot) return false;
+            Fighter bot = q.members.stream().filter(m -> m instanceof Bot).findFirst().orElse(null);
+            if (bot == null) return false;
+            q.members.remove(bot);
+            Squad back = f.squad;
+            bot.squad = null;
+            if (back != null) { back.members.remove(f); f.squad = null; back.members.add(bot); bot.squad = back; }
+            else { Squad free = l.stream().filter(x -> !x.full()).findFirst().orElse(null); if (free != null) { free.members.add(bot); bot.squad = free; } }
+        }
+        if (f.squad != null) f.squad.members.remove(f);
+        q.members.add(f);
+        f.squad = q;
+        return true;
+    }
+
+    // ------------------------------------------------------------ プレイヤー
+    Trooper join(Player p, Side want) {
+        long b = troopers().stream().filter(t -> t.side == Side.BLUE).count(), r = troopers().size() - b;
+        Side s = want != null ? want : b <= r ? Side.BLUE : Side.RED;
+        Trooper old = past.get(p.getUniqueId()) instanceof Trooper o ? o : null;
+        if (old != null && old.side != s && plugin.now() < sideAt.getOrDefault(p.getUniqueId(), 0)) { s = old.side; p.sendMessage(ChatColor.YELLOW + "陣営を替えたばかりなので、" + s.label + " に戻ります"); }
+        if (old != null && old.side != s) sideAt.put(p.getUniqueId(), plugin.now() + SWITCH);
+        BossBar bar = Bukkit.createBossBar("", BarColor.WHITE, BarStyle.SOLID);
+        bar.addPlayer(p);
+        Trooper t = new Trooper(p, s, bar, world);
+        t.kit = game.loadouts().kit(p.getUniqueId());
+        fighters.put(p.getUniqueId(), t);
+        enlist(t, p);
+        assign(t, null);
+        p.setScoreboard(board);
+        t.hud = List.of();
+        if (phase == Phase.PLAYING) stage(t, Math.max(0, backAt.getOrDefault(t.id, 0) - plugin.now()));
+        else p.sendMessage(ChatColor.YELLOW + map.name() + " を準備しています。終わると自動で移動します");
+        return t;
+    }
+
+    void switchSide(Trooper t) {
+        Player p = t.player();
+        if (p == null || fighters.get(t.id) != t || phase != Phase.PLAYING) return;
+        int left = sideAt.getOrDefault(t.id, 0) - plugin.now();
+        if (left > 0) { p.sendMessage(ChatColor.RED + "陣営はあと " + (left + 19) / 20 + " 秒替えられません"); return; }
+        sideAt.put(t.id, plugin.now() + SWITCH);
+        if (t.alive || t.down) kill(t, null);
+        t.squad.members.remove(t);
+        t.squad = null;
+        board.getTeam(t.side.name()).removeEntry(p.getName());
+        t.side = t.side.other();
+        enlist(t, p);
+        assign(t, null);
+        p.sendMessage(t.side.text() + ChatColor.WHITE + " に移りました");
+    }
+
+    /** 試合から外す(持ち物の復元は呼び出し側) */
+    void leave(Trooper t) {
+        boolean down = t.down || t.alive && plugin.now() - t.hurtAt < 200;       // 撃ち合いの最中に抜けても戦死に数える
+        backAt.put(t.id, down ? plugin.now() + plugin.getConfig().getInt("game.respawn-seconds", 6) * 20 : t.alive ? 0 : t.readyAt);
+        rescue.drop(t);
+        fighters.remove(t.id);
+        past.put(t.id, t);
+        if (t.squad != null) t.squad.members.remove(t);
+        t.bar.removeAll();
+        Team team = board.getTeam(t.side.name());
+        if (team != null) team.removeEntry(t.name);
+        t.alive = false;
+        if (down) abandon(t);
+    }
+
+    /** 出撃待ち: 上空から見下ろし、出撃メニューを開く */
+    void stage(Trooper t, int wait) {
+        Player p = t.player();
+        rescue.drop(t);
+        plugin.stance().stand(p);
+        t.alive = false;
+        if (p.isDead()) Nms.respawn(p);
+        if (!t.entered && !game.enter(t, overlook(t))) {
+            game.leave(p);
+            p.sendMessage(ChatColor.RED + "試合場へ移動できないため、参加を取りやめました");
+            return;
+        }
+        t.readyAt = plugin.now() + wait;
+        t.autoAt = plugin.now() + wait + 600;
+        plugin.guns().lower(p);
+        p.leaveVehicle();
+        p.setGameMode(GameMode.SPECTATOR);
+        p.teleport(overlook(t));            // 移動すると画面が閉じるので、開く前に済ませる
+        game.menu().deploy(p);
+    }
+
+    private Location overlook(Trooper t) {
+        Location l = bases.get(t.side).clone().add(0, 45, 0);
+        l.setPitch(50);
+        return l;
+    }
+
+    void deploy(Trooper t, Spawn s) {
+        if (!ready(t)) return;
+        land(t, scatter(s));
+    }
+
+    private boolean ready(Trooper t) {
+        Player p = t.player();
+        return p != null && fighters.get(t.id) == t && t.entered && !t.alive && !t.down && !p.isDead() && plugin.now() >= t.readyAt && phase == Phase.PLAYING;
+    }
+
+    /** 指定の場所へ、兵科の装備で出撃させる */
+    private boolean land(Trooper t, Location at) {
+        Player p = t.player();
+        p.closeInventory();
+        if (!p.teleport(at)) return false;
+        p.setGameMode(GameMode.SURVIVAL);
+        p.setFlying(false);
+        p.setAllowFlight(false);
+        p.setInvulnerable(false);
+        p.setFallDistance(0);
+        p.setFireTicks(0);
+        for (PotionEffect e : p.getActivePotionEffects()) p.removePotionEffect(e.getType());
+        p.setHealth(p.getAttribute(Attribute.MAX_HEALTH).getValue());
+        p.setFoodLevel(20);
+        p.setSaturation(20);
+        equip(t);
+        t.alive = true;
+        t.outside = 0;
+        t.protectUntil = plugin.now() + 60;
+        t.hurtAt = -1000;
+        p.playSound(p, "modernwarfare:game.deploy", SoundCategory.MASTER, 0.8f, 1);
+        return true;
+    }
+
+    private void equip(Trooper t) {
+        Player p = t.player();
+        PlayerInventory inv = p.getInventory();
+        inv.clear();
+        Items items = plugin.items();
+        String gun = game.loadouts().gun(t.id, t.kit);
+        int slot = 0;
+        inv.setItem(slot++, game.loadouts().build(t.id, gun));
+        ammo(inv, gun, 7);
+        if (t.kit.second != null) {
+            String g = game.loadouts().second(t.id, t.kit);
+            inv.setItem(slot++, game.loadouts().build(t.id, g));
+            ammo(inv, g, 5);
+        }
+        String side = plugin.defs().items.containsKey("glock17") ? t.side == Side.BLUE ? "glock17" : "makarov" : "pistol";
+        inv.setItem(slot++, game.loadouts().build(t.id, plugin.defs().items.containsKey(side) ? side : "pistol"));
+        ammo(inv, "pistol", 4);
+        for (String e : t.kit.items) {
+            String[] a = e.split(" ");
+            ItemStack st = items.create(a[0]);
+            if (st == null) continue;
+            st.setAmount(Integer.parseInt(a[1]));
+            inv.setItem(slot++, st);
+        }
+        inv.setItem(slot, items.create("combat_knife"));
+        inv.setHelmet(items.create("combat_helmet"));
+        inv.setChestplate(items.create("light_vest"));
+        inv.setLeggings(Bot.uniform(Material.LEATHER_LEGGINGS, t.side.color));
+        inv.setBoots(Bot.uniform(Material.LEATHER_BOOTS, t.side.color));
+        inv.setHeldItemSlot(0);
+    }
+
+    private void ammo(PlayerInventory inv, String gun, int n) {
+        Defs.ItemDef d = plugin.defs().items.get(gun);
+        ItemStack st = d == null ? null : plugin.items().create(d.data().getString("ammo", ""));
+        if (st == null) return;
+        st.setAmount(Math.min(n, st.getMaxStackSize()));
+        for (int i = 9; i < 36; i++) if (inv.getItem(i) == null) { inv.setItem(i, st); return; }
+    }
+
+    private void trooper(Trooper t, int now) {
+        Player p = t.player();
+        if (p == null) return;
+        if (!t.alive) {
+            if (now % 10 == 0) {
+                int left = (t.readyAt - now + 19) / 20;
+                Items.hud(p, left > 0 ? ChatColor.YELLOW + "出撃まで " + left + " 秒" : ChatColor.GREEN + "しゃがむ: 出撃メニュー" + ChatColor.GRAY + "  (" + Math.max(0, (t.autoAt - now) / 20) + " 秒後に自動で出撃)");
+            }
+            if (now % 5 == 0 && p.getGameMode() == GameMode.SPECTATOR && p.getWorld() == world) {         // 待つ間に敵陣を見て回れないようにする
+                Location o = overlook(t);
+                if (p.getLocation().distanceSquared(o) > 9) { o.setYaw(p.getLocation().getYaw()); o.setPitch(p.getLocation().getPitch()); boolean menu = GameMenu.open(p); p.teleport(o); if (menu) game.menu().deploy(p); }
+            }
+            if (now >= t.autoAt) { List<Spawn> l = spawns(t); deploy(t, l.stream().filter(s -> s.key().equals(t.pick)).findFirst().orElse(l.getFirst())); }
+            return;
+        }
+        if (p.getGameMode() != GameMode.SURVIVAL) return;
+        Location l = p.getLocation();
+        if (l.getWorld() != world) { kill(t, null); return; }        // ほかのワールドへ連れ出された
+        Vehicle v = plugin.vehicles().riding(p);
+        double pad = v != null && v.def().flies() ? 220 : 0;
+        boolean out = l.getX() < map.minX() - pad || l.getX() > map.maxX() + pad || l.getZ() < map.minZ() - pad || l.getZ() > map.maxZ() + pad;
+        if (out && l.distanceSquared(bases.get(t.side)) > 60 * 60) {
+            if (t.outside++ % 20 == 0) p.sendTitle(ChatColor.RED + "戦闘区域外", ChatColor.WHITE + "" + (10 - t.outside / 20) + " 秒以内に戻ってください", 0, 25, 5);
+            if (t.outside > 200) { kill(t, null); return; }
+        } else t.outside = 0;
+        if (now % 10 == 0 && now - t.hurtAt > 120 && p.getHealth() < p.getAttribute(Attribute.MAX_HEALTH).getValue()) p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), p.getHealth() + 1));
+        if (now % 200 == 0) resupply(t, p, l);
+        if (now % 5 == 0) compass(t, p, l);
+    }
+
+    /** 本拠地と味方の拠点にいる間、少しずつ弾薬を補給する */
+    private void resupply(Trooper t, Player p, Location l) {
+        boolean at = l.distanceSquared(bases.get(t.side)) < 30 * 30 || flags.stream().anyMatch(g -> g.owner == t.side && g.inside(l));
+        if (!at) return;
+        Defs.ItemDef d = plugin.defs().items.get(game.loadouts().gun(t.id, t.kit));
+        if (d == null) return;
+        String a = d.data().getString("ammo", "");
+        if (plugin.items().count(p, a) >= 7) return;
+        ItemStack st = plugin.items().create(a);
+        if (st != null && p.getInventory().addItem(st).isEmpty()) p.playSound(p, "modernwarfare:tool.supply", SoundCategory.PLAYERS, 0.4f, 1.4f);
+    }
+
+    /** 画面上部: 最寄り(または指示された)拠点の方角・距離・占領の進み */
+    private void compass(Trooper t, Player p, Location l) {
+        Flag g = flags.stream().filter(x -> x.open && x.inside(l)).findFirst().orElse(t.squad != null && t.squad.order != null ? t.squad.order
+                : flags.stream().filter(x -> x.open).min(Comparator.comparingDouble(x -> x.at.distanceSquared(l) * (x.owner == t.side ? 6 : 1))).orElse(null));
+        if (g == null) return;
+        String arrow = "◆";
+        if (!g.inside(l)) {
+            Vector d = g.at.toVector().subtract(l.toVector());
+            float a = Vehicle.wrap((float) Math.toDegrees(Math.atan2(-d.getX(), d.getZ())) - l.getYaw());
+            arrow = new String[]{"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"}[Math.floorMod(Math.round(a / 45), 8)];
+        }
+        String st = g.contested() ? ChatColor.YELLOW + " 交戦中 " + Side.BLUE.chat + g.blue + ChatColor.WHITE + ":" + Side.RED.chat + g.red
+                : g.inside(l) && Math.abs(g.progress) < 100 ? ChatColor.WHITE + " 占領中 " + Math.round(Math.abs(g.progress)) + "%" : "";
+        t.bar.setTitle(ChatColor.WHITE + arrow + " " + g.chat() + ChatColor.BOLD + g.key + ChatColor.RESET + g.chat() + " " + g.name + ChatColor.WHITE + "  " + Math.round(g.at.distance(l)) + "m" + st);
+        t.bar.setProgress(Math.min(1, Math.abs(g.progress) / 100));
+        t.bar.setColor(g.progress > 0 ? BarColor.BLUE : g.progress < 0 ? BarColor.RED : BarColor.WHITE);
+    }
+
+    // ------------------------------------------------------------ 戦死と得点
+    void kill(Fighter f, Fighter by) {
+        if (f.down) rescue.drop(f);                 // 時間切れ・あきらめ。撃破は倒れたときに数えてある
+        else if (f.alive) credit(f, by);
+        else return;
+        f.alive = false;
+        f.deaths++;
+        fall(f, by);
+        lose(f.side, 1);
+    }
+
+    /** 撃破の得点と記録 */
+    void credit(Fighter f, Fighter by) {
+        if (by != null && by != f && by.side != f.side) {
+            by.kills++;
+            reward(by, 100, f.name + " を撃破");
+            if (by.squad != null && by.squad.order != null && by.squad.order.inside(f.location())) reward(by, 25, "指示どおりの撃破");
+        }
+        obituary(f, by);
+    }
+
+    private void fall(Fighter f, Fighter by) {
+        if (f instanceof Bot b) {
+            b.leaveVehicle();
+            LivingEntity body = b.body;
+            b.body = null;
+            b.respawnAt = plugin.now() + 120 + random.nextInt(100) + (mode == Mode.BREAKTHROUGH && f.side == Side.RED ? 160 + Math.min(700, (plugin.now() - sectorAt) / 20) : 0);       // 守る側の増援は、区画が長引くほど遅くなる(1分で3秒)
+            if (body != null) {
+                Team team = board.getTeam(f.side.name());
+                fighters.remove(body.getUniqueId());
+                past.put(body.getUniqueId(), b);
+                fighters.put(b.id, b);
+                String e = body.getUniqueId().toString();
+                if (!body.isDead()) body.remove();
+                if (team != null) team.removeEntry(e);
+            }
+        } else if (f instanceof Trooper t) {
+            Player p = t.player();
+            if (p != null) {
+                p.getWorld().spawnParticle(Particle.POOF, p.getLocation().add(0, 1, 0), 12, 0.3, 0.5, 0.3, 0.02);
+                p.playSound(p, "modernwarfare:game.death", SoundCategory.MASTER, 1, 1);
+                String how = by == null || by == f ? "" : by.side.chat + by.name + ChatColor.GRAY + " に倒された" + (by.present() && p.getWorld() == world ? " (" + Math.round(by.location().distance(p.getLocation())) + "m)" : "");
+                p.sendTitle("", ChatColor.RED + "戦死 " + how, 0, 40, 10);
+                p.setHealth(p.getAttribute(Attribute.MAX_HEALTH).getValue());
+                p.setFireTicks(0);
+                p.getInventory().clear();
+                stage(t, plugin.getConfig().getInt("game.respawn-seconds", 6) * 20);
+            }
+        }
+    }
+
+    void reward(Fighter f, int n, String why) {
+        f.score += n;
+        if (f instanceof Trooper t && t.player() != null) Items.notice(t.player(), ChatColor.GOLD + "+" + n + " " + ChatColor.WHITE + why);
+    }
+
+    /** 戦死の記録をチャットへ。NPC どうしの分は数が多いので、設定 game.kill-log が all のときだけ */
+    private void obituary(Fighter f, Fighter by) {
+        if (!(f instanceof Trooper) && !(by instanceof Trooper) && !"all".equals(plugin.getConfig().getString("game.kill-log", "players"))) return;
+        if (by == null || by == f) { log(f.side.chat + f.name + ChatColor.GRAY + " が戦死"); return; }
+        String with = Ballistics.cause();
+        if (with == null) {
+            Defs.ItemDef d = by instanceof Trooper t && t.player() != null ? plugin.items().held(t.player()) : null;
+            with = d != null && d.type().equals("melee") ? d.name() : "爆発物";
+        }
+        String far = f.entity() != null && by.present() ? "  " + Math.round(by.location().distance(f.location())) + "m" : "";
+        log(by.side.chat + by.name + ChatColor.GRAY + " [" + with + "] " + ChatColor.WHITE + "» " + f.side.chat + f.name + ChatColor.GRAY + far);
+    }
+
+    void log(String s) { say(null, s, null); }
+
+    // ------------------------------------------------------------ 車両
+    private void garage(int now) {
+        for (Garage g : garages) {
+            if (g.vehicle != null && g.vehicle.removed()) {
+                g.vehicle = null;
+                g.next = now + plugin.getConfig().getInt("game.vehicle-respawn", 45) * 20;
+            }
+            if (g.vehicle == null) {
+                if (now < g.next) continue;
+                List<String> l = MOTOR.get(g.side).getOrDefault(g.pad.kind(), List.of()).stream().filter(plugin.defs().vehicles::containsKey).toList();
+                if (l.isEmpty()) continue;
+                Location at = ground(g.pad.x(), g.pad.z());
+                at.setYaw(g.pad.yaw());
+                if (fighters.values().stream().anyMatch(f -> f.present() && f.location().distanceSquared(at) < 9)) continue;
+                g.vehicle = plugin.vehicles().deploy(l.get(random.nextInt(l.size())), at, g.side);
+                if (g.vehicle != null) g.vehicle.kind = g.pad.kind();
+                g.idle = now;
+                continue;
+            }
+            Vehicle v = g.vehicle;
+            boolean used = v.driver() != null || v.crew != null;
+            if (used) g.idle = now;
+            boolean away = v.location().distanceSquared(ground(g.pad.x(), g.pad.z())) > 20 * 20;
+            if (away && now - g.idle > 1800) { plugin.vehicles().discard(v); continue; }       // 乗り捨てられた車両は片付ける
+            if (!used && !away && v.side != g.side && now - g.idle > 600) v.side = g.side;                    // 奪われたまま放置された車両は元の軍へ戻す
+            if (!used && v.needsAmmo() && !away) v.refill();
+            // NPC の乗員: 拠点へ向かえる地上戦闘車両だけ
+            if (used || away || now - g.idle < 300 || v.side != g.side || !v.def().ground() || v.arms().isEmpty() || !List.of("tank", "ifv", "light").contains(g.pad.kind())) continue;
+            // 同じ車種の最後の1台は、プレイヤーのために残す
+            if (garages.stream().noneMatch(o -> o != g && o.side == g.side && o.pad.kind().equals(g.pad.kind()) && o.vehicle != null && empty(o.vehicle) && o.vehicle.side == g.side && o.vehicle.location().distanceSquared(ground(o.pad.x(), o.pad.z())) < 20 * 20)) continue;
+            crew(v, g.side, 70);
+        }
+    }
+
+    /** range 以内の NPC を乗せる。side が null ならどちらの軍でもよい */
+    private void crew(Vehicle v, Side side, double range) {
+        int max = plugin.getConfig().getInt("game.bot-vehicles", 8);
+        fighters.values().stream().filter(f -> f instanceof Bot b && (side == null || b.side == side) && b.present() && b.vehicle == null && b.squad != null && b.squad.goal != null
+                        && fighters.values().stream().filter(o -> o instanceof Bot c && c.side == b.side && c.vehicle != null).count() < max)
+                .min(Comparator.comparingDouble(f -> f.location().distanceSquared(v.location()))).filter(f -> f.location().distanceSquared(v.location()) < range * range)
+                .ifPresent(f -> ((Bot) f).board(v));
+    }
+
+    private List<String> motors(Side s, String kind) { return MOTOR.get(s).getOrDefault(kind, List.of()).stream().filter(plugin.defs().vehicles::containsKey).toList(); }
+    private static boolean empty(Vehicle v) { return v.alive() && v.crew == null && v.riders().isEmpty(); }
+
+    // ---- 前線の置き場
+    /** 設定 game.depots.<地図> の「拠点: [車種 台数]」を読む。ブレークスルーでは前線の出撃地点に置く */
+    private void depots() {
+        if (mode == Mode.BREAKTHROUGH) {
+            for (Side s : Side.values()) for (String e : plugin.getConfig().getStringList("game.front-depot")) depot("front", null, s, e);
+            return;
+        }
+        for (Flag f : flags) for (String e : plugin.getConfig().getStringList("game.depots." + map.id() + "." + f.key)) depot(f.key, f, null, e);
+    }
+
+    private void depot(String key, Flag f, Side s, String e) {
+        String[] a = e.trim().split("\\s+");
+        int n = 1;
+        try { if (a.length > 1) n = Integer.parseInt(a[1]); } catch (NumberFormatException x) { n = 0; }
+        if (!KINDS.containsKey(a[0]) || n < 1 || a[0].equals("jet")) { plugin.getLogger().warning("config.yml の車両置き場を読めません: " + e); return; }
+        Depot d = new Depot();
+        d.key = key + ":" + a[0];
+        d.kind = a[0];
+        d.flag = f;
+        d.side = s;
+        d.max = n;
+        depots.add(d);
+    }
+
+    /** 壊れた分の補充を予約し、乗り捨てられた車両は片付けて枠を戻す */
+    private void resupply(int now) {
+        int wait = plugin.getConfig().getInt("game.vehicle-respawn", 45) * 20;
+        for (Depot d : depots) for (Vehicle v : List.copyOf(d.out.keySet())) {
+            if (v.removed()) { d.out.remove(v); d.next = now + wait; continue; }
+            if (!empty(v)) { d.out.put(v, now); continue; }
+            Location at = v.location();
+            if (now - d.out.get(v) > 1800 && fighters.values().stream().noneMatch(f -> f instanceof Trooper && f.present() && f.location().distanceSquared(at) < 40 * 40)) { plugin.vehicles().discard(v); d.out.remove(v); }
+        }
+    }
+
+    /** この人が乗って出撃できる車両の一覧。使えない物も理由を付けて返す */
+    List<Ride> rides(Trooper t) {
+        List<Ride> out = new ArrayList<>();
+        int now = plugin.now(), wait = (rideAt.getOrDefault(t.id, 0) - now + 19) / 20;
+        for (String kind : KINDS.keySet()) {
+            String common = limit(t.side, kind);
+            if (common == null && wait > 0 && !kind.equals("light")) common = "あと " + wait + " 秒で要請可";
+            int max = 0, left = 0, next = Integer.MAX_VALUE;
+            Vehicle ready = null;
+            for (Garage g : garages) {
+                if (g.side != t.side || !g.pad.kind().equals(kind)) continue;
+                max++;
+                if (g.vehicle == null) next = Math.min(next, g.next);
+                else if (empty(g.vehicle) && g.vehicle.side == t.side && g.vehicle.location().distanceSquared(ground(g.pad.x(), g.pad.z())) < 20 * 20) { left++; if (ready == null) ready = g.vehicle; }
+            }
+            if (max > 0) out.add(new Ride("base:" + kind, "本拠地", kind, ready == null ? null : ready.def().id(), left, max,
+                    ready == null ? next == Integer.MAX_VALUE ? "すべて使用中" : "補充まで " + Math.max(1, (next - now + 19) / 20) + " 秒" : common, ready == null ? null : ready.location(), ready, null));
+            for (Depot d : depots) {
+                if (!d.kind.equals(kind) || d.flag != null && d.flag.owner != t.side || d.flag == null && (d.side != t.side || !forward(t.side))) continue;
+                List<String> l = motors(t.side, kind);
+                if (l.isEmpty()) continue;
+                if (d.type == null || !l.contains(d.type)) d.type = l.get(random.nextInt(l.size()));
+                int free = d.max - d.out.size();
+                String b = d.flag != null && d.flag.contested() ? "拠点が交戦中" : free <= 0 ? "すべて使用中" : now < d.next ? "補充まで " + (d.next - now + 19) / 20 + " 秒" : common;
+                out.add(new Ride(d.key, d.flag == null ? "前線基地" : "拠点 " + d.flag.key + " " + d.flag.name, kind, d.type, Math.max(0, free), d.max, b, d.flag == null ? bases.get(t.side) : d.flag.at, null, d));
+            }
+        }
+        return out;
+    }
+
+    /** 本拠地の車庫とは別の、前進した出撃地点を使っているか */
+    private boolean forward(Side s) {
+        MapDef.Base h = s == Side.BLUE ? map.blue() : map.red();
+        return bases.get(s).distanceSquared(ground(h.x(), h.z())) > 40 * 40;
+    }
+
+    /** 陣営全体で同時に動かせる数を超えているか */
+    private String limit(Side s, String kind) {
+        int max = plugin.getConfig().getInt("game.vehicle-limit." + kind, 0);
+        if (max <= 0) return null;
+        long n = plugin.vehicles().active().stream().filter(v -> v.side == s && kind.equals(v.kind) && v.world() == world && !empty(v)).count();
+        return n >= max ? "自軍の上限 " + max + " 台に達しています" : null;
+    }
+
+    /** 出撃待ちなら乗った状態で出撃し、戦場にいるなら近くの置き場から受け取って乗る。失敗の理由を返す(成功は null) */
+    String ride(Trooper t, String key) {
+        Player p = t.player();
+        Ride r = rides(t).stream().filter(x -> x.key().equals(key)).findFirst().orElse(null);
+        if (p == null || r == null) return "その車両は使えなくなりました";
+        if (r.block() != null) return r.block();
+        boolean fresh = !t.alive;
+        if (fresh ? !ready(t) : phase != Phase.PLAYING || !t.present()) return "いまは出撃できません";
+        if (!fresh) {
+            if (plugin.vehicles().riding(p) != null) return "先に今の車両から降りてください";
+            if (plugin.now() - t.hurtAt < 100) return "交戦中は受け取れません";
+            if (p.getLocation().distanceSquared(r.at()) > 60 * 60) return r.where() + " の近く(60m以内)で受け取れます";
+        }
+        Vehicle v = r.parked();
+        if (v == null) {
+            Location at = parking(r.at(), plugin.defs().vehicles.get(r.type()));
+            if (at == null) return "置き場がふさがっています";
+            v = plugin.vehicles().deploy(r.type(), at, t.side);
+            if (v == null) return "車両を用意できませんでした";
+            v.kind = r.kind();
+            Depot d = (Depot) r.depot();
+            d.out.put(v, plugin.now());
+            d.type = null;
+        }
+        Location seat = v.location();
+        if (fresh ? !land(t, seat) : !p.teleport(seat)) return "移動できませんでした";
+        if (!plugin.vehicles().enter(p, v)) p.teleport(scatter(new Spawn("ride", "", seat, null)));
+        if (!r.kind().equals("light")) rideAt.put(t.id, plugin.now() + plugin.getConfig().getInt("game.vehicle-cooldown", 60) * 20);
+        return null;
+    }
+
+    /** 車両を置ける平らな場所を中心の近くから探す */
+    private Location parking(Location c, Defs.VehicleDef d) {
+        for (int i = 0; i < 120; i++) {
+            double r = 5 + i * 0.2, a = random.nextDouble() * Math.PI * 2;
+            Location l = spot(c.getX() + Math.cos(a) * r, c.getZ() + Math.sin(a) * r, d);
+            if (l != null && Math.abs(l.getY() - c.getY()) < 6) return l;
+        }
+        return null;
+    }
+
+    /** (x,z) に置けるなら、車体が収まる向きを付けて返す */
+    private Location spot(double x, double z, Defs.VehicleDef d) {
+        int k = nav.cell(x, z);
+        if (!nav.wide(k)) return null;
+        Location l = new Location(world, nav.x(k) + 0.5, nav.y(k), nav.z(k) + 0.5);
+        double clear = d.len() / 2 + 2;
+        for (Vehicle v : plugin.vehicles().active()) if (v.world() == world && v.distance(l.toVector()) < clear) return null;
+        int start = random.nextInt(4);
+        for (int i = 0; i < 4; i++) {
+            int dx = new int[]{1, 0, -1, 0}[start + i & 3], dz = new int[]{0, 1, 0, -1}[start + i & 3];
+            boolean ok = true;
+            for (int s = -1; ok && s <= 1; s += 2) for (int e = 1; ok && e <= d.len() / 2; e++) { int n = nav.cell(l.getX() + dx * e * s, l.getZ() + dz * e * s); ok = nav.wide(n) && Math.abs(nav.y(n) - l.getY()) <= 1; }
+            if (!ok) continue;
+            for (int h = 2; ok && h < d.hei() + 1; h++) ok = l.clone().add(0, h, 0).getBlock().isPassable();
+            if (!ok) return null;
+            l.setYaw((float) Math.toDegrees(Math.atan2(-dx, dz)));
+            return l;
+        }
+        return null;
+    }
+
+    // ---- 自然に現れる車両
+    private void wild(int now) {
+        for (Wild w : List.copyOf(wild)) {
+            Vehicle v = w.vehicle;
+            if (v.removed()) { wild.remove(w); continue; }
+            if (!empty(v)) { w.idle = now; continue; }
+            Location at = v.location();
+            if (now - w.idle > 2400 && fighters.values().stream().noneMatch(f -> f instanceof Trooper && f.present() && f.location().distanceSquared(at) < 40 * 40)) { plugin.vehicles().discard(v); wild.remove(w); continue; }
+            if (v.side == null && now - w.idle > 400 && v.def().ground() && !v.arms().isEmpty()) crew(v, null, 30);
+        }
+        int every = plugin.getConfig().getInt("game.wild-vehicles.interval", 75) * 20, max = plugin.getConfig().getInt("game.wild-vehicles.max", 4);
+        if (every <= 0 || now < wildAt) return;
+        wildAt = now + every;
+        if (wild.size() >= max) return;
+        List<String> kinds = plugin.getConfig().getStringList("game.wild-vehicles.kinds").stream().filter(KINDS::containsKey).filter(k -> !k.equals("jet")).toList();
+        if (kinds.isEmpty()) return;
+        String kind = kinds.get(random.nextInt(kinds.size()));
+        List<String> l = motors(Side.values()[random.nextInt(2)], kind);
+        if (l.isEmpty()) return;
+        Defs.VehicleDef d = plugin.defs().vehicles.get(l.get(random.nextInt(l.size())));
+        for (int i = 0; i < 80; i++) {
+            Location at = spot(map.minX() + 20 + random.nextInt(map.maxX() - map.minX() - 40), map.minZ() + 20 + random.nextInt(map.maxZ() - map.minZ() - 40), d);
+            if (at == null || bases.values().stream().anyMatch(b -> b.distanceSquared(at) < 60 * 60) || fighters.values().stream().anyMatch(f -> f.present() && f.location().distanceSquared(at) < 25 * 25)) continue;
+            Flag near = flags.stream().filter(f -> f.open).min(Comparator.comparingDouble(f -> f.at.distanceSquared(at))).orElse(null);
+            int[] way = near == null ? null : route(near, true);
+            if (way == null) { wildAt = now + 20; return; }                  // 経路ができてから出す
+            if (d.ground() && way[nav.cell(at.getX(), at.getZ())] == Nav.FAR) continue;      // 出られない場所には置かない
+            Vehicle v = plugin.vehicles().deploy(d.id(), at, null);
+            if (v == null) return;
+            v.kind = kind;
+            Wild w = new Wild();
+            w.vehicle = v;
+            w.idle = now;
+            wild.add(w);
+            say(null, ChatColor.YELLOW + "無人の " + ChatColor.WHITE + d.name() + ChatColor.YELLOW + " が拠点 " + near.key + " (" + near.name + ") から " + Math.round(near.at.distance(at)) + "m の所に現れました。早い者勝ちで乗れます", null);
+            return;
+        }
+    }
+
+    // ------------------------------------------------------------ 表示
+    /** 右の情報欄。上から 戦力・拠点・ミニマップ(下地の行に続く行へ印を重ねる)・近くの拠点。行数は変えない */
+    private void hud(Trooper t, int now) {
+        Player p = t.player();
+        if (p == null || !t.entered) return;
+        List<String> l = new ArrayList<>();
+        int left = Math.max(0, plugin.getConfig().getInt("game.time-limit", 60) * 60 - (now - startedAt) / 20);
+        l.add(Side.BLUE.text() + ChatColor.WHITE + " " + (int) Math.ceil(tickets.get(Side.BLUE)) + "  " + Side.RED.text() + ChatColor.WHITE + " " + (mode == Mode.BREAKTHROUGH ? "防衛" : (int) Math.ceil(tickets.get(Side.RED))));
+        l.add(ChatColor.GRAY + "残り " + left / 60 + ":" + String.format("%02d", left % 60) + (mode == Mode.BREAKTHROUGH ? ChatColor.YELLOW + "  区画 " + (sector + 1) + "/" + map.sectors().size() : ""));
+        StringBuilder k = new StringBuilder();
+        for (Flag g : flags) k.append(g.contested() ? ChatColor.YELLOW : g.chat()).append(g.key).append(' ');
+        l.add(k.toString().trim());
+        l.add(Chart.ground(map));
+        StringBuilder m = new StringBuilder();
+        for (Flag g : flags) m.append(Chart.mark(map, g.at, Chart.FLAG + g.key.charAt(0) - 'A', g.contested() ? ChatColor.YELLOW : g.chat()));
+        for (Fighter f : fighters.values()) if (f != t && f.side == t.side && f.squad != t.squad && (f.present() || f.down)) mark(m, f, Chart.FRIEND, t.side.chat);
+        for (Fighter f : t.squad == null ? List.<Fighter>of() : t.squad.members) if (f != t && (f.present() || f.down)) mark(m, f, Chart.MATE, ChatColor.GREEN);
+        if (t.alive || t.down) m.append(Chart.mark(map, p.getLocation(), t.down ? Chart.DOWN : Chart.arrow(p.getLocation().getYaw()), ChatColor.WHITE));
+        l.add(m.toString());
+        for (int i = 2; i < Chart.ROWS; i++) l.add("");
+        Flag near = flags.stream().filter(g -> g.open).min(Comparator.comparingDouble(g -> g.at.getWorld() == p.getWorld() ? g.at.distanceSquared(p.getLocation()) : 0)).orElse(null);
+        l.add(near == null ? "" : (near.contested() ? ChatColor.YELLOW : near.chat()) + near.key + " " + near.name + (near.contested() ? " ⚔" : "") + (Math.abs(near.progress) < 100 && near.progress != 0 ? ChatColor.GRAY + " " + Math.round(Math.abs(near.progress)) + "%" : ""));
+        if (now % 100 < 5) t.hud = List.of();           // 取りこぼしに備え、ときどき全部送り直す
+        Nms.sidebar(p, "mw", t.hud, l);
+        t.hud = l;
+    }
+
+    private void mark(StringBuilder m, Fighter f, int kind, ChatColor c) {
+        Location l = f.location();
+        if (l != null && l.getWorld() == world) m.append(Chart.mark(map, l, f.down ? Chart.DOWN : kind, f.down ? ChatColor.RED : c));
+    }
+
+    private void display() {
+        for (Flag g : flags) {
+            g.label.setText(!g.open ? "" : g.chat() + "" + ChatColor.BOLD + g.key + "\n" + ChatColor.RESET + ChatColor.WHITE + g.name);
+            Material m = g.owner == null ? Material.WHITE_WOOL : g.owner.wool;
+            if (g.cloth.getBlock().getMaterial() != m) g.cloth.setBlock(m.createBlockData());
+            if (!g.open) continue;
+            Color c = g.owner == null ? Color.WHITE : g.owner.color;
+            for (int i = 0; i < 40; i++) {              // 占領できる範囲の輪
+                double a = Math.PI * 2 * i / 40;
+                int x = (int) Math.floor(g.at.getX() + Math.cos(a) * g.radius), z = (int) Math.floor(g.at.getZ() + Math.sin(a) * g.radius), k = nav.cell(x, z);
+                if (k >= 0) world.spawnParticle(Particle.DUST, x + 0.5, nav.y(k) + 0.3, z + 0.5, 1, 0, 0, 0, 0, new Particle.DustOptions(c, 1.6f));
+            }
+        }
+    }
+
+    void say(Side s, String text, String sound) {
+        for (Trooper t : troopers()) {
+            if (s != null && t.side != s || t.player() == null) continue;
+            t.player().sendMessage(text);
+            if (sound != null) t.player().playSound(t.player(), sound, SoundCategory.MASTER, 0.8f, 1);
+        }
+    }
+
+    private void announce(String title, String sub, String sound) {
+        for (Trooper t : troopers()) if (t.player() != null) {
+            t.player().sendTitle(title, sub, 5, 60, 15);
+            t.player().playSound(t.player(), sound, SoundCategory.MASTER, 0.8f, 1);
+        }
+    }
+
+    /** 実体と読み込み保持を片付ける。プレイヤーは先に外しておくこと */
+    void dispose() {
+        phase = Phase.ENDED;
+        for (Fighter f : List.copyOf(fighters.values())) { rescue.drop(f); if (f instanceof Bot b) b.remove(); }
+        fighters.clear();
+        for (Vehicle v : plugin.vehicles().all()) if (v.side != null || v.world() == world) plugin.vehicles().discard(v);
+        plugin.dogs().clearWorld(world);
+        for (Flag g : flags) { g.label.remove(); g.pole.remove(); g.cloth.remove(); }
+        world.removePluginChunkTickets(plugin);
+    }
+}

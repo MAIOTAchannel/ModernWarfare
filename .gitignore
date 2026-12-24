@@ -1,0 +1,10 @@
+target/
+build/
+run/
+__pycache__/
+*.iml
+.idea/
+# 生成物(tools/build.py で作り直せる)と作業メモ
+/resourcepack/
+/tools/briefs/
+/src/main/resources/ModernWarfare-ResourcePack.zip

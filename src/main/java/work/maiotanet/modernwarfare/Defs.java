@@ -1,0 +1,293 @@
+package work.maiotanet.modernwarfare;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import org.bukkit.Material;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.util.Vector;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.logging.Level;
+
+/** YAML と models.json から読み込む、変更されない定義 */
+public final class Defs {
+    public enum Homing { NONE, AIR, GROUND }
+    public enum Drive { TRACKED, WHEELED, HELI, QUAD, PLANE, STATIC, AUTO, DOG }
+
+    public record Weapon(String id, String name, double damage, double vehicle, double explosion, double speed, double gravity,
+                         double spread, double rpm, int mag, int reload, int total, int life, int pellets, String model,
+                         double modelScale, boolean trail, String beam, int burn, Homing homing, double lock, double turn,
+                         double airburst, boolean drop, boolean flare, boolean suicide, String sound, float pitch, float volume,
+                         double recoil, List<String> modes, double hip, double aim) {
+        static Weapon of(String id, ConfigurationSection s) {
+            return new Weapon(id, s.getString("name", id), s.getDouble("damage"), s.getDouble("vehicle"), s.getDouble("explosion"),
+                    s.getDouble("speed"), s.getDouble("gravity"), s.getDouble("spread"), Math.max(1, s.getDouble("rpm", 60)),
+                    Math.max(1, s.getInt("mag", 1)), s.getInt("reload", 40), s.getInt("total", 0), s.getInt("life", 40),
+                    Math.max(1, s.getInt("pellets", 1)), s.getString("model"), s.getDouble("model-scale", 1), s.getBoolean("trail"),
+                    s.getString("beam"), s.getInt("burn"), enumOf(Homing.class, s.getString("homing"), Homing.NONE),
+                    s.getDouble("lock", 100), s.getDouble("turn", 6), s.getDouble("airburst"), s.getBoolean("drop"),
+                    s.getBoolean("flare"), s.getBoolean("suicide"), s.getString("sound", "entity.firework_rocket.blast"),
+                    (float) s.getDouble("pitch", 1), (float) s.getDouble("volume", 2),
+                    s.getDouble("recoil", 0.6), s.getStringList("modes").isEmpty() ? List.of("auto") : List.copyOf(s.getStringList("modes")),
+                    s.getDouble("hip", 1), s.getDouble("aim", 0.35));
+        }
+
+        double range() { return speed * life; }
+        double interval() { return 1200 / rpm; }
+    }
+
+    /** モデルの1パーツ。座標は前=-Z 右=+X (m) */
+    public record Part(String name, String role, String parent, Vector pivot, List<Vector> muzzles, char axis, String model, double scale) {}
+
+    public record ModelInfo(String id, String kind, String group, double seat, double scale, double muzzle, double sight, List<Part> parts,
+                            Set<String> mounts) {
+        /** 部品の位置と大きさを k 倍にした車両 */
+        ModelInfo scaled(double k) {
+            if (k == 1) return this;
+            return new ModelInfo(id, kind, group, seat * k, scale, muzzle, sight, parts.stream().map(p -> new Part(p.name, p.role, p.parent, p.pivot.clone().multiply(k),
+                    p.muzzles.stream().map(m -> m.clone().multiply(k)).toList(), p.axis, p.model, p.scale * k)).toList(), mounts);
+        }
+    }
+
+    public record VehicleDef(String id, String name, Drive drive, double health, double armor, double speed, double climb, double stall,
+                             double turn, double turret, double pitchMin, double pitchMax, double elevate, int seats, boolean enclosed,
+                             boolean remote, boolean traverseBody, boolean intercept, double range, double recon, double len, double wid,
+                             double hei, List<Weapon> weapons, List<Vector> muzzles, List<Vector> pods, ModelInfo model) {
+        boolean flies() { return drive == Drive.HELI || drive == Drive.QUAD || drive == Drive.PLANE; }
+        boolean ground() { return drive == Drive.TRACKED || drive == Drive.WHEELED; }
+        boolean fixed() { return drive == Drive.STATIC || drive == Drive.AUTO; }
+    }
+
+    public record ItemDef(String id, String name, String type, String category, int stack, int amount, Map<Material, Integer> cost, ConfigurationSection data) {}
+
+    /** 銃の部品。rates は倍率 */
+    public record Attachment(String id, String name, String slot, String desc, List<String> classes, ConfigurationSection data) {
+        double rate(String k) { return data.getDouble(k, 1); }
+    }
+
+    public static final Map<String, String> SLOTS = new LinkedHashMap<>();
+    static {
+        SLOTS.put("optic", "照準器");
+        SLOTS.put("muzzle", "銃口");
+        SLOTS.put("under", "下部");
+        SLOTS.put("side", "側面");
+        SLOTS.put("mag", "弾倉・弾薬");
+    }
+
+    public final Map<String, Attachment> attachments = new LinkedHashMap<>();
+    private final Map<String, Weapon> tuned = new HashMap<>();
+    private final Map<String, ConfigurationSection> raw = new HashMap<>();
+    public final Map<String, Weapon> weapons = new LinkedHashMap<>();
+    public final Map<String, VehicleDef> vehicles = new LinkedHashMap<>();
+    public final Map<String, ItemDef> items = new LinkedHashMap<>();
+    public final Map<String, ModelInfo> models = new LinkedHashMap<>();
+    private final ModernWarfarePlugin plugin;
+
+    Defs(ModernWarfarePlugin plugin) {
+        this.plugin = plugin;
+        load();
+    }
+
+    void load() {
+        weapons.clear();
+        vehicles.clear();
+        items.clear();
+        models.clear();
+        attachments.clear();
+        tuned.clear();
+        raw.clear();
+        loadModels();
+        YamlConfiguration at = yaml("attachments.yml");
+        for (String id : at.getKeys(false)) {
+            ConfigurationSection s = section(at, id);
+            if (!SLOTS.containsKey(s.getString("slot", ""))) plugin.getLogger().warning("attachments.yml: " + id + " の slot が不明です");
+            else attachments.put(id, new Attachment(id, s.getString("name", id), s.getString("slot"), s.getString("desc", ""), s.getStringList("classes"), s));
+        }
+        YamlConfiguration w = yaml("weapons.yml");
+        for (String id : w.getKeys(false)) {
+            weapons.put(id, Weapon.of(id, section(w, id)));
+            raw.put(id, section(w, id));
+        }
+        YamlConfiguration g = yaml("guns.yml");         // 性能と品目を1行で書いた銃
+        for (String id : g.getKeys(false)) {
+            weapons.put(id, Weapon.of(id, section(g, id)));
+            raw.put(id, section(g, id));
+        }
+        YamlConfiguration v = yaml("vehicles.yml");
+        for (String id : v.getKeys(false)) {
+            ConfigurationSection s = section(v, id);
+            ModelInfo mi = models.get(id);
+            if (mi == null) {
+                plugin.getLogger().warning("vehicles.yml: モデルの無い車両を無視します: " + id);
+                continue;
+            }
+            List<Weapon> ws = new ArrayList<>();
+            for (String wid : s.getStringList("weapons")) {
+                if (weapons.containsKey(wid)) ws.add(weapons.get(wid));
+                else plugin.getLogger().warning("vehicles.yml: " + id + " の武器 " + wid + " は weapons.yml にありません");
+            }
+            List<Double> hb = s.getDoubleList("hitbox");
+            if (hb.size() < 3) hb = List.of(1.0, 1.0, 1.0);
+            Drive drive = enumOf(Drive.class, s.getString("type"), Drive.STATIC);
+            double k = switch (drive) { case TRACKED, WHEELED, HELI, PLANE -> Math.max(0.5, Math.min(2, plugin.getConfig().getDouble("vehicles.scale", 1.25))); default -> 1; };
+            mi = mi.scaled(k);
+            List<Double> p = s.getDoubleList("pitch");
+            if (p.size() < 2) p = List.of(-90.0, 90.0);
+            vehicles.put(id, new VehicleDef(id, s.getString("name", id), drive,
+                    s.getDouble("health", 100), s.getDouble("armor"), s.getDouble("speed"), s.getDouble("climb", 0.4), s.getDouble("stall", 0.5),
+                    s.getDouble("turn", 4), s.getDouble("turret", 6), p.get(0), p.get(1), s.getDouble("elevate"), s.getInt("seats"),
+                    s.getBoolean("enclosed"), s.getBoolean("remote"), s.getBoolean("traverse-body"), s.getBoolean("intercept"),
+                    s.getDouble("range", 32), s.getDouble("recon"), hb.get(0) * k, hb.get(1) * k, hb.get(2) * k, List.copyOf(ws),
+                    scale(vectors(s.getList("muzzles")), k), scale(vectors(s.getList("pods")), k), mi));
+            String cat = mi.group();
+            items.put(id, new ItemDef(id, s.getString("name", id), "vehicle", cat, 1, 1, cost(s, id), s));
+        }
+        YamlConfiguration it = yaml("items.yml");
+        for (String id : it.getKeys(false)) {
+            ConfigurationSection s = section(it, id);
+            String type = s.getString("type", "ammo");
+            if (type.equals("gun") && !weapons.containsKey(id)) {
+                plugin.getLogger().warning("items.yml: 銃 " + id + " の性能が weapons.yml にありません");
+                continue;
+            }
+            String cat = switch (type) {
+                case "gun", "melee" -> "guns";
+                case "throwable", "mine" -> "explosives";
+                case "gear" -> "gear";
+                default -> "supply";
+            };
+            items.put(id, new ItemDef(id, s.getString("name", id), type, cat, Math.max(1, Math.min(99, s.getInt("stack", 1))),
+                    Math.max(1, s.getInt("amount", 1)), cost(s, id), s));
+        }
+        for (String id : g.getKeys(false)) {
+            ConfigurationSection s = section(g, id);
+            if (models.containsKey(id)) items.put(id, new ItemDef(id, s.getString("name", id), "gun", "guns", 1, 1, cost(s, id), s));
+            else plugin.getLogger().warning("guns.yml: モデルの無い銃を無視します: " + id);
+        }
+    }
+
+    /** 部品を反映した銃の性能。att は「slot=id,…」 */
+    Weapon weapon(String gun, String att) {
+        if (att == null || att.isEmpty()) return weapons.get(gun);
+        return tuned.computeIfAbsent(gun + "|" + att, k -> {
+            ConfigurationSection base = raw.get(gun), out = new YamlConfiguration();
+            if (base == null) return weapons.get(gun);
+            base.getValues(false).forEach(out::set);
+            Weapon w = weapons.get(gun);
+            Map<String, Double> v = new HashMap<>(Map.of("spread", w.spread(), "recoil", w.recoil(), "damage", w.damage(), "vehicle", w.vehicle(),
+                    "speed", w.speed(), "volume", (double) w.volume(), "hip", w.hip(), "aim", w.aim()));
+            v.put("mag", (double) w.mag());
+            v.put("reload", (double) w.reload());
+            for (String id : Items.parse(att).values()) {
+                Attachment a = attachments.get(id);
+                if (a != null) v.replaceAll((n, x) -> x * a.rate(n));
+            }
+            v.put("mag", Math.max(w.mag(), Math.ceil(v.get("mag"))));
+            v.forEach((n, x) -> out.set(n, n.equals("mag") || n.equals("reload") ? (Object) (int) Math.round(x) : x));
+            for (String id : Items.parse(att).values()) {
+                Attachment a = attachments.get(id);
+                if (a != null && a.data().contains("sound")) out.set("sound", a.data().getString("sound"));
+            }
+            return Weapon.of(gun, out);
+        });
+    }
+
+    /** 取り付けられるか。見た目のある部品は取付点が要る */
+    boolean fits(String gun, Attachment a) {
+        ModelInfo m = models.get(gun);
+        ItemDef d = items.get(gun);
+        if (m == null || d == null || !a.classes().isEmpty() && !a.classes().contains(d.data().getString("class", ""))) return false;
+        Weapon w = weapons.get(gun);
+        if (a.slot().equals("mag")) return w.homing() == Homing.NONE && w.beam() == null && w.explosion() == 0
+                && (w.mag() > 2 || !a.data().contains("mag"));
+        return m.mounts().contains(a.slot());
+    }
+
+    private Map<Material, Integer> cost(ConfigurationSection s, String id) {
+        Map<Material, Integer> out = new LinkedHashMap<>();
+        ConfigurationSection c = s.getConfigurationSection("cost");
+        if (c != null) for (String k : c.getKeys(false)) {
+            Material m = Material.matchMaterial(k);
+            if (m == null) plugin.getLogger().warning(id + ": 不明な素材 " + k);
+            else out.put(m, c.getInt(k));
+        }
+        return out;
+    }
+
+    private YamlConfiguration yaml(String name) {
+        File f = new File(plugin.getDataFolder(), name);
+        if (!f.exists()) plugin.saveResource(name, false);
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+        if (y.getKeys(false).isEmpty()) {     // 書き間違いで読めない場合は同梱の値で動かす
+            plugin.getLogger().severe(name + " を読めないため、同梱の初期値を使います");
+            try (Reader r = new InputStreamReader(plugin.getResource(name), StandardCharsets.UTF_8)) {
+                return YamlConfiguration.loadConfiguration(r);
+            } catch (IOException e) {
+                plugin.getLogger().log(Level.SEVERE, name, e);
+            }
+        }
+        return y;
+    }
+
+    private static ConfigurationSection section(YamlConfiguration y, String id) {
+        ConfigurationSection s = y.getConfigurationSection(id);
+        return s != null ? s : new YamlConfiguration();
+    }
+
+    private void loadModels() {
+        try (Reader r = new InputStreamReader(plugin.getResource("models.json"), StandardCharsets.UTF_8)) {
+            JsonObject root = new Gson().fromJson(r, JsonObject.class);
+            for (Map.Entry<String, JsonElement> e : root.entrySet()) {
+                JsonObject o = e.getValue().getAsJsonObject();
+                List<Part> parts = new ArrayList<>();
+                if (o.has("parts")) for (JsonElement pe : o.getAsJsonArray("parts")) {
+                    JsonObject p = pe.getAsJsonObject();
+                    List<Vector> mz = new ArrayList<>();
+                    if (p.has("muzzle")) for (JsonElement m : p.getAsJsonArray("muzzle")) mz.add(vec(m.getAsJsonArray()));
+                    parts.add(new Part(p.get("name").getAsString(), p.get("role").getAsString(), p.has("parent") ? p.get("parent").getAsString() : null,
+                            vec(p.getAsJsonArray("pivot")), List.copyOf(mz), p.has("axis") ? p.get("axis").getAsString().charAt(0) : 'y',
+                            p.get("model").getAsString(), p.get("scale").getAsDouble()));
+                }
+                models.put(e.getKey(), new ModelInfo(e.getKey(), o.get("kind").getAsString(), o.has("group") ? o.get("group").getAsString() : "",
+                        num(o, "seat"), num(o, "scale"), num(o, "muzzle"), num(o, "sight"), List.copyOf(parts),
+                        o.has("mounts") ? Set.copyOf(o.getAsJsonObject("mounts").keySet()) : Set.of()));
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("models.json を読めません", e);
+        }
+    }
+
+    private static List<Vector> scale(List<Vector> l, double k) { return l.stream().map(v -> v.clone().multiply(k)).toList(); }
+
+    private static double num(JsonObject o, String k) { return o.has(k) ? o.get(k).getAsDouble() : 0; }
+
+    private static Vector vec(JsonArray a) { return new Vector(a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()); }
+
+    private static List<Vector> vectors(List<?> l) {
+        List<Vector> out = new ArrayList<>();
+        if (l != null) for (Object o : l) {
+            if (o instanceof List<?> a && a.size() == 3 && a.stream().allMatch(n -> n instanceof Number)) {
+                out.add(new Vector(((Number) a.get(0)).doubleValue(), ((Number) a.get(1)).doubleValue(), ((Number) a.get(2)).doubleValue()));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    private static <E extends Enum<E>> E enumOf(Class<E> c, String s, E def) {
+        if (s != null) for (E e : c.getEnumConstants()) if (e.name().equalsIgnoreCase(s)) return e;
+        return def;
+    }
+}

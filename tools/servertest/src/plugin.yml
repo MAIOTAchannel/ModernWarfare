@@ -1,0 +1,5 @@
+name: MWTest
+version: '1'
+main: mwtest.MWTest
+api-version: '26.3'
+depend: [ModernWarfare]

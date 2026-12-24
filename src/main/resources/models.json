@@ -1,0 +1,7283 @@
+{
+ "tank": {
+  "kind": "vehicle",
+  "dims": [
+   9.4,
+   3.6,
+   2.9
+  ],
+  "group": "ground",
+  "seat": 2.35,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/tank_hull",
+    "scale": 2.643478
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0,
+     1.45,
+     0.2
+    ],
+    "role": "yaw",
+    "model": "part/tank_turret",
+    "scale": 1.815652
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.42,
+     -1.45
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -4.3
+     ]
+    ],
+    "model": "part/tank_barrel",
+    "scale": 3.005217
+   }
+  ]
+ },
+ "mobile_gun": {
+  "kind": "vehicle",
+  "dims": [
+   8.6,
+   3.0,
+   2.9
+  ],
+  "group": "ground",
+  "seat": 2.4,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/mobile_gun_hull",
+    "scale": 2.852174
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0,
+     1.75,
+     0.7
+    ],
+    "role": "yaw",
+    "model": "part/mobile_gun_turret",
+    "scale": 1.558261
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.36,
+     -1.2
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -4.0
+     ]
+    ],
+    "model": "part/mobile_gun_barrel",
+    "scale": 2.782609
+   }
+  ]
+ },
+ "ifv": {
+  "kind": "vehicle",
+  "dims": [
+   6.8,
+   3.2,
+   3.0
+  ],
+  "group": "ground",
+  "seat": 2.5,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/ifv_hull",
+    "scale": 2.387281
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0,
+     1.95,
+     0.2
+    ],
+    "role": "yaw",
+    "model": "part/ifv_turret",
+    "scale": 0.93913
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.32,
+     -0.95
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -2.4
+     ]
+    ],
+    "model": "part/ifv_barrel",
+    "scale": 1.669565
+   }
+  ]
+ },
+ "aa_missile_vehicle": {
+  "kind": "vehicle",
+  "dims": [
+   6.6,
+   2.8,
+   3.6
+  ],
+  "group": "ground",
+  "seat": 2.2,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/aa_missile_vehicle_hull",
+    "scale": 2.427826
+   },
+   {
+    "name": "launcher",
+    "pivot": [
+     0,
+     2.05,
+     1.1
+    ],
+    "role": "yaw",
+    "model": "part/aa_missile_vehicle_launcher",
+    "scale": 1.113043
+   },
+   {
+    "name": "pods",
+    "pivot": [
+     0,
+     0.75,
+     0
+    ],
+    "role": "pitch",
+    "parent": "launcher",
+    "muzzle": [
+     [
+      -0.85,
+      0.2,
+      -1.3
+     ],
+     [
+      0.85,
+      0.2,
+      -1.3
+     ],
+     [
+      -0.85,
+      -0.2,
+      -1.3
+     ],
+     [
+      0.85,
+      -0.2,
+      -1.3
+     ]
+    ],
+    "model": "part/aa_missile_vehicle_pods",
+    "scale": 0.904348
+   }
+  ]
+ },
+ "spaag": {
+  "kind": "vehicle",
+  "dims": [
+   7.0,
+   3.4,
+   3.7
+  ],
+  "group": "ground",
+  "seat": 2.5,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/spaag_hull",
+    "scale": 2.476522
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0,
+     1.6,
+     0.3
+    ],
+    "role": "yaw",
+    "model": "part/spaag_turret",
+    "scale": 1.453913
+   },
+   {
+    "name": "barrels",
+    "pivot": [
+     0,
+     0.65,
+     -0.3
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      -1.35,
+      0,
+      -3.0
+     ],
+     [
+      1.35,
+      0,
+      -3.0
+     ]
+    ],
+    "model": "part/spaag_barrels",
+    "scale": 2.086957
+   }
+  ]
+ },
+ "mlrs": {
+  "kind": "vehicle",
+  "dims": [
+   7.0,
+   3.0,
+   3.4
+  ],
+  "group": "ground",
+  "seat": 2.3,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/mlrs_hull",
+    "scale": 2.475313
+   },
+   {
+    "name": "turntable",
+    "pivot": [
+     0,
+     1.55,
+     1.5
+    ],
+    "role": "yaw",
+    "model": "part/mlrs_turntable",
+    "scale": 0.869565
+   },
+   {
+    "name": "pod",
+    "pivot": [
+     0,
+     0.5,
+     0.9
+    ],
+    "role": "pitch",
+    "parent": "turntable",
+    "muzzle": [
+     [
+      -0.7,
+      0.75,
+      -2.7
+     ],
+     [
+      0.0,
+      0.75,
+      -2.7
+     ],
+     [
+      0.7,
+      0.75,
+      -2.7
+     ],
+     [
+      -0.7,
+      0.25,
+      -2.7
+     ],
+     [
+      0.0,
+      0.25,
+      -2.7
+     ],
+     [
+      0.7,
+      0.25,
+      -2.7
+     ]
+    ],
+    "model": "part/mlrs_pod",
+    "scale": 1.878261
+   }
+  ]
+ },
+ "sp_howitzer": {
+  "kind": "vehicle",
+  "dims": [
+   9.6,
+   3.4,
+   3.4
+  ],
+  "group": "ground",
+  "seat": 2.6,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/sp_howitzer_hull",
+    "scale": 2.782609
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0,
+     1.55,
+     1.2
+    ],
+    "role": "yaw",
+    "model": "part/sp_howitzer_turret",
+    "scale": 1.627826
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.75,
+     -1.6
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -5.2
+     ]
+    ],
+    "model": "part/sp_howitzer_barrel",
+    "scale": 3.62087
+   }
+  ]
+ },
+ "armored_car": {
+  "kind": "vehicle",
+  "dims": [
+   4.9,
+   2.3,
+   2.7
+  ],
+  "group": "ground",
+  "seat": 1.75,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/armored_car_hull",
+    "scale": 1.878261
+   },
+   {
+    "name": "ring",
+    "pivot": [
+     0,
+     1.95,
+     0.3
+    ],
+    "role": "yaw",
+    "model": "part/armored_car_ring",
+    "scale": 0.437947
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.35,
+     -0.2
+    ],
+    "role": "pitch",
+    "parent": "ring",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.35
+     ]
+    ],
+    "model": "part/armored_car_gun",
+    "scale": 0.93913
+   }
+  ]
+ },
+ "truck": {
+  "kind": "vehicle",
+  "dims": [
+   7.0,
+   2.5,
+   3.0
+  ],
+  "group": "ground",
+  "seat": 1.7,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/truck_hull",
+    "scale": 2.560343
+   }
+  ]
+ },
+ "heavy_mg": {
+  "kind": "vehicle",
+  "dims": [
+   1.9,
+   1.2,
+   1.4
+  ],
+  "group": "emplacement",
+  "seat": 0.9,
+  "parts": [
+   {
+    "name": "base",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/heavy_mg_base",
+    "scale": 0.681739
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     1.05,
+     0
+    ],
+    "role": "aim",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.25
+     ]
+    ],
+    "model": "part/heavy_mg_gun",
+    "scale": 0.871652
+   }
+  ]
+ },
+ "field_gun": {
+  "kind": "vehicle",
+  "dims": [
+   6.6,
+   2.4,
+   2.0
+  ],
+  "group": "emplacement",
+  "seat": 1.0,
+  "parts": [
+   {
+    "name": "base",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/field_gun_base",
+    "scale": 1.73913
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     1.15,
+     0
+    ],
+    "role": "pitch",
+    "muzzle": [
+     [
+      0,
+      0,
+      -4.1
+     ]
+    ],
+    "model": "part/field_gun_barrel",
+    "scale": 2.854261
+   }
+  ]
+ },
+ "mortar": {
+  "kind": "vehicle",
+  "dims": [
+   1.2,
+   0.9,
+   1.5
+  ],
+  "group": "emplacement",
+  "seat": 0.7,
+  "parts": [
+   {
+    "name": "base",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/mortar_base",
+    "scale": 1.043478
+   },
+   {
+    "name": "tube",
+    "pivot": [
+     0,
+     0.12,
+     0.25
+    ],
+    "role": "aim",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.4
+     ]
+    ],
+    "model": "part/mortar_tube",
+    "scale": 0.891826
+   }
+  ]
+ },
+ "atgm_launcher": {
+  "kind": "vehicle",
+  "dims": [
+   1.7,
+   1.2,
+   1.5
+  ],
+  "group": "emplacement",
+  "seat": 0.9,
+  "parts": [
+   {
+    "name": "base",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/atgm_launcher_base",
+    "scale": 0.716522
+   },
+   {
+    "name": "tube",
+    "pivot": [
+     0,
+     1.1,
+     0
+    ],
+    "role": "aim",
+    "muzzle": [
+     [
+      0,
+      0,
+      -0.9
+     ]
+    ],
+    "model": "part/atgm_launcher_tube",
+    "scale": 0.628174
+   }
+  ]
+ },
+ "aa_gun": {
+  "kind": "vehicle",
+  "dims": [
+   4.4,
+   2.4,
+   2.4
+  ],
+  "group": "emplacement",
+  "seat": 1.35,
+  "parts": [
+   {
+    "name": "base",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/aa_gun_base",
+    "scale": 1.206957
+   },
+   {
+    "name": "mount",
+    "pivot": [
+     0,
+     0.65,
+     0
+    ],
+    "role": "yaw",
+    "model": "part/aa_gun_mount",
+    "scale": 1.213913
+   },
+   {
+    "name": "barrels",
+    "pivot": [
+     0,
+     0.85,
+     -0.2
+    ],
+    "role": "pitch",
+    "parent": "mount",
+    "muzzle": [
+     [
+      -0.35,
+      0,
+      -2.5
+     ],
+     [
+      0.35,
+      0,
+      -2.5
+     ]
+    ],
+    "model": "part/aa_gun_barrels",
+    "scale": 1.741217
+   }
+  ]
+ },
+ "sam_launcher": {
+  "kind": "vehicle",
+  "dims": [
+   3.4,
+   2.4,
+   2.8
+  ],
+  "group": "emplacement",
+  "seat": 1.2,
+  "parts": [
+   {
+    "name": "base",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/sam_launcher_base",
+    "scale": 1.286957
+   },
+   {
+    "name": "mount",
+    "pivot": [
+     0,
+     0.7,
+     0
+    ],
+    "role": "yaw",
+    "model": "part/sam_launcher_mount",
+    "scale": 1.474783
+   },
+   {
+    "name": "rails",
+    "pivot": [
+     0,
+     1.1,
+     0.1
+    ],
+    "role": "pitch",
+    "parent": "mount",
+    "muzzle": [
+     [
+      -0.6,
+      0.25,
+      -1.6
+     ],
+     [
+      0.6,
+      0.25,
+      -1.6
+     ],
+     [
+      -0.6,
+      -0.25,
+      -1.6
+     ],
+     [
+      0.6,
+      -0.25,
+      -1.6
+     ]
+    ],
+    "model": "part/sam_launcher_rails",
+    "scale": 1.113043
+   }
+  ]
+ },
+ "ciws": {
+  "kind": "vehicle",
+  "dims": [
+   2.6,
+   1.6,
+   3.2
+  ],
+  "group": "emplacement",
+  "seat": 0,
+  "parts": [
+   {
+    "name": "base",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/ciws_base",
+    "scale": 0.730435
+   },
+   {
+    "name": "mount",
+    "pivot": [
+     0,
+     0.6,
+     0
+    ],
+    "role": "yaw",
+    "model": "part/ciws_mount",
+    "scale": 1.92
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     1.0,
+     -0.2
+    ],
+    "role": "pitch",
+    "parent": "mount",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.8
+     ]
+    ],
+    "model": "part/ciws_gun",
+    "scale": 1.252174
+   }
+  ]
+ },
+ "fighter": {
+  "kind": "vehicle",
+  "dims": [
+   12.6,
+   8.8,
+   3.6
+  ],
+  "group": "air",
+  "seat": 1.55,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/fighter_body",
+    "scale": 4.711331
+   }
+  ]
+ },
+ "attack_aircraft": {
+  "kind": "vehicle",
+  "dims": [
+   12.0,
+   12.4,
+   3.6
+  ],
+  "group": "air",
+  "seat": 1.7,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/attack_aircraft_body",
+    "scale": 4.878433
+   }
+  ]
+ },
+ "attack_heli": {
+  "kind": "vehicle",
+  "dims": [
+   12.4,
+   11.0,
+   3.9
+  ],
+  "group": "air",
+  "seat": 1.45,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/attack_heli_body",
+    "scale": 5.009715
+   },
+   {
+    "name": "rotor",
+    "pivot": [
+     0,
+     3.45,
+     -0.6
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/attack_heli_rotor",
+    "scale": 3.756522
+   },
+   {
+    "name": "tail_rotor",
+    "pivot": [
+     0.42,
+     2.85,
+     6.3
+    ],
+    "role": "rotor",
+    "axis": "x",
+    "model": "part/attack_heli_tail_rotor",
+    "scale": 0.431304
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.75,
+     -3.3
+    ],
+    "role": "aim",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.2
+     ]
+    ],
+    "model": "part/attack_heli_gun",
+    "scale": 0.834783
+   }
+  ]
+ },
+ "transport_heli": {
+  "kind": "vehicle",
+  "dims": [
+   13.4,
+   12.0,
+   4.0
+  ],
+  "group": "air",
+  "seat": 1.5,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/transport_heli_body",
+    "scale": 5.251732
+   },
+   {
+    "name": "rotor",
+    "pivot": [
+     0,
+     3.7,
+     -0.8
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/transport_heli_rotor",
+    "scale": 4.069565
+   },
+   {
+    "name": "tail_rotor",
+    "pivot": [
+     0.42,
+     3.1,
+     6.6
+    ],
+    "role": "rotor",
+    "axis": "x",
+    "model": "part/transport_heli_tail_rotor",
+    "scale": 0.431304
+   }
+  ]
+ },
+ "robot_dog": {
+  "kind": "vehicle",
+  "dims": [
+   1.3,
+   0.6,
+   1.05
+  ],
+  "group": "nextgen",
+  "seat": 0,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/robot_dog_body",
+    "scale": 0.696328
+   },
+   {
+    "name": "leg_fl",
+    "pivot": [
+     -0.22,
+     0.58,
+     -0.36
+    ],
+    "role": "leg",
+    "model": "part/robot_dog_leg_fl",
+    "scale": 0.403478
+   },
+   {
+    "name": "leg_fr",
+    "pivot": [
+     0.22,
+     0.58,
+     -0.36
+    ],
+    "role": "leg",
+    "model": "part/robot_dog_leg_fr",
+    "scale": 0.403478
+   },
+   {
+    "name": "leg_bl",
+    "pivot": [
+     -0.22,
+     0.58,
+     0.36
+    ],
+    "role": "leg",
+    "model": "part/robot_dog_leg_bl",
+    "scale": 0.403478
+   },
+   {
+    "name": "leg_br",
+    "pivot": [
+     0.22,
+     0.58,
+     0.36
+    ],
+    "role": "leg",
+    "model": "part/robot_dog_leg_br",
+    "scale": 0.403478
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.86,
+     0.02
+    ],
+    "role": "aim",
+    "muzzle": [
+     [
+      0,
+      0,
+      -0.6
+     ]
+    ],
+    "model": "part/robot_dog_gun",
+    "scale": 0.417391
+   }
+  ]
+ },
+ "recon_drone": {
+  "kind": "vehicle",
+  "dims": [
+   0.9,
+   0.9,
+   0.32
+  ],
+  "group": "nextgen",
+  "seat": 0.2,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/recon_drone_body",
+    "scale": 0.260972
+   },
+   {
+    "name": "rotor_fl",
+    "pivot": [
+     -0.32,
+     0.27,
+     -0.32
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/recon_drone_rotor_fl",
+    "scale": 0.121739
+   },
+   {
+    "name": "rotor_fr",
+    "pivot": [
+     0.32,
+     0.27,
+     -0.32
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/recon_drone_rotor_fr",
+    "scale": 0.121739
+   },
+   {
+    "name": "rotor_bl",
+    "pivot": [
+     -0.32,
+     0.27,
+     0.32
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/recon_drone_rotor_bl",
+    "scale": 0.121739
+   },
+   {
+    "name": "rotor_br",
+    "pivot": [
+     0.32,
+     0.27,
+     0.32
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/recon_drone_rotor_br",
+    "scale": 0.121739
+   }
+  ]
+ },
+ "kamikaze_drone": {
+  "kind": "vehicle",
+  "dims": [
+   0.95,
+   0.9,
+   0.34
+  ],
+  "group": "nextgen",
+  "seat": 0.2,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/kamikaze_drone_body",
+    "scale": 0.347826
+   },
+   {
+    "name": "rotor_fl",
+    "pivot": [
+     -0.32,
+     0.27,
+     -0.32
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/kamikaze_drone_rotor_fl",
+    "scale": 0.121739
+   },
+   {
+    "name": "rotor_fr",
+    "pivot": [
+     0.32,
+     0.27,
+     -0.32
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/kamikaze_drone_rotor_fr",
+    "scale": 0.121739
+   },
+   {
+    "name": "rotor_bl",
+    "pivot": [
+     -0.32,
+     0.27,
+     0.32
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/kamikaze_drone_rotor_bl",
+    "scale": 0.121739
+   },
+   {
+    "name": "rotor_br",
+    "pivot": [
+     0.32,
+     0.27,
+     0.32
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/kamikaze_drone_rotor_br",
+    "scale": 0.121739
+   }
+  ]
+ },
+ "strike_drone": {
+  "kind": "vehicle",
+  "dims": [
+   6.4,
+   9.6,
+   1.9
+  ],
+  "group": "nextgen",
+  "seat": 0.6,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/strike_drone_body",
+    "scale": 3.33913
+   },
+   {
+    "name": "prop",
+    "pivot": [
+     0,
+     1.0,
+     3.15
+    ],
+    "role": "rotor",
+    "axis": "z",
+    "model": "part/strike_drone_prop",
+    "scale": 0.382609
+   }
+  ]
+ },
+ "ugv": {
+  "kind": "vehicle",
+  "dims": [
+   2.0,
+   1.3,
+   1.5
+  ],
+  "group": "nextgen",
+  "seat": 0.7,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/ugv_hull",
+    "scale": 0.939556
+   },
+   {
+    "name": "mount",
+    "pivot": [
+     0,
+     0.72,
+     0.1
+    ],
+    "role": "yaw",
+    "model": "part/ugv_mount",
+    "scale": 0.542609
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.4,
+     -0.1
+    ],
+    "role": "pitch",
+    "parent": "mount",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.05
+     ]
+    ],
+    "model": "part/ugv_gun",
+    "scale": 0.730435
+   }
+  ]
+ },
+ "laser_turret": {
+  "kind": "vehicle",
+  "dims": [
+   1.8,
+   1.6,
+   2.4
+  ],
+  "group": "nextgen",
+  "seat": 0,
+  "parts": [
+   {
+    "name": "base",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/laser_turret_base",
+    "scale": 0.758261
+   },
+   {
+    "name": "mount",
+    "pivot": [
+     0,
+     0.7,
+     0
+    ],
+    "role": "yaw",
+    "model": "part/laser_turret_mount",
+    "scale": 0.77913
+   },
+   {
+    "name": "emitter",
+    "pivot": [
+     0,
+     0.95,
+     0
+    ],
+    "role": "pitch",
+    "parent": "mount",
+    "muzzle": [
+     [
+      0,
+      0,
+      -0.75
+     ]
+    ],
+    "model": "part/laser_turret_emitter",
+    "scale": 0.523418
+   }
+  ]
+ },
+ "m1a2": {
+  "kind": "vehicle",
+  "dims": [
+   9.8,
+   3.7,
+   3.0
+  ],
+  "group": "ground",
+  "seat": 2.35,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/m1a2_hull",
+    "scale": 2.782609
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.0,
+     1.42,
+     0.1
+    ],
+    "role": "yaw",
+    "model": "part/m1a2_turret",
+    "scale": 1.704348
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.38,
+     -1.5
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -4.4
+     ]
+    ],
+    "model": "part/m1a2_barrel",
+    "scale": 3.06087
+   }
+  ]
+ },
+ "leopard2": {
+  "kind": "vehicle",
+  "dims": [
+   10.6,
+   3.75,
+   3.05
+  ],
+  "group": "ground",
+  "seat": 2.4,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/leopard2_hull",
+    "scale": 2.685217
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.0,
+     1.48,
+     0.15
+    ],
+    "role": "yaw",
+    "model": "part/leopard2_turret",
+    "scale": 1.773913
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.4,
+     -1.35
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -5.5
+     ]
+    ],
+    "model": "part/leopard2_barrel",
+    "scale": 3.826087
+   }
+  ]
+ },
+ "type10": {
+  "kind": "vehicle",
+  "dims": [
+   9.1,
+   3.24,
+   2.8
+  ],
+  "group": "ground",
+  "seat": 2.2,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/type10_hull",
+    "scale": 2.372174
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.0,
+     1.34,
+     0.2
+    ],
+    "role": "yaw",
+    "model": "part/type10_turret",
+    "scale": 1.474783
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.36,
+     -1.25
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -4.63
+     ]
+    ],
+    "model": "part/type10_barrel",
+    "scale": 3.22087
+   }
+  ]
+ },
+ "t90m": {
+  "kind": "vehicle",
+  "dims": [
+   9.6,
+   3.7,
+   2.75
+  ],
+  "group": "ground",
+  "seat": 2.05,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/t90m_hull",
+    "scale": 3.095652
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.0,
+     1.22,
+     0.1
+    ],
+    "role": "yaw",
+    "model": "part/t90m_turret",
+    "scale": 1.6
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.34,
+     -1.2
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -4.75
+     ]
+    ],
+    "model": "part/t90m_barrel",
+    "scale": 3.304348
+   }
+  ]
+ },
+ "t72b3": {
+  "kind": "vehicle",
+  "dims": [
+   9.5,
+   3.6,
+   2.7
+  ],
+  "group": "ground",
+  "seat": 2.0,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/t72b3_hull",
+    "scale": 3.144348
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.0,
+     1.2,
+     0.05
+    ],
+    "role": "yaw",
+    "model": "part/t72b3_turret",
+    "scale": 1.843478
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.32,
+     -1.1
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -4.55
+     ]
+    ],
+    "model": "part/t72b3_barrel",
+    "scale": 3.165217
+   }
+  ]
+ },
+ "merkava4": {
+  "kind": "vehicle",
+  "dims": [
+   9.3,
+   3.72,
+   3.15
+  ],
+  "group": "ground",
+  "seat": 2.5,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/merkava4_hull",
+    "scale": 2.719185
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.0,
+     1.55,
+     0.75
+    ],
+    "role": "yaw",
+    "model": "part/merkava4_turret",
+    "scale": 1.571351
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.38,
+     -1.55
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -4.65
+     ]
+    ],
+    "model": "part/merkava4_barrel",
+    "scale": 3.234783
+   }
+  ]
+ },
+ "k2": {
+  "kind": "vehicle",
+  "dims": [
+   10.0,
+   3.6,
+   2.85
+  ],
+  "group": "ground",
+  "seat": 2.25,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/k2_hull",
+    "scale": 2.587826
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.0,
+     1.38,
+     0.15
+    ],
+    "role": "yaw",
+    "model": "part/k2_turret",
+    "scale": 1.721739
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.37,
+     -1.35
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -5.08
+     ]
+    ],
+    "model": "part/k2_barrel",
+    "scale": 3.533913
+   }
+  ]
+ },
+ "challenger2": {
+  "kind": "vehicle",
+  "dims": [
+   10.7,
+   3.6,
+   3.1
+  ],
+  "group": "ground",
+  "seat": 2.4,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/challenger2_hull",
+    "scale": 3.151304
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.0,
+     1.46,
+     0.1
+    ],
+    "role": "yaw",
+    "model": "part/challenger2_turret",
+    "scale": 1.808696
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.4,
+     -1.3
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -5.25
+     ]
+    ],
+    "model": "part/challenger2_barrel",
+    "scale": 3.652174
+   }
+  ]
+ },
+ "m2bradley": {
+  "kind": "vehicle",
+  "dims": [
+   6.6,
+   3.3,
+   3.25
+  ],
+  "group": "ground",
+  "seat": 2.5,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/m2bradley_hull",
+    "scale": 2.309565
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.18,
+     1.92,
+     0.2
+    ],
+    "role": "yaw",
+    "model": "part/m2bradley_turret",
+    "scale": 1.078261
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0.05,
+     0.36,
+     -0.85
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -2.65
+     ]
+    ],
+    "model": "part/m2bradley_barrel",
+    "scale": 1.843478
+   }
+  ]
+ },
+ "bmp2": {
+  "kind": "vehicle",
+  "dims": [
+   6.7,
+   3.2,
+   2.5
+  ],
+  "group": "ground",
+  "seat": 1.75,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/bmp2_hull",
+    "scale": 2.371359
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0.0,
+     1.36,
+     0.1
+    ],
+    "role": "yaw",
+    "model": "part/bmp2_turret",
+    "scale": 0.793043
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.25,
+     -0.6
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -2.85
+     ]
+    ],
+    "model": "part/bmp2_barrel",
+    "scale": 1.982609
+   }
+  ]
+ },
+ "puma": {
+  "kind": "vehicle",
+  "dims": [
+   7.4,
+   3.7,
+   3.45
+  ],
+  "group": "ground",
+  "seat": 2.55,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/puma_hull",
+    "scale": 2.580055
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     -0.2,
+     1.95,
+     0.35
+    ],
+    "role": "yaw",
+    "model": "part/puma_turret",
+    "scale": 1.071304
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0.1,
+     0.42,
+     -0.85
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -3.2
+     ]
+    ],
+    "model": "part/puma_barrel",
+    "scale": 2.226087
+   }
+  ]
+ },
+ "m113": {
+  "kind": "vehicle",
+  "dims": [
+   4.9,
+   2.7,
+   2.6
+  ],
+  "group": "ground",
+  "seat": 2.0,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/m113_hull",
+    "scale": 1.808696
+   },
+   {
+    "name": "ring",
+    "pivot": [
+     0.0,
+     1.82,
+     0.3
+    ],
+    "role": "yaw",
+    "model": "part/m113_ring",
+    "scale": 0.410435
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.3,
+     -0.2
+    ],
+    "role": "pitch",
+    "parent": "ring",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.1
+     ]
+    ],
+    "model": "part/m113_gun",
+    "scale": 0.765217
+   }
+  ]
+ },
+ "stryker": {
+  "kind": "vehicle",
+  "dims": [
+   7.0,
+   2.8,
+   3.2
+  ],
+  "group": "ground",
+  "seat": 2.35,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/stryker_hull",
+    "scale": 2.495746
+   },
+   {
+    "name": "ring",
+    "pivot": [
+     0,
+     2.25,
+     0.4
+    ],
+    "role": "yaw",
+    "model": "part/stryker_ring",
+    "scale": 0.473043
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.55,
+     -0.1
+    ],
+    "role": "pitch",
+    "parent": "ring",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.3
+     ]
+    ],
+    "model": "part/stryker_gun",
+    "scale": 0.834783
+   }
+  ]
+ },
+ "btr82a": {
+  "kind": "vehicle",
+  "dims": [
+   7.7,
+   2.9,
+   3.0
+  ],
+  "group": "ground",
+  "seat": 2.1,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/btr82a_hull",
+    "scale": 2.71943
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0,
+     1.9,
+     -0.5
+    ],
+    "role": "yaw",
+    "model": "part/btr82a_turret",
+    "scale": 0.737391
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     0.32,
+     -0.5
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      0,
+      0,
+      -2.2
+     ]
+    ],
+    "model": "part/btr82a_barrel",
+    "scale": 1.530435
+   }
+  ]
+ },
+ "type96": {
+  "kind": "vehicle",
+  "dims": [
+   6.9,
+   2.5,
+   2.8
+  ],
+  "group": "ground",
+  "seat": 2.2,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/type96_hull",
+    "scale": 2.486299
+   },
+   {
+    "name": "ring",
+    "pivot": [
+     0.45,
+     2.08,
+     -0.7
+    ],
+    "role": "yaw",
+    "model": "part/type96_ring",
+    "scale": 0.347826
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.34,
+     0
+    ],
+    "role": "pitch",
+    "parent": "ring",
+    "muzzle": [
+     [
+      0,
+      0,
+      -0.8
+     ]
+    ],
+    "model": "part/type96_gun",
+    "scale": 0.556522
+   }
+  ]
+ },
+ "humvee": {
+  "kind": "vehicle",
+  "dims": [
+   4.8,
+   2.3,
+   2.6
+  ],
+  "group": "ground",
+  "seat": 1.65,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/humvee_hull",
+    "scale": 1.808696
+   },
+   {
+    "name": "ring",
+    "pivot": [
+     0,
+     1.86,
+     0.25
+    ],
+    "role": "yaw",
+    "model": "part/humvee_ring",
+    "scale": 0.437785
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.4,
+     -0.15
+    ],
+    "role": "pitch",
+    "parent": "ring",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.2
+     ]
+    ],
+    "model": "part/humvee_gun",
+    "scale": 0.834783
+   }
+  ]
+ },
+ "mrap": {
+  "kind": "vehicle",
+  "dims": [
+   6.2,
+   2.6,
+   3.4
+  ],
+  "group": "ground",
+  "seat": 2.5,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/mrap_hull",
+    "scale": 2.365217
+   },
+   {
+    "name": "ring",
+    "pivot": [
+     0,
+     2.72,
+     0.7
+    ],
+    "role": "yaw",
+    "model": "part/mrap_ring",
+    "scale": 0.359513
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.42,
+     0
+    ],
+    "role": "pitch",
+    "parent": "ring",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.25
+     ]
+    ],
+    "model": "part/mrap_gun",
+    "scale": 0.834783
+   }
+  ]
+ },
+ "technical": {
+  "kind": "vehicle",
+  "dims": [
+   5.3,
+   2.0,
+   2.5
+  ],
+  "group": "ground",
+  "seat": 1.5,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/technical_hull",
+    "scale": 1.89913
+   },
+   {
+    "name": "mount",
+    "pivot": [
+     0,
+     1.0,
+     1.55
+    ],
+    "role": "yaw",
+    "model": "part/technical_mount",
+    "scale": 0.806957
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.98,
+     0
+    ],
+    "role": "pitch",
+    "parent": "mount",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.55
+     ]
+    ],
+    "model": "part/technical_gun",
+    "scale": 1.078261
+   }
+  ]
+ },
+ "rocket_technical": {
+  "kind": "vehicle",
+  "dims": [
+   5.4,
+   2.0,
+   2.6
+  ],
+  "group": "ground",
+  "seat": 1.5,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/rocket_technical_hull",
+    "scale": 1.933913
+   },
+   {
+    "name": "mount",
+    "pivot": [
+     0,
+     1.05,
+     1.55
+    ],
+    "role": "yaw",
+    "model": "part/rocket_technical_mount",
+    "scale": 0.570435
+   },
+   {
+    "name": "pod",
+    "pivot": [
+     0,
+     0.7,
+     0
+    ],
+    "role": "pitch",
+    "parent": "mount",
+    "muzzle": [
+     [
+      -0.3,
+      0.2,
+      -0.75
+     ],
+     [
+      -0.1,
+      0.2,
+      -0.75
+     ],
+     [
+      0.1,
+      0.2,
+      -0.75
+     ],
+     [
+      0.3,
+      0.2,
+      -0.75
+     ],
+     [
+      -0.3,
+      0,
+      -0.75
+     ],
+     [
+      -0.1,
+      0,
+      -0.75
+     ],
+     [
+      0.1,
+      0,
+      -0.75
+     ],
+     [
+      0.3,
+      0,
+      -0.75
+     ],
+     [
+      -0.3,
+      -0.2,
+      -0.75
+     ],
+     [
+      -0.1,
+      -0.2,
+      -0.75
+     ],
+     [
+      0.1,
+      -0.2,
+      -0.75
+     ],
+     [
+      0.3,
+      -0.2,
+      -0.75
+     ]
+    ],
+    "model": "part/rocket_technical_pod",
+    "scale": 0.591304
+   }
+  ]
+ },
+ "himars": {
+  "kind": "vehicle",
+  "dims": [
+   7.0,
+   2.5,
+   3.2
+  ],
+  "group": "ground",
+  "seat": 2.3,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/himars_hull",
+    "scale": 2.636522
+   },
+   {
+    "name": "turntable",
+    "pivot": [
+     0,
+     1.5,
+     1.75
+    ],
+    "role": "yaw",
+    "model": "part/himars_turntable",
+    "scale": 0.834783
+   },
+   {
+    "name": "pod",
+    "pivot": [
+     0,
+     0.5,
+     0.9
+    ],
+    "role": "pitch",
+    "parent": "turntable",
+    "muzzle": [
+     [
+      -0.68,
+      0.74,
+      -2.95
+     ],
+     [
+      0,
+      0.74,
+      -2.95
+     ],
+     [
+      0.68,
+      0.74,
+      -2.95
+     ],
+     [
+      -0.68,
+      0.26,
+      -2.95
+     ],
+     [
+      0,
+      0.26,
+      -2.95
+     ],
+     [
+      0.68,
+      0.26,
+      -2.95
+     ]
+    ],
+    "model": "part/himars_pod",
+    "scale": 2.052174
+   }
+  ]
+ },
+ "caesar": {
+  "kind": "vehicle",
+  "dims": [
+   10.0,
+   2.8,
+   3.7
+  ],
+  "group": "ground",
+  "seat": 2.2,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/caesar_hull",
+    "scale": 3.06087
+   },
+   {
+    "name": "mount",
+    "pivot": [
+     0,
+     1.5,
+     2.4
+    ],
+    "role": "yaw",
+    "model": "part/caesar_mount",
+    "scale": 1.245217
+   },
+   {
+    "name": "barrel",
+    "pivot": [
+     0,
+     1.65,
+     0
+    ],
+    "role": "pitch",
+    "parent": "mount",
+    "muzzle": [
+     [
+      0,
+      0,
+      -8.0
+     ]
+    ],
+    "model": "part/caesar_barrel",
+    "scale": 5.565217
+   }
+  ]
+ },
+ "pantsir": {
+  "kind": "vehicle",
+  "dims": [
+   8.6,
+   3.0,
+   4.4
+  ],
+  "group": "ground",
+  "seat": 2.4,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/pantsir_hull",
+    "scale": 3.245217
+   },
+   {
+    "name": "turret",
+    "pivot": [
+     0,
+     1.65,
+     1.6
+    ],
+    "role": "yaw",
+    "model": "part/pantsir_turret",
+    "scale": 1.913043
+   },
+   {
+    "name": "guns",
+    "pivot": [
+     0,
+     0.95,
+     0
+    ],
+    "role": "pitch",
+    "parent": "turret",
+    "muzzle": [
+     [
+      -0.93,
+      0.06,
+      -2.35
+     ],
+     [
+      0.93,
+      0.06,
+      -2.35
+     ],
+     [
+      -0.93,
+      -0.14,
+      -2.35
+     ],
+     [
+      0.93,
+      -0.14,
+      -2.35
+     ]
+    ],
+    "model": "part/pantsir_guns",
+    "scale": 1.634783
+   }
+  ]
+ },
+ "sam_truck": {
+  "kind": "vehicle",
+  "dims": [
+   8.8,
+   3.0,
+   4.0
+  ],
+  "group": "ground",
+  "seat": 2.3,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/sam_truck_hull",
+    "scale": 3.28
+   },
+   {
+    "name": "turntable",
+    "pivot": [
+     0,
+     1.55,
+     1.9
+    ],
+    "role": "yaw",
+    "model": "part/sam_truck_turntable",
+    "scale": 1.113043
+   },
+   {
+    "name": "pods",
+    "pivot": [
+     0,
+     0.65,
+     1.1
+    ],
+    "role": "pitch",
+    "parent": "turntable",
+    "muzzle": [
+     [
+      -0.55,
+      1.2,
+      -3.05
+     ],
+     [
+      0.55,
+      1.2,
+      -3.05
+     ],
+     [
+      -0.55,
+      0.34,
+      -3.05
+     ],
+     [
+      0.55,
+      0.34,
+      -3.05
+     ]
+    ],
+    "model": "part/sam_truck_pods",
+    "scale": 2.121739
+   }
+  ]
+ },
+ "buggy": {
+  "kind": "vehicle",
+  "dims": [
+   4.2,
+   2.1,
+   2.1
+  ],
+  "group": "ground",
+  "seat": 1.1,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/buggy_hull",
+    "scale": 1.78087
+   },
+   {
+    "name": "ring",
+    "pivot": [
+     0,
+     1.66,
+     0.15
+    ],
+    "role": "yaw",
+    "model": "part/buggy_ring",
+    "scale": 0.212174
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.22,
+     0
+    ],
+    "role": "pitch",
+    "parent": "ring",
+    "muzzle": [
+     [
+      0,
+      0,
+      -1.0
+     ]
+    ],
+    "model": "part/buggy_gun",
+    "scale": 0.695652
+   }
+  ]
+ },
+ "recon_bike": {
+  "kind": "vehicle",
+  "dims": [
+   2.2,
+   0.9,
+   1.3
+  ],
+  "group": "ground",
+  "seat": 0.95,
+  "parts": [
+   {
+    "name": "hull",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/recon_bike_hull",
+    "scale": 0.905178
+   }
+  ]
+ },
+ "f16": {
+  "kind": "vehicle",
+  "dims": [
+   12.55,
+   8.7,
+   4.2
+  ],
+  "group": "air",
+  "seat": 1.9,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/f16_body",
+    "scale": 4.58812
+   }
+  ]
+ },
+ "f15": {
+  "kind": "vehicle",
+  "dims": [
+   14.25,
+   9.9,
+   4.4
+  ],
+  "group": "air",
+  "seat": 2.0,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/f15_body",
+    "scale": 5.13257
+   }
+  ]
+ },
+ "f35b": {
+  "kind": "vehicle",
+  "dims": [
+   12.7,
+   9.2,
+   3.8
+  ],
+  "group": "air",
+  "seat": 1.85,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/f35b_body",
+    "scale": 4.65052
+   }
+  ]
+ },
+ "su27": {
+  "kind": "vehicle",
+  "dims": [
+   15.0,
+   10.3,
+   4.35
+  ],
+  "group": "air",
+  "seat": 2.0,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/su27_body",
+    "scale": 5.252174
+   }
+  ]
+ },
+ "mig29": {
+  "kind": "vehicle",
+  "dims": [
+   12.75,
+   8.9,
+   3.8
+  ],
+  "group": "air",
+  "seat": 1.85,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/mig29_body",
+    "scale": 4.626087
+   }
+  ]
+ },
+ "su25": {
+  "kind": "vehicle",
+  "dims": [
+   12.9,
+   11.8,
+   4.0
+  ],
+  "group": "air",
+  "seat": 1.9,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/su25_body",
+    "scale": 4.899361
+   }
+  ]
+ },
+ "ac130": {
+  "kind": "vehicle",
+  "dims": [
+   15.0,
+   20.2,
+   5.9
+  ],
+  "group": "air",
+  "seat": 2.2,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/ac130_body",
+    "scale": 7.01913
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.52,
+     -2.9
+    ],
+    "role": "aim",
+    "muzzle": [
+     [
+      0.1,
+      -0.08,
+      -1.35
+     ]
+    ],
+    "model": "part/ac130_gun",
+    "scale": 0.904348
+   },
+   {
+    "name": "prop1",
+    "pivot": [
+     -5.4,
+     2.84,
+     -3.42
+    ],
+    "role": "rotor",
+    "axis": "z",
+    "model": "part/ac130_prop1",
+    "scale": 0.730435
+   },
+   {
+    "name": "prop2",
+    "pivot": [
+     -2.7,
+     2.84,
+     -3.42
+    ],
+    "role": "rotor",
+    "axis": "z",
+    "model": "part/ac130_prop2",
+    "scale": 0.730435
+   },
+   {
+    "name": "prop3",
+    "pivot": [
+     2.7,
+     2.84,
+     -3.42
+    ],
+    "role": "rotor",
+    "axis": "z",
+    "model": "part/ac130_prop3",
+    "scale": 0.730435
+   },
+   {
+    "name": "prop4",
+    "pivot": [
+     5.4,
+     2.84,
+     -3.42
+    ],
+    "role": "rotor",
+    "axis": "z",
+    "model": "part/ac130_prop4",
+    "scale": 0.730435
+   }
+  ]
+ },
+ "ah1z": {
+  "kind": "vehicle",
+  "dims": [
+   12.4,
+   10.8,
+   3.85
+  ],
+  "group": "air",
+  "seat": 1.5,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/ah1z_body",
+    "scale": 4.948874
+   },
+   {
+    "name": "rotor",
+    "pivot": [
+     0,
+     3.72,
+     -0.3
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/ah1z_rotor",
+    "scale": 3.756522
+   },
+   {
+    "name": "tail_rotor",
+    "pivot": [
+     0.36,
+     2.75,
+     6.1
+    ],
+    "role": "rotor",
+    "axis": "x",
+    "model": "part/ah1z_tail_rotor",
+    "scale": 0.473043
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.8,
+     -3.2
+    ],
+    "role": "aim",
+    "muzzle": [
+     [
+      0,
+      -0.02,
+      -1.25
+     ]
+    ],
+    "model": "part/ah1z_gun",
+    "scale": 0.869565
+   }
+  ]
+ },
+ "mi24": {
+  "kind": "vehicle",
+  "dims": [
+   13.6,
+   10.8,
+   4.25
+  ],
+  "group": "air",
+  "seat": 1.55,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/mi24_body",
+    "scale": 5.582562
+   },
+   {
+    "name": "rotor",
+    "pivot": [
+     0,
+     3.98,
+     -0.4
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/mi24_rotor",
+    "scale": 4.104348
+   },
+   {
+    "name": "tail_rotor",
+    "pivot": [
+     -0.4,
+     3.45,
+     6.8
+    ],
+    "role": "rotor",
+    "axis": "x",
+    "model": "part/mi24_tail_rotor",
+    "scale": 0.521739
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     0,
+     0.52,
+     -4.55
+    ],
+    "role": "aim",
+    "muzzle": [
+     [
+      0,
+      -0.02,
+      -1.0
+     ]
+    ],
+    "model": "part/mi24_gun",
+    "scale": 0.695652
+   }
+  ]
+ },
+ "ka52": {
+  "kind": "vehicle",
+  "dims": [
+   12.75,
+   9.5,
+   4.8
+  ],
+  "group": "air",
+  "seat": 1.5,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/ka52_body",
+    "scale": 5.184619
+   },
+   {
+    "name": "rotor",
+    "pivot": [
+     0,
+     3.4,
+     -0.4
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/ka52_rotor",
+    "scale": 3.756522
+   },
+   {
+    "name": "rotor2",
+    "pivot": [
+     0,
+     4.4,
+     -0.4
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/ka52_rotor2",
+    "scale": 3.756522
+   },
+   {
+    "name": "gun",
+    "pivot": [
+     1.12,
+     0.9,
+     -1.3
+    ],
+    "role": "aim",
+    "muzzle": [
+     [
+      0,
+      -0.02,
+      -1.65
+     ]
+    ],
+    "model": "part/ka52_gun",
+    "scale": 1.147826
+   }
+  ]
+ },
+ "mi8": {
+  "kind": "vehicle",
+  "dims": [
+   15.0,
+   11.7,
+   4.55
+  ],
+  "group": "air",
+  "seat": 1.6,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/mi8_body",
+    "scale": 5.9839
+   },
+   {
+    "name": "rotor",
+    "pivot": [
+     0,
+     4.4,
+     -0.9
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/mi8_rotor",
+    "scale": 4.452174
+   },
+   {
+    "name": "tail_rotor",
+    "pivot": [
+     -0.4,
+     3.75,
+     7.45
+    ],
+    "role": "rotor",
+    "axis": "x",
+    "model": "part/mi8_tail_rotor",
+    "scale": 0.591304
+   }
+  ]
+ },
+ "mh6": {
+  "kind": "vehicle",
+  "dims": [
+   9.5,
+   7.0,
+   3.1
+  ],
+  "group": "air",
+  "seat": 1.35,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/mh6_body",
+    "scale": 3.801739
+   },
+   {
+    "name": "rotor",
+    "pivot": [
+     0,
+     2.92,
+     -0.45
+    ],
+    "role": "rotor",
+    "axis": "y",
+    "model": "part/mh6_rotor",
+    "scale": 2.782609
+   },
+   {
+    "name": "tail_rotor",
+    "pivot": [
+     -0.28,
+     1.92,
+     4.45
+    ],
+    "role": "rotor",
+    "axis": "x",
+    "model": "part/mh6_tail_rotor",
+    "scale": 0.382609
+   }
+  ]
+ },
+ "tb2": {
+  "kind": "vehicle",
+  "dims": [
+   6.0,
+   9.6,
+   2.0
+  ],
+  "group": "air",
+  "seat": 0.6,
+  "parts": [
+   {
+    "name": "body",
+    "pivot": [
+     0,
+     0,
+     0
+    ],
+    "role": "body",
+    "model": "part/tb2_body",
+    "scale": 3.346087
+   },
+   {
+    "name": "prop",
+    "pivot": [
+     0,
+     1.11,
+     1.4
+    ],
+    "role": "rotor",
+    "axis": "z",
+    "model": "part/tb2_prop",
+    "scale": 0.431304
+   }
+  ]
+ },
+ "assault_rifle": {
+  "kind": "gun",
+  "dims": [
+   0.86,
+   0.08,
+   0.3
+  ],
+  "scale": 0.389565,
+  "mounts": {
+   "muzzle": [
+    0.04,
+    -0.56
+   ],
+   "under": [
+    0.01,
+    -0.25
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.27
+   ]
+  },
+  "muzzle": 0.56,
+  "sight": 0.105
+ },
+ "battle_rifle": {
+  "kind": "gun",
+  "dims": [
+   0.92,
+   0.08,
+   0.31
+  ],
+  "scale": 0.433424,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.02
+   ],
+   "muzzle": [
+    0.045,
+    -0.62
+   ],
+   "under": [
+    0.012,
+    -0.36
+   ],
+   "side": [
+    0.03,
+    0.045,
+    -0.36
+   ]
+  },
+  "muzzle": 0.62,
+  "sight": 0.095
+ },
+ "marksman_rifle": {
+  "kind": "gun",
+  "dims": [
+   1.05,
+   0.08,
+   0.31
+  ],
+  "scale": 0.473043,
+  "mounts": {
+   "muzzle": [
+    0.043,
+    -0.68
+   ],
+   "under": [
+    0.01,
+    -0.3
+   ],
+   "side": [
+    0.03,
+    0.045,
+    -0.32
+   ]
+  },
+  "muzzle": 0.68,
+  "sight": 0.125
+ },
+ "sniper_rifle": {
+  "kind": "gun",
+  "dims": [
+   1.18,
+   0.09,
+   0.3
+  ],
+  "scale": 0.542609,
+  "mounts": {
+   "muzzle": [
+    0.048,
+    -0.78
+   ],
+   "under": [
+    -0.02,
+    -0.36
+   ]
+  },
+  "muzzle": 0.78,
+  "sight": 0.125
+ },
+ "anti_material_rifle": {
+  "kind": "gun",
+  "dims": [
+   1.42,
+   0.12,
+   0.36
+  ],
+  "scale": 0.64,
+  "mounts": {},
+  "muzzle": 0.92,
+  "sight": 0.14
+ },
+ "smg": {
+  "kind": "gun",
+  "dims": [
+   0.62,
+   0.07,
+   0.29
+  ],
+  "scale": 0.250435,
+  "mounts": {
+   "optic": [
+    0.07,
+    -0.04
+   ],
+   "muzzle": [
+    0.04,
+    -0.36
+   ],
+   "under": [
+    0.0,
+    -0.21
+   ],
+   "side": [
+    0.024,
+    0.035,
+    -0.21
+   ]
+  },
+  "muzzle": 0.36,
+  "sight": 0.09
+ },
+ "pdw": {
+  "kind": "gun",
+  "dims": [
+   0.52,
+   0.08,
+   0.27
+  ],
+  "scale": 0.18087,
+  "mounts": {
+   "muzzle": [
+    0.035,
+    -0.26
+   ]
+  },
+  "muzzle": 0.26,
+  "sight": 0.1
+ },
+ "pistol": {
+  "kind": "gun",
+  "dims": [
+   0.21,
+   0.04,
+   0.18
+  ],
+  "scale": 0.111443,
+  "mounts": {
+   "muzzle": [
+    0.025,
+    -0.16
+   ],
+   "side": [
+    0.012,
+    0.01,
+    -0.11
+   ]
+  },
+  "muzzle": 0.16,
+  "sight": 0.052
+ },
+ "heavy_pistol": {
+  "kind": "gun",
+  "dims": [
+   0.28,
+   0.05,
+   0.2
+  ],
+  "scale": 0.153252,
+  "mounts": {
+   "side": [
+    0.014,
+    0.005,
+    -0.15
+   ]
+  },
+  "muzzle": 0.22,
+  "sight": 0.058
+ },
+ "shotgun": {
+  "kind": "gun",
+  "dims": [
+   1.0,
+   0.07,
+   0.24
+  ],
+  "scale": 0.473043,
+  "mounts": {
+   "optic": [
+    0.066,
+    -0.06
+   ],
+   "muzzle": [
+    0.045,
+    -0.68
+   ],
+   "side": [
+    0.022,
+    0.03,
+    -0.16
+   ]
+  },
+  "muzzle": 0.68,
+  "sight": 0.075
+ },
+ "light_mg": {
+  "kind": "gun",
+  "dims": [
+   1.08,
+   0.15,
+   0.34
+  ],
+  "scale": 0.50087,
+  "mounts": {
+   "optic": [
+    0.086,
+    -0.1
+   ],
+   "muzzle": [
+    0.045,
+    -0.72
+   ],
+   "under": [
+    -0.01,
+    -0.27
+   ],
+   "side": [
+    0.03,
+    0.035,
+    -0.27
+   ]
+  },
+  "muzzle": 0.72,
+  "sight": 0.105
+ },
+ "grenade_launcher": {
+  "kind": "gun",
+  "dims": [
+   0.8,
+   0.12,
+   0.3
+  ],
+  "scale": 0.292522,
+  "mounts": {
+   "under": [
+    -0.02,
+    -0.27
+   ]
+  },
+  "muzzle": 0.42,
+  "sight": 0.1
+ },
+ "rocket_launcher": {
+  "kind": "gun",
+  "dims": [
+   1.35,
+   0.14,
+   0.38
+  ],
+  "scale": 0.591304,
+  "mounts": {},
+  "muzzle": 0.85,
+  "sight": 0.13
+ },
+ "guided_launcher": {
+  "kind": "gun",
+  "dims": [
+   1.15,
+   0.24,
+   0.4
+  ],
+  "scale": 0.418783,
+  "mounts": {},
+  "muzzle": 0.6,
+  "sight": 0.12
+ },
+ "aa_launcher": {
+  "kind": "gun",
+  "dims": [
+   1.5,
+   0.14,
+   0.36
+  ],
+  "scale": 0.593391,
+  "mounts": {},
+  "muzzle": 0.85,
+  "sight": 0.12
+ },
+ "railgun": {
+  "kind": "gun",
+  "dims": [
+   1.1,
+   0.13,
+   0.32
+  ],
+  "scale": 0.473043,
+  "mounts": {},
+  "muzzle": 0.68,
+  "sight": 0.12
+ },
+ "combat_knife": {
+  "kind": "melee",
+  "dims": [
+   0.32,
+   0.03,
+   0.07
+  ],
+  "scale": 0.160444
+ },
+ "frag_grenade": {
+  "kind": "throwable",
+  "dims": [
+   0.075,
+   0.075,
+   0.115
+  ],
+  "scale": 0.053391
+ },
+ "smoke_grenade": {
+  "kind": "throwable",
+  "dims": [
+   0.07,
+   0.07,
+   0.15
+  ],
+  "scale": 0.074087
+ },
+ "flashbang": {
+  "kind": "throwable",
+  "dims": [
+   0.065,
+   0.065,
+   0.145
+  ],
+  "scale": 0.066783
+ },
+ "incendiary_grenade": {
+  "kind": "throwable",
+  "dims": [
+   0.07,
+   0.07,
+   0.15
+  ],
+  "scale": 0.074087
+ },
+ "c4": {
+  "kind": "throwable",
+  "dims": [
+   0.12,
+   0.2,
+   0.28
+  ],
+  "scale": 0.098173
+ },
+ "landmine": {
+  "kind": "placed",
+  "dims": [
+   0.62,
+   0.62,
+   0.16
+  ],
+  "scale": 0.249739
+ },
+ "rifle_mag": {
+  "kind": "ammo",
+  "dims": [
+   0.07,
+   0.03,
+   0.2
+  ],
+  "scale": 0.072574
+ },
+ "pistol_mag": {
+  "kind": "ammo",
+  "dims": [
+   0.04,
+   0.025,
+   0.13
+  ],
+  "scale": 0.045217
+ },
+ "sniper_mag": {
+  "kind": "ammo",
+  "dims": [
+   0.09,
+   0.035,
+   0.1
+  ],
+  "scale": 0.034783
+ },
+ "shotgun_shells": {
+  "kind": "ammo",
+  "dims": [
+   0.1,
+   0.14,
+   0.08
+  ],
+  "scale": 0.048696
+ },
+ "mg_belt": {
+  "kind": "ammo",
+  "dims": [
+   0.14,
+   0.2,
+   0.18
+  ],
+  "scale": 0.069565
+ },
+ "grenade_rounds": {
+  "kind": "ammo",
+  "dims": [
+   0.1,
+   0.16,
+   0.12
+  ],
+  "scale": 0.055652
+ },
+ "rocket_ammo": {
+  "kind": "ammo",
+  "dims": [
+   0.75,
+   0.12,
+   0.12
+  ],
+  "scale": 0.26087
+ },
+ "missile_ammo": {
+  "kind": "ammo",
+  "dims": [
+   0.9,
+   0.16,
+   0.16
+  ],
+  "scale": 0.314435
+ },
+ "battery_cell": {
+  "kind": "ammo",
+  "dims": [
+   0.1,
+   0.14,
+   0.18
+  ],
+  "scale": 0.063304
+ },
+ "ammo_crate": {
+  "kind": "ammo",
+  "dims": [
+   0.45,
+   0.7,
+   0.42
+  ],
+  "scale": 0.243478
+ },
+ "combat_helmet": {
+  "kind": "head",
+  "dims": [
+   0.66,
+   0.62,
+   0.44
+  ],
+  "scale": 0.243478
+ },
+ "heavy_helmet": {
+  "kind": "head",
+  "dims": [
+   0.68,
+   0.66,
+   0.62
+  ],
+  "scale": 0.243478
+ },
+ "night_vision": {
+  "kind": "head",
+  "dims": [
+   0.8,
+   0.6,
+   0.42
+  ],
+  "scale": 0.333913
+ },
+ "gas_mask": {
+  "kind": "head",
+  "dims": [
+   0.7,
+   0.62,
+   0.62
+  ],
+  "scale": 0.292174
+ },
+ "light_vest": {
+  "kind": "wear",
+  "dims": [
+   0.3,
+   0.5,
+   0.56
+  ],
+  "scale": 0.194783
+ },
+ "plate_carrier": {
+  "kind": "wear",
+  "dims": [
+   0.36,
+   0.56,
+   0.62
+  ],
+  "scale": 0.215652
+ },
+ "tactical_pants": {
+  "kind": "wear",
+  "dims": [
+   0.28,
+   0.44,
+   0.68
+  ],
+  "scale": 0.236522
+ },
+ "combat_boots": {
+  "kind": "wear",
+  "dims": [
+   0.32,
+   0.32,
+   0.32
+  ],
+  "scale": 0.111304
+ },
+ "medkit": {
+  "kind": "tool",
+  "dims": [
+   0.16,
+   0.4,
+   0.3
+  ],
+  "scale": 0.13913
+ },
+ "repair_kit": {
+  "kind": "tool",
+  "dims": [
+   0.24,
+   0.5,
+   0.32
+  ],
+  "scale": 0.173913
+ },
+ "drone_controller": {
+  "kind": "tool",
+  "dims": [
+   0.18,
+   0.36,
+   0.16
+  ],
+  "scale": 0.125217
+ },
+ "binoculars": {
+  "kind": "tool",
+  "dims": [
+   0.18,
+   0.2,
+   0.1
+  ],
+  "scale": 0.070957
+ },
+ "shell": {
+  "kind": "projectile",
+  "dims": [
+   0.6,
+   0.13,
+   0.13
+  ],
+  "scale": 0.208696
+ },
+ "rocket": {
+  "kind": "projectile",
+  "dims": [
+   1.1,
+   0.3,
+   0.3
+  ],
+  "scale": 0.382609
+ },
+ "missile": {
+  "kind": "projectile",
+  "dims": [
+   1.9,
+   0.55,
+   0.55
+  ],
+  "scale": 0.66087
+ },
+ "mortar_bomb": {
+  "kind": "projectile",
+  "dims": [
+   0.45,
+   0.14,
+   0.14
+  ],
+  "scale": 0.156522
+ },
+ "bomb": {
+  "kind": "projectile",
+  "dims": [
+   1.7,
+   0.55,
+   0.55
+  ],
+  "scale": 0.591304
+ },
+ "m4a1": {
+  "kind": "gun",
+  "dims": [
+   0.84,
+   0.062,
+   0.306
+  ],
+  "scale": 0.382609,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.55
+   ],
+   "under": [
+    0.006,
+    -0.285
+   ],
+   "side": [
+    0.031,
+    0.04,
+    -0.285
+   ]
+  },
+  "muzzle": 0.55,
+  "sight": 0.12
+ },
+ "m16a4": {
+  "kind": "gun",
+  "dims": [
+   1.01,
+   0.062,
+   0.337
+  ],
+  "scale": 0.473043,
+  "mounts": {
+   "optic": [
+    0.133,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.68
+   ],
+   "under": [
+    0.006,
+    -0.295
+   ],
+   "side": [
+    0.031,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.68,
+  "sight": 0.15
+ },
+ "hk416": {
+  "kind": "gun",
+  "dims": [
+   0.86,
+   0.051,
+   0.295
+  ],
+  "scale": 0.389565,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.56
+   ],
+   "under": [
+    0.006,
+    -0.295
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.56,
+  "sight": 0.112
+ },
+ "mk18": {
+  "kind": "gun",
+  "dims": [
+   0.7,
+   0.062,
+   0.281
+  ],
+  "scale": 0.29913,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.43
+   ],
+   "under": [
+    0.006,
+    -0.265
+   ],
+   "side": [
+    0.031,
+    0.04,
+    -0.265
+   ]
+  },
+  "muzzle": 0.43,
+  "sight": 0.114
+ },
+ "ak74m": {
+  "kind": "gun",
+  "dims": [
+   0.92,
+   0.067,
+   0.294
+  ],
+  "scale": 0.417391,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.6
+   ],
+   "under": [
+    0.0,
+    -0.27
+   ],
+   "side": [
+    0.023,
+    0.04,
+    -0.27
+   ]
+  },
+  "muzzle": 0.6,
+  "sight": 0.098
+ },
+ "ak12": {
+  "kind": "gun",
+  "dims": [
+   0.91,
+   0.064,
+   0.296
+  ],
+  "scale": 0.417391,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.6
+   ],
+   "under": [
+    0.006,
+    -0.295
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.6,
+  "sight": 0.11
+ },
+ "akm": {
+  "kind": "gun",
+  "dims": [
+   0.913,
+   0.067,
+   0.314
+  ],
+  "scale": 0.419184,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.6
+   ],
+   "under": [
+    0.0,
+    -0.275
+   ],
+   "side": [
+    0.023,
+    0.04,
+    -0.275
+   ]
+  },
+  "muzzle": 0.6,
+  "sight": 0.098
+ },
+ "aks74u": {
+  "kind": "gun",
+  "dims": [
+   0.68,
+   0.067,
+   0.287
+  ],
+  "scale": 0.271304,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.04
+   ],
+   "muzzle": [
+    0.04,
+    -0.39
+   ],
+   "under": [
+    0.0,
+    -0.225
+   ],
+   "side": [
+    0.023,
+    0.04,
+    -0.225
+   ]
+  },
+  "muzzle": 0.39,
+  "sight": 0.1
+ },
+ "type89": {
+  "kind": "gun",
+  "dims": [
+   0.92,
+   0.052,
+   0.296
+  ],
+  "scale": 0.417391,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.6
+   ],
+   "under": [
+    0.0,
+    -0.28
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.28
+   ]
+  },
+  "muzzle": 0.6,
+  "sight": 0.108
+ },
+ "type20": {
+  "kind": "gun",
+  "dims": [
+   0.84,
+   0.074,
+   0.286
+  ],
+  "scale": 0.368696,
+  "mounts": {
+   "optic": [
+    0.083,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.53
+   ],
+   "under": [
+    0.006,
+    -0.28
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.28
+   ]
+  },
+  "muzzle": 0.53,
+  "sight": 0.108
+ },
+ "t91": {
+  "kind": "gun",
+  "dims": [
+   0.86,
+   0.058,
+   0.33
+  ],
+  "scale": 0.389565,
+  "mounts": {
+   "optic": [
+    0.131,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.56
+   ],
+   "under": [
+    0.008,
+    -0.275
+   ],
+   "side": [
+    0.026,
+    0.04,
+    -0.275
+   ]
+  },
+  "muzzle": 0.56,
+  "sight": 0.148
+ },
+ "x95": {
+  "kind": "gun",
+  "dims": [
+   0.74,
+   0.06,
+   0.311
+  ],
+  "scale": 0.278261,
+  "mounts": {
+   "optic": [
+    0.078,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.4
+   ],
+   "under": [
+    0.006,
+    -0.225
+   ],
+   "side": [
+    0.03,
+    0.04,
+    -0.225
+   ]
+  },
+  "muzzle": 0.4,
+  "sight": 0.112
+ },
+ "scarl": {
+  "kind": "gun",
+  "dims": [
+   0.86,
+   0.065,
+   0.289
+  ],
+  "scale": 0.382609,
+  "mounts": {
+   "optic": [
+    0.083,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.55
+   ],
+   "under": [
+    0.006,
+    -0.28
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.28
+   ]
+  },
+  "muzzle": 0.55,
+  "sight": 0.112
+ },
+ "auga3": {
+  "kind": "gun",
+  "dims": [
+   0.81,
+   0.054,
+   0.315
+  ],
+  "scale": 0.326957,
+  "mounts": {
+   "optic": [
+    0.074,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.47
+   ],
+   "under": [
+    -0.0304,
+    -0.21
+   ],
+   "side": [
+    0.026,
+    0.04,
+    -0.21
+   ]
+  },
+  "muzzle": 0.47,
+  "sight": 0.108
+ },
+ "famas": {
+  "kind": "gun",
+  "dims": [
+   0.76,
+   0.054,
+   0.326
+  ],
+  "scale": 0.292174,
+  "mounts": {
+   "optic": [
+    0.146,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.42
+   ],
+   "under": [
+    -0.006,
+    -0.21
+   ],
+   "side": [
+    0.023,
+    0.04,
+    -0.21
+   ]
+  },
+  "muzzle": 0.42,
+  "sight": 0.132
+ },
+ "g36k": {
+  "kind": "gun",
+  "dims": [
+   0.82,
+   0.062,
+   0.34
+  ],
+  "scale": 0.361739,
+  "mounts": {
+   "optic": [
+    0.104,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.52
+   ],
+   "under": [
+    0.0,
+    -0.28
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.28
+   ]
+  },
+  "muzzle": 0.52,
+  "sight": 0.128
+ },
+ "qbz191": {
+  "kind": "gun",
+  "dims": [
+   0.84,
+   0.064,
+   0.306
+  ],
+  "scale": 0.382609,
+  "mounts": {
+   "optic": [
+    0.083,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.55
+   ],
+   "under": [
+    0.006,
+    -0.295
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.55,
+  "sight": 0.114
+ },
+ "qbz95": {
+  "kind": "gun",
+  "dims": [
+   0.78,
+   0.054,
+   0.356
+  ],
+  "scale": 0.313043,
+  "mounts": {
+   "optic": [
+    0.134,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.45
+   ],
+   "under": [
+    -0.0305,
+    -0.215
+   ],
+   "side": [
+    0.026,
+    0.04,
+    -0.215
+   ]
+  },
+  "muzzle": 0.45,
+  "sight": 0.15
+ },
+ "ace": {
+  "kind": "gun",
+  "dims": [
+   0.88,
+   0.085,
+   0.334
+  ],
+  "scale": 0.396522,
+  "mounts": {
+   "optic": [
+    0.073,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.57
+   ],
+   "under": [
+    0.006,
+    -0.285
+   ],
+   "side": [
+    0.031,
+    0.04,
+    -0.285
+   ]
+  },
+  "muzzle": 0.57,
+  "sight": 0.108
+ },
+ "sg550": {
+  "kind": "gun",
+  "dims": [
+   0.93,
+   0.052,
+   0.314
+  ],
+  "scale": 0.431304,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.62
+   ],
+   "under": [
+    0.0,
+    -0.265
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.265
+   ]
+  },
+  "muzzle": 0.62,
+  "sight": 0.112
+ },
+ "mcx": {
+  "kind": "gun",
+  "dims": [
+   0.87,
+   0.052,
+   0.29
+  ],
+  "scale": 0.417391,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.6
+   ],
+   "under": [
+    0.006,
+    -0.275
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.275
+   ]
+  },
+  "muzzle": 0.6,
+  "sight": 0.112
+ },
+ "bren2": {
+  "kind": "gun",
+  "dims": [
+   0.78,
+   0.064,
+   0.295
+  ],
+  "scale": 0.34087,
+  "mounts": {
+   "optic": [
+    0.083,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.49
+   ],
+   "under": [
+    0.006,
+    -0.265
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.265
+   ]
+  },
+  "muzzle": 0.49,
+  "sight": 0.11
+ },
+ "grot": {
+  "kind": "gun",
+  "dims": [
+   0.85,
+   0.055,
+   0.297
+  ],
+  "scale": 0.382609,
+  "mounts": {
+   "optic": [
+    0.078,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.55
+   ],
+   "under": [
+    0.006,
+    -0.29
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.29
+   ]
+  },
+  "muzzle": 0.55,
+  "sight": 0.112
+ },
+ "l85a3": {
+  "kind": "gun",
+  "dims": [
+   0.81,
+   0.054,
+   0.318
+  ],
+  "scale": 0.32,
+  "mounts": {
+   "optic": [
+    0.074,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.46
+   ],
+   "under": [
+    -0.006,
+    -0.22
+   ],
+   "side": [
+    0.023,
+    0.04,
+    -0.22
+   ]
+  },
+  "muzzle": 0.46,
+  "sight": 0.11
+ },
+ "arx160": {
+  "kind": "gun",
+  "dims": [
+   0.83,
+   0.063,
+   0.294
+  ],
+  "scale": 0.361739,
+  "mounts": {
+   "optic": [
+    0.078,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.52
+   ],
+   "under": [
+    0.009,
+    -0.275
+   ],
+   "side": [
+    0.028,
+    0.04,
+    -0.275
+   ]
+  },
+  "muzzle": 0.52,
+  "sight": 0.114
+ },
+ "k2c1": {
+  "kind": "gun",
+  "dims": [
+   0.93,
+   0.063,
+   0.304
+  ],
+  "scale": 0.431304,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.62
+   ],
+   "under": [
+    0.006,
+    -0.28
+   ],
+   "side": [
+    0.031,
+    0.04,
+    -0.28
+   ]
+  },
+  "muzzle": 0.62,
+  "sight": 0.118
+ },
+ "an94": {
+  "kind": "gun",
+  "dims": [
+   0.96,
+   0.069,
+   0.296
+  ],
+  "scale": 0.445217,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.03
+   ],
+   "muzzle": [
+    0.04,
+    -0.64
+   ],
+   "under": [
+    0.0,
+    -0.29
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.29
+   ]
+  },
+  "muzzle": 0.64,
+  "sight": 0.1
+ },
+ "f2000": {
+  "kind": "gun",
+  "dims": [
+   0.73,
+   0.054,
+   0.286
+  ],
+  "scale": 0.278261,
+  "mounts": {
+   "optic": [
+    0.082,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.4
+   ],
+   "under": [
+    -0.0305,
+    -0.215
+   ],
+   "side": [
+    0.026,
+    0.04,
+    -0.215
+   ]
+  },
+  "muzzle": 0.4,
+  "sight": 0.112
+ },
+ "vhs2": {
+  "kind": "gun",
+  "dims": [
+   0.78,
+   0.054,
+   0.342
+  ],
+  "scale": 0.306087,
+  "mounts": {
+   "optic": [
+    0.128,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.44
+   ],
+   "under": [
+    -0.006,
+    -0.22
+   ],
+   "side": [
+    0.023,
+    0.04,
+    -0.22
+   ]
+  },
+  "muzzle": 0.44,
+  "sight": 0.142
+ },
+ "fal": {
+  "kind": "gun",
+  "dims": [
+   1.04,
+   0.06,
+   0.27
+  ],
+  "scale": 0.486957,
+  "mounts": {
+   "optic": [
+    0.076,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.7
+   ],
+   "under": [
+    0.016,
+    -0.295
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.7,
+  "sight": 0.108
+ },
+ "g3a3": {
+  "kind": "gun",
+  "dims": [
+   0.98,
+   0.067,
+   0.275
+  ],
+  "scale": 0.445217,
+  "mounts": {
+   "optic": [
+    0.068,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.64
+   ],
+   "under": [
+    0.009,
+    -0.28
+   ],
+   "side": [
+    0.028,
+    0.04,
+    -0.28
+   ]
+  },
+  "muzzle": 0.64,
+  "sight": 0.112
+ },
+ "m14": {
+  "kind": "gun",
+  "dims": [
+   1.1,
+   0.053,
+   0.236
+  ],
+  "scale": 0.50087,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.72
+   ],
+   "under": [
+    -0.008,
+    -0.32
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.32
+   ]
+  },
+  "muzzle": 0.72,
+  "sight": 0.104
+ },
+ "scarh": {
+  "kind": "gun",
+  "dims": [
+   0.89,
+   0.065,
+   0.257
+  ],
+  "scale": 0.389565,
+  "mounts": {
+   "optic": [
+    0.083,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.56
+   ],
+   "under": [
+    0.006,
+    -0.29
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.29
+   ]
+  },
+  "muzzle": 0.56,
+  "sight": 0.112
+ },
+ "type64": {
+  "kind": "gun",
+  "dims": [
+   1.06,
+   0.052,
+   0.258
+  ],
+  "scale": 0.486957,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.7
+   ],
+   "under": [
+    0.016,
+    -0.295
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.7,
+  "sight": 0.106
+ },
+ "xm7": {
+  "kind": "gun",
+  "dims": [
+   0.93,
+   0.06,
+   0.256
+  ],
+  "scale": 0.431304,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.62
+   ],
+   "under": [
+    0.006,
+    -0.295
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.62,
+  "sight": 0.116
+ },
+ "ar10": {
+  "kind": "gun",
+  "dims": [
+   1.0,
+   0.062,
+   0.323
+  ],
+  "scale": 0.45913,
+  "mounts": {
+   "optic": [
+    0.135,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.66
+   ],
+   "under": [
+    0.009,
+    -0.3
+   ],
+   "side": [
+    0.028,
+    0.04,
+    -0.3
+   ]
+  },
+  "muzzle": 0.66,
+  "sight": 0.152
+ },
+ "svd": {
+  "kind": "gun",
+  "dims": [
+   1.2,
+   0.066,
+   0.245
+  ],
+  "scale": 0.542609,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.78
+   ],
+   "under": [
+    -0.006,
+    -0.305
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.305
+   ]
+  },
+  "muzzle": 0.78,
+  "sight": 0.102
+ },
+ "mk11": {
+  "kind": "gun",
+  "dims": [
+   1.1,
+   0.062,
+   0.271
+  ],
+  "scale": 0.528696,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.76
+   ],
+   "under": [
+    0.006,
+    -0.29
+   ],
+   "side": [
+    0.031,
+    0.04,
+    -0.29
+   ]
+  },
+  "muzzle": 0.76,
+  "sight": 0.116
+ },
+ "g28": {
+  "kind": "gun",
+  "dims": [
+   1.06,
+   0.133,
+   0.268
+  ],
+  "scale": 0.50087,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.72
+   ],
+   "under": [
+    0.006,
+    -0.295
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.72,
+  "sight": 0.118
+ },
+ "mk14": {
+  "kind": "gun",
+  "dims": [
+   1.0,
+   0.054,
+   0.268
+  ],
+  "scale": 0.45913,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.66
+   ],
+   "under": [
+    -0.008,
+    -0.305
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.305
+   ]
+  },
+  "muzzle": 0.66,
+  "sight": 0.116
+ },
+ "sks": {
+  "kind": "gun",
+  "dims": [
+   1.06,
+   0.066,
+   0.194
+  ],
+  "scale": 0.473043,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.68
+   ],
+   "under": [
+    -0.006,
+    -0.3
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.3
+   ]
+  },
+  "muzzle": 0.68,
+  "sight": 0.098
+ },
+ "vss": {
+  "kind": "gun",
+  "dims": [
+   0.89,
+   0.068,
+   0.227
+  ],
+  "scale": 0.382609,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.55
+   ],
+   "under": [
+    0.0,
+    -0.215
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.215
+   ]
+  },
+  "muzzle": 0.55,
+  "sight": 0.098
+ },
+ "svch": {
+  "kind": "gun",
+  "dims": [
+   1.08,
+   0.065,
+   0.237
+  ],
+  "scale": 0.50087,
+  "mounts": {
+   "optic": [
+    0.083,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.72
+   ],
+   "under": [
+    0.006,
+    -0.295
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.72,
+  "sight": 0.112
+ },
+ "qbu88": {
+  "kind": "gun",
+  "dims": [
+   1.04,
+   0.054,
+   0.284
+  ],
+  "scale": 0.473043,
+  "mounts": {
+   "optic": [
+    0.074,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.68
+   ],
+   "under": [
+    0.022,
+    -0.24
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.24
+   ]
+  },
+  "muzzle": 0.68,
+  "sight": 0.112
+ },
+ "m24": {
+  "kind": "gun",
+  "dims": [
+   1.2,
+   0.075,
+   0.228
+  ],
+  "scale": 0.556522,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.8
+   ],
+   "under": [
+    -0.008,
+    -0.315
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.315
+   ]
+  },
+  "muzzle": 0.8,
+  "sight": 0.1
+ },
+ "l96a1": {
+  "kind": "gun",
+  "dims": [
+   1.22,
+   0.153,
+   0.253
+  ],
+  "scale": 0.570435,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.82
+   ],
+   "under": [
+    -0.008,
+    -0.305
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.305
+   ]
+  },
+  "muzzle": 0.82,
+  "sight": 0.1
+ },
+ "m82a1": {
+  "kind": "gun",
+  "dims": [
+   1.411,
+   0.183,
+   0.307
+  ],
+  "scale": 0.647435,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.93
+   ],
+   "under": [
+    0.016,
+    -0.4
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.4
+   ]
+  },
+  "muzzle": 0.93,
+  "sight": 0.134
+ },
+ "m40a5": {
+  "kind": "gun",
+  "dims": [
+   1.23,
+   0.078,
+   0.23
+  ],
+  "scale": 0.577391,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.83
+   ],
+   "under": [
+    -0.008,
+    -0.31
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.31
+   ]
+  },
+  "muzzle": 0.83,
+  "sight": 0.1
+ },
+ "l115a3": {
+  "kind": "gun",
+  "dims": [
+   1.36,
+   0.173,
+   0.275
+  ],
+  "scale": 0.626087,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.9
+   ],
+   "under": [
+    -0.008,
+    -0.32
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.32
+   ]
+  },
+  "muzzle": 0.9,
+  "sight": 0.102
+ },
+ "mk22": {
+  "kind": "gun",
+  "dims": [
+   1.26,
+   0.075,
+   0.215
+  ],
+  "scale": 0.584348,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.84
+   ],
+   "under": [
+    -0.008,
+    -0.305
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.305
+   ]
+  },
+  "muzzle": 0.84,
+  "sight": 0.104
+ },
+ "mosin": {
+  "kind": "gun",
+  "dims": [
+   1.34,
+   0.073,
+   0.192
+  ],
+  "scale": 0.626087,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.9
+   ],
+   "under": [
+    -0.006,
+    -0.37
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.37
+   ]
+  },
+  "muzzle": 0.9,
+  "sight": 0.096
+ },
+ "kar98k": {
+  "kind": "gun",
+  "dims": [
+   1.2,
+   0.073,
+   0.178
+  ],
+  "scale": 0.542609,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.78
+   ],
+   "under": [
+    -0.006,
+    -0.355
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.355
+   ]
+  },
+  "muzzle": 0.78,
+  "sight": 0.096
+ },
+ "trg42": {
+  "kind": "gun",
+  "dims": [
+   1.33,
+   0.144,
+   0.267
+  ],
+  "scale": 0.612174,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.88
+   ],
+   "under": [
+    -0.008,
+    -0.295
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.88,
+  "sight": 0.104
+ },
+ "m200": {
+  "kind": "gun",
+  "dims": [
+   1.45,
+   0.203,
+   0.281
+  ],
+  "scale": 0.66087,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.95
+   ],
+   "under": [
+    0.016,
+    -0.325
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.325
+   ]
+  },
+  "muzzle": 0.95,
+  "sight": 0.108
+ },
+ "dsr1": {
+  "kind": "gun",
+  "dims": [
+   1.02,
+   0.183,
+   0.255
+  ],
+  "scale": 0.431304,
+  "mounts": {
+   "optic": [
+    0.074,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.62
+   ],
+   "under": [
+    0.022,
+    -0.225
+   ],
+   "side": [
+    0.019,
+    0.04,
+    -0.225
+   ]
+  },
+  "muzzle": 0.62,
+  "sight": 0.112
+ },
+ "mp5a5": {
+  "kind": "gun",
+  "dims": [
+   0.66,
+   0.067,
+   0.291
+  ],
+  "scale": 0.264348,
+  "mounts": {
+   "optic": [
+    0.068,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.38
+   ],
+   "under": [
+    0.009,
+    -0.215
+   ],
+   "side": [
+    0.028,
+    0.04,
+    -0.215
+   ]
+  },
+  "muzzle": 0.38,
+  "sight": 0.1
+ },
+ "mp5sd": {
+  "kind": "gun",
+  "dims": [
+   0.76,
+   0.066,
+   0.303
+  ],
+  "scale": 0.333913,
+  "mounts": {
+   "optic": [
+    0.068,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.48
+   ]
+  },
+  "muzzle": 0.48,
+  "sight": 0.112
+ },
+ "mp7a1": {
+  "kind": "gun",
+  "dims": [
+   0.53,
+   0.055,
+   0.329
+  ],
+  "scale": 0.215652,
+  "mounts": {
+   "optic": [
+    0.078,
+    -0.045
+   ],
+   "muzzle": [
+    0.04,
+    -0.31
+   ],
+   "under": [
+    0.0,
+    -0.18
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.18
+   ]
+  },
+  "muzzle": 0.31,
+  "sight": 0.104
+ },
+ "p90": {
+  "kind": "gun",
+  "dims": [
+   0.496,
+   0.08,
+   0.259
+  ],
+  "scale": 0.178087,
+  "mounts": {
+   "optic": [
+    0.082,
+    0.02
+   ],
+   "muzzle": [
+    0.03,
+    -0.24
+   ],
+   "under": [
+    0.004,
+    -0.1
+   ],
+   "side": [
+    0.028,
+    0.03,
+    -0.12
+   ]
+  },
+  "muzzle": 0.24,
+  "sight": 0.116
+ },
+ "ump45": {
+  "kind": "gun",
+  "dims": [
+   0.7,
+   0.062,
+   0.306
+  ],
+  "scale": 0.278261,
+  "mounts": {
+   "optic": [
+    0.078,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.4
+   ],
+   "under": [
+    0.0,
+    -0.225
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.225
+   ]
+  },
+  "muzzle": 0.4,
+  "sight": 0.108
+ },
+ "uzi": {
+  "kind": "gun",
+  "dims": [
+   0.6,
+   0.051,
+   0.342
+  ],
+  "scale": 0.229565,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.33
+   ],
+   "under": [
+    0.0,
+    -0.165
+   ],
+   "side": [
+    0.021,
+    0.04,
+    -0.165
+   ]
+  },
+  "muzzle": 0.33,
+  "sight": 0.104
+ },
+ "pp19": {
+  "kind": "gun",
+  "dims": [
+   0.68,
+   0.075,
+   0.212
+  ],
+  "scale": 0.271304,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.39
+   ]
+  },
+  "muzzle": 0.39,
+  "sight": 0.098
+ },
+ "vector": {
+  "kind": "gun",
+  "dims": [
+   0.62,
+   0.055,
+   0.329
+  ],
+  "scale": 0.229565,
+  "mounts": {
+   "optic": [
+    0.078,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.33
+   ],
+   "under": [
+    0.006,
+    -0.195
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.195
+   ]
+  },
+  "muzzle": 0.33,
+  "sight": 0.102
+ },
+ "mpx": {
+  "kind": "gun",
+  "dims": [
+   0.63,
+   0.051,
+   0.298
+  ],
+  "scale": 0.264348,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.38
+   ],
+   "under": [
+    0.006,
+    -0.245
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.245
+   ]
+  },
+  "muzzle": 0.38,
+  "sight": 0.108
+ },
+ "evo3": {
+  "kind": "gun",
+  "dims": [
+   0.64,
+   0.062,
+   0.29
+  ],
+  "scale": 0.257391,
+  "mounts": {
+   "optic": [
+    0.078,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.37
+   ],
+   "under": [
+    0.016,
+    -0.215
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.215
+   ]
+  },
+  "muzzle": 0.37,
+  "sight": 0.1
+ },
+ "mac10": {
+  "kind": "gun",
+  "dims": [
+   0.44,
+   0.06,
+   0.343
+  ],
+  "scale": 0.166957,
+  "mounts": {
+   "optic": [
+    0.082,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.21
+   ]
+  },
+  "muzzle": 0.21,
+  "sight": 0.096
+ },
+ "ppsh41": {
+  "kind": "gun",
+  "dims": [
+   0.843,
+   0.068,
+   0.253
+  ],
+  "scale": 0.349619,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.5
+   ],
+   "under": [
+    0.016,
+    -0.28
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.28
+   ]
+  },
+  "muzzle": 0.5,
+  "sight": 0.1
+ },
+ "thompson": {
+  "kind": "gun",
+  "dims": [
+   0.81,
+   0.05,
+   0.283
+  ],
+  "scale": 0.32,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.46
+   ],
+   "under": [
+    -0.006,
+    -0.23
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.23
+   ]
+  },
+  "muzzle": 0.46,
+  "sight": 0.102
+ },
+ "mp9": {
+  "kind": "gun",
+  "dims": [
+   0.52,
+   0.062,
+   0.345
+  ],
+  "scale": 0.187826,
+  "mounts": {
+   "optic": [
+    0.078,
+    -0.045
+   ],
+   "muzzle": [
+    0.04,
+    -0.27
+   ]
+  },
+  "muzzle": 0.27,
+  "sight": 0.102
+ },
+ "vityaz": {
+  "kind": "gun",
+  "dims": [
+   0.69,
+   0.072,
+   0.299
+  ],
+  "scale": 0.285217,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.41
+   ],
+   "under": [
+    0.0,
+    -0.225
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.225
+   ]
+  },
+  "muzzle": 0.41,
+  "sight": 0.1
+ },
+ "m249": {
+  "kind": "gun",
+  "dims": [
+   1.01,
+   0.164,
+   0.29
+  ],
+  "scale": 0.466087,
+  "mounts": {
+   "optic": [
+    0.092,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.67
+   ],
+   "under": [
+    0.0,
+    -0.31
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.31
+   ]
+  },
+  "muzzle": 0.67,
+  "sight": 0.126
+ },
+ "m240b": {
+  "kind": "gun",
+  "dims": [
+   1.16,
+   0.146,
+   0.264
+  ],
+  "scale": 0.528696,
+  "mounts": {
+   "optic": [
+    0.092,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.76
+   ],
+   "under": [
+    0.016,
+    -0.315
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.315
+   ]
+  },
+  "muzzle": 0.76,
+  "sight": 0.128
+ },
+ "pkm": {
+  "kind": "gun",
+  "dims": [
+   1.183,
+   0.134,
+   0.293
+  ],
+  "scale": 0.551858,
+  "mounts": {
+   "optic": [
+    0.092,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.79
+   ],
+   "under": [
+    -0.006,
+    -0.26
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.26
+   ]
+  },
+  "muzzle": 0.79,
+  "sight": 0.126
+ },
+ "mg3": {
+  "kind": "gun",
+  "dims": [
+   1.16,
+   0.179,
+   0.284
+  ],
+  "scale": 0.542609,
+  "mounts": {
+   "optic": [
+    0.092,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.78
+   ]
+  },
+  "muzzle": 0.78,
+  "sight": 0.124
+ },
+ "negev": {
+  "kind": "gun",
+  "dims": [
+   1.0,
+   0.134,
+   0.256
+  ],
+  "scale": 0.45913,
+  "mounts": {
+   "optic": [
+    0.092,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.66
+   ],
+   "under": [
+    0.006,
+    -0.3
+   ],
+   "side": [
+    0.031,
+    0.04,
+    -0.3
+   ]
+  },
+  "muzzle": 0.66,
+  "sight": 0.126
+ },
+ "rpk74": {
+  "kind": "gun",
+  "dims": [
+   1.14,
+   0.134,
+   0.348
+  ],
+  "scale": 0.528696,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.76
+   ],
+   "under": [
+    0.0,
+    -0.275
+   ],
+   "side": [
+    0.023,
+    0.04,
+    -0.275
+   ]
+  },
+  "muzzle": 0.76,
+  "sight": 0.1
+ },
+ "m60": {
+  "kind": "gun",
+  "dims": [
+   1.13,
+   0.159,
+   0.31
+  ],
+  "scale": 0.514783,
+  "mounts": {
+   "optic": [
+    0.092,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.74
+   ],
+   "under": [
+    -0.008,
+    -0.3
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.3
+   ]
+  },
+  "muzzle": 0.74,
+  "sight": 0.132
+ },
+ "mg4": {
+  "kind": "gun",
+  "dims": [
+   0.96,
+   0.134,
+   0.253
+  ],
+  "scale": 0.438261,
+  "mounts": {
+   "optic": [
+    0.103,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.63
+   ],
+   "under": [
+    0.0,
+    -0.26
+   ],
+   "side": [
+    0.025,
+    0.04,
+    -0.26
+   ]
+  },
+  "muzzle": 0.63,
+  "sight": 0.126
+ },
+ "ultimax": {
+  "kind": "gun",
+  "dims": [
+   1.0,
+   0.144,
+   0.28
+  ],
+  "scale": 0.45913,
+  "mounts": {
+   "optic": [
+    0.072,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.66
+   ],
+   "under": [
+    0.016,
+    -0.26
+   ],
+   "side": [
+    0.024,
+    0.04,
+    -0.26
+   ]
+  },
+  "muzzle": 0.66,
+  "sight": 0.112
+ },
+ "rpd": {
+  "kind": "gun",
+  "dims": [
+   1.12,
+   0.144,
+   0.286
+  ],
+  "scale": 0.529579,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.74
+   ],
+   "under": [
+    -0.006,
+    -0.295
+   ],
+   "side": [
+    0.022,
+    0.04,
+    -0.295
+   ]
+  },
+  "muzzle": 0.74,
+  "sight": 0.102
+ },
+ "pkp": {
+  "kind": "gun",
+  "dims": [
+   1.16,
+   0.164,
+   0.294
+  ],
+  "scale": 0.55835,
+  "mounts": {
+   "optic": [
+    0.092,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.77
+   ]
+  },
+  "muzzle": 0.77,
+  "sight": 0.124
+ },
+ "m27": {
+  "kind": "gun",
+  "dims": [
+   0.96,
+   0.124,
+   0.27
+  ],
+  "scale": 0.452174,
+  "mounts": {
+   "optic": [
+    0.077,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.65
+   ],
+   "under": [
+    0.006,
+    -0.29
+   ],
+   "side": [
+    0.031,
+    0.04,
+    -0.29
+   ]
+  },
+  "muzzle": 0.65,
+  "sight": 0.118
+ },
+ "m870": {
+  "kind": "gun",
+  "dims": [
+   0.95,
+   0.056,
+   0.17
+  ],
+  "scale": 0.431304,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.62
+   ],
+   "under": [
+    -0.019,
+    -0.32
+   ],
+   "side": [
+    0.026,
+    0.04,
+    -0.32
+   ]
+  },
+  "muzzle": 0.62,
+  "sight": 0.088
+ },
+ "m1014": {
+  "kind": "gun",
+  "dims": [
+   0.96,
+   0.062,
+   0.214
+  ],
+  "scale": 0.431304,
+  "mounts": {
+   "optic": [
+    0.073,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.62
+   ],
+   "under": [
+    0.009,
+    -0.29
+   ],
+   "side": [
+    0.028,
+    0.04,
+    -0.29
+   ]
+  },
+  "muzzle": 0.62,
+  "sight": 0.092
+ },
+ "aa12": {
+  "kind": "gun",
+  "dims": [
+   0.935,
+   0.068,
+   0.323
+  ],
+  "scale": 0.4,
+  "mounts": {
+   "optic": [
+    0.136,
+    -0.05
+   ],
+   "muzzle": [
+    0.046,
+    -0.575
+   ],
+   "under": [
+    -0.008,
+    -0.31
+   ],
+   "side": [
+    0.034,
+    0.046,
+    -0.31
+   ]
+  },
+  "muzzle": 0.575,
+  "sight": 0.162
+ },
+ "saiga12": {
+  "kind": "gun",
+  "dims": [
+   0.92,
+   0.07,
+   0.295
+  ],
+  "scale": 0.417391,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.02
+   ],
+   "muzzle": [
+    0.04,
+    -0.6
+   ],
+   "under": [
+    0.0,
+    -0.28
+   ],
+   "side": [
+    0.023,
+    0.04,
+    -0.28
+   ]
+  },
+  "muzzle": 0.6,
+  "sight": 0.1
+ },
+ "spas12": {
+  "kind": "gun",
+  "dims": [
+   0.88,
+   0.056,
+   0.211
+  ],
+  "scale": 0.403478,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.58
+   ],
+   "under": [
+    -0.019,
+    -0.31
+   ],
+   "side": [
+    0.026,
+    0.04,
+    -0.31
+   ]
+  },
+  "muzzle": 0.58,
+  "sight": 0.096
+ },
+ "m590": {
+  "kind": "gun",
+  "dims": [
+   1.0,
+   0.056,
+   0.207
+  ],
+  "scale": 0.45913,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.66
+   ],
+   "under": [
+    -0.019,
+    -0.3
+   ],
+   "side": [
+    0.026,
+    0.04,
+    -0.3
+   ]
+  },
+  "muzzle": 0.66,
+  "sight": 0.092
+ },
+ "ksg": {
+  "kind": "gun",
+  "dims": [
+   0.737,
+   0.062,
+   0.235
+  ],
+  "scale": 0.295652,
+  "mounts": {
+   "optic": [
+    0.076,
+    -0.04
+   ],
+   "muzzle": [
+    0.046,
+    -0.425
+   ],
+   "under": [
+    -0.01,
+    -0.2
+   ],
+   "side": [
+    0.031,
+    0.014,
+    -0.2
+   ]
+  },
+  "muzzle": 0.425,
+  "sight": 0.11
+ },
+ "dbarrel": {
+  "kind": "gun",
+  "dims": [
+   1.005,
+   0.054,
+   0.16
+  ],
+  "scale": 0.434783,
+  "mounts": {
+   "muzzle": [
+    0.04,
+    -0.625
+   ],
+   "under": [
+    0.0,
+    -0.27
+   ]
+  },
+  "muzzle": 0.625,
+  "sight": 0.078
+ },
+ "m1897": {
+  "kind": "gun",
+  "dims": [
+   0.9,
+   0.056,
+   0.172
+  ],
+  "scale": 0.389565,
+  "mounts": {
+   "optic": [
+    0.067,
+    -0.05
+   ],
+   "muzzle": [
+    0.04,
+    -0.56
+   ],
+   "under": [
+    -0.019,
+    -0.275
+   ],
+   "side": [
+    0.026,
+    0.04,
+    -0.275
+   ]
+  },
+  "muzzle": 0.56,
+  "sight": 0.09
+ },
+ "glock17": {
+  "kind": "gun",
+  "dims": [
+   0.21,
+   0.039,
+   0.185
+  ],
+  "scale": 0.104348,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.15
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.15,
+  "sight": 0.052
+ },
+ "glock18": {
+  "kind": "gun",
+  "dims": [
+   0.234,
+   0.036,
+   0.249
+  ],
+  "scale": 0.137043,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.16
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.16,
+  "sight": 0.052
+ },
+ "m9a3": {
+  "kind": "gun",
+  "dims": [
+   0.231,
+   0.036,
+   0.185
+  ],
+  "scale": 0.118261,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.17
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.17,
+  "sight": 0.052
+ },
+ "sfp9": {
+  "kind": "gun",
+  "dims": [
+   0.22,
+   0.037,
+   0.185
+  ],
+  "scale": 0.109913,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.158
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.158,
+  "sight": 0.052
+ },
+ "p220": {
+  "kind": "gun",
+  "dims": [
+   0.221,
+   0.036,
+   0.185
+  ],
+  "scale": 0.111304,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.16
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.16,
+  "sight": 0.052
+ },
+ "makarov": {
+  "kind": "gun",
+  "dims": [
+   0.176,
+   0.034,
+   0.16
+  ],
+  "scale": 0.082087,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.118
+   ]
+  },
+  "muzzle": 0.118,
+  "sight": 0.05
+ },
+ "fiveseven": {
+  "kind": "gun",
+  "dims": [
+   0.224,
+   0.036,
+   0.192
+  ],
+  "scale": 0.118261,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.17
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.17,
+  "sight": 0.052
+ },
+ "deagle": {
+  "kind": "gun",
+  "dims": [
+   0.29,
+   0.042,
+   0.208
+  ],
+  "scale": 0.156522,
+  "mounts": {
+   "optic": [
+    0.055,
+    -0.02
+   ],
+   "muzzle": [
+    0.031,
+    -0.225
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.225,
+  "sight": 0.062
+ },
+ "magnum357": {
+  "kind": "gun",
+  "dims": [
+   0.296,
+   0.045,
+   0.18
+  ],
+  "scale": 0.146087,
+  "mounts": {
+   "muzzle": [
+    0.045,
+    -0.21
+   ]
+  },
+  "muzzle": 0.21,
+  "sight": 0.072
+ },
+ "m1911": {
+  "kind": "gun",
+  "dims": [
+   0.229,
+   0.036,
+   0.185
+  ],
+  "scale": 0.11687,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.168
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.168,
+  "sight": 0.052
+ },
+ "p226": {
+  "kind": "gun",
+  "dims": [
+   0.22,
+   0.038,
+   0.185
+  ],
+  "scale": 0.114783,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.165
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.165,
+  "sight": 0.052
+ },
+ "m17": {
+  "kind": "gun",
+  "dims": [
+   0.218,
+   0.036,
+   0.185
+  ],
+  "scale": 0.115478,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.166
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.166,
+  "sight": 0.052
+ },
+ "cz75": {
+  "kind": "gun",
+  "dims": [
+   0.232,
+   0.034,
+   0.232
+  ],
+  "scale": 0.125217,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.17
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.17,
+  "sight": 0.052
+ },
+ "tt33": {
+  "kind": "gun",
+  "dims": [
+   0.226,
+   0.036,
+   0.185
+  ],
+  "scale": 0.114783,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.165
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.165,
+  "sight": 0.052
+ },
+ "mp443": {
+  "kind": "gun",
+  "dims": [
+   0.225,
+   0.036,
+   0.185
+  ],
+  "scale": 0.118261,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.17
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.17,
+  "sight": 0.052
+ },
+ "usp45": {
+  "kind": "gun",
+  "dims": [
+   0.344,
+   0.039,
+   0.185
+  ],
+  "scale": 0.198261,
+  "mounts": {
+   "muzzle": [
+    0.031,
+    -0.158
+   ],
+   "under": [
+    -0.007,
+    -0.11
+   ]
+  },
+  "muzzle": 0.158,
+  "sight": 0.052
+ },
+ "m500": {
+  "kind": "gun",
+  "dims": [
+   0.346,
+   0.054,
+   0.184
+  ],
+  "scale": 0.18087,
+  "mounts": {
+   "muzzle": [
+    0.045,
+    -0.26
+   ]
+  },
+  "muzzle": 0.26,
+  "sight": 0.076
+ },
+ "m320": {
+  "kind": "gun",
+  "dims": [
+   0.486,
+   0.071,
+   0.222
+  ],
+  "scale": 0.177391,
+  "mounts": {
+   "muzzle": [
+    0.05,
+    -0.23
+   ]
+  },
+  "muzzle": 0.23,
+  "sight": 0.108
+ },
+ "m79": {
+  "kind": "gun",
+  "dims": [
+   0.746,
+   0.066,
+   0.232
+  ],
+  "scale": 0.282087,
+  "mounts": {
+   "muzzle": [
+    0.046,
+    -0.405
+   ],
+   "side": [
+    0.03,
+    0.046,
+    -0.2
+   ]
+  },
+  "muzzle": 0.405,
+  "sight": 0.118
+ },
+ "m32": {
+  "kind": "gun",
+  "dims": [
+   0.776,
+   0.138,
+   0.259
+  ],
+  "scale": 0.309913,
+  "mounts": {
+   "optic": [
+    0.09,
+    -0.08
+   ],
+   "muzzle": [
+    0.052,
+    -0.445
+   ],
+   "under": [
+    -0.064,
+    -0.16
+   ]
+  },
+  "muzzle": 0.445,
+  "sight": 0.112
+ },
+ "rpg7": {
+  "kind": "gun",
+  "dims": [
+   1.46,
+   0.128,
+   0.26
+  ],
+  "scale": 0.646957,
+  "mounts": {
+   "muzzle": [
+    0.048,
+    -0.93
+   ]
+  },
+  "muzzle": 0.93,
+  "sight": 0.14
+ },
+ "at4": {
+  "kind": "gun",
+  "dims": [
+   1.025,
+   0.113,
+   0.235
+  ],
+  "scale": 0.419478,
+  "mounts": {
+   "muzzle": [
+    0.05,
+    -0.603
+   ]
+  },
+  "muzzle": 0.603,
+  "sight": 0.132
+ },
+ "nlaw": {
+  "kind": "gun",
+  "dims": [
+   0.966,
+   0.182,
+   0.279
+  ],
+  "scale": 0.391652,
+  "mounts": {
+   "muzzle": [
+    0.052,
+    -0.563
+   ]
+  },
+  "muzzle": 0.563,
+  "sight": 0.142
+ },
+ "carlg": {
+  "kind": "gun",
+  "dims": [
+   1.025,
+   0.156,
+   0.266
+  ],
+  "scale": 0.405565,
+  "mounts": {
+   "muzzle": [
+    0.052,
+    -0.583
+   ]
+  },
+  "muzzle": 0.583,
+  "sight": 0.142
+ },
+ "pzf3": {
+  "kind": "gun",
+  "dims": [
+   1.352,
+   0.153,
+   0.264
+  ],
+  "scale": 0.61913,
+  "mounts": {
+   "muzzle": [
+    0.052,
+    -0.89
+   ]
+  },
+  "muzzle": 0.89,
+  "sight": 0.134
+ },
+ "m72": {
+  "kind": "gun",
+  "dims": [
+   0.84,
+   0.082,
+   0.152
+  ],
+  "scale": 0.316522,
+  "mounts": {
+   "muzzle": [
+    0.046,
+    -0.455
+   ]
+  },
+  "muzzle": 0.455,
+  "sight": 0.122
+ },
+ "red_dot": {
+  "kind": "attach",
+  "dims": [
+   0.06,
+   0.062,
+   0.066
+  ],
+  "scale": 0.045913
+ },
+ "holo": {
+  "kind": "attach",
+  "dims": [
+   0.07,
+   0.06,
+   0.063
+  ],
+  "scale": 0.043965
+ },
+ "acog": {
+  "kind": "attach",
+  "dims": [
+   0.14,
+   0.046,
+   0.058
+  ],
+  "scale": 0.053217
+ },
+ "sniper_scope": {
+  "kind": "attach",
+  "dims": [
+   0.313,
+   0.059,
+   0.073
+  ],
+  "scale": 0.119652
+ },
+ "thermal_scope": {
+  "kind": "attach",
+  "dims": [
+   0.183,
+   0.057,
+   0.069
+  ],
+  "scale": 0.074435
+ },
+ "suppressor": {
+  "kind": "attach",
+  "dims": [
+   0.184,
+   0.039,
+   0.039
+  ],
+  "scale": 0.12
+ },
+ "compensator": {
+  "kind": "attach",
+  "dims": [
+   0.063,
+   0.029,
+   0.029
+  ],
+  "scale": 0.038261
+ },
+ "flash_hider": {
+  "kind": "attach",
+  "dims": [
+   0.092,
+   0.05,
+   0.028
+  ],
+  "scale": 0.058435
+ },
+ "vertical_grip": {
+  "kind": "attach",
+  "dims": [
+   0.044,
+   0.029,
+   0.088
+  ],
+  "scale": 0.061217
+ },
+ "angled_grip": {
+  "kind": "attach",
+  "dims": [
+   0.115,
+   0.026,
+   0.047
+  ],
+  "scale": 0.045217
+ },
+ "bipod": {
+  "kind": "attach",
+  "dims": [
+   0.056,
+   0.156,
+   0.177
+  ],
+  "scale": 0.12313
+ },
+ "laser_sight": {
+  "kind": "attach",
+  "dims": [
+   0.073,
+   0.03,
+   0.03
+  ],
+  "scale": 0.029565
+ },
+ "flashlight": {
+  "kind": "attach",
+  "dims": [
+   0.1,
+   0.038,
+   0.033
+  ],
+  "scale": 0.035826
+ },
+ "extended_mag": {
+  "kind": "attach",
+  "dims": [
+   0.086,
+   0.032,
+   0.264
+  ],
+  "scale": 0.094609
+ },
+ "quick_mag": {
+  "kind": "attach",
+  "dims": [
+   0.088,
+   0.076,
+   0.174
+  ],
+  "scale": 0.063304
+ },
+ "ap_ammo": {
+  "kind": "attach",
+  "dims": [
+   0.086,
+   0.032,
+   0.174
+  ],
+  "scale": 0.063304
+ },
+ "hollow_point": {
+  "kind": "attach",
+  "dims": [
+   0.086,
+   0.032,
+   0.174
+  ],
+  "scale": 0.063304
+ }
+}

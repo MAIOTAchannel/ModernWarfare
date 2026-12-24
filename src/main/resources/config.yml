@@ -1,0 +1,75 @@
+# 爆発で地形を壊すか(着火はしない)
+break-blocks: false
+
+# 空や遠くを狙っていても左クリックの長押しで連射できるようにする(照準の先に本人だけに見えるブロックを置く)
+hold-to-fire: true
+
+# 対戦(/mw play)。1試合につき1つ、専用ワールド mw_<地図> を作って行い、終わると閉じる(保存しない)
+game:
+  team-size: 64             # 1チームの人数の初期値(4〜64)。足りない分は NPC。重いサーバーでは減らす
+  bot-skill: 0.5            # NPC の腕前 0〜1
+  bot-damage: 0.55          # NPC の攻撃がプレイヤーに与える割合
+  bot-vehicles: 8           # 1チームの NPC が同時に操縦する車両の数
+  respawn-seconds: 6
+  vehicle-respawn: 45       # 車両が壊れてから再配置されるまで(秒)
+  vehicle-cooldown: 60      # 出撃画面で車両に乗った人が、次に要請できるまで(秒)。軽車両は対象外
+  vehicle-limit: {tank: 6, ifv: 6, heli: 4, jet: 2}      # 出撃画面から出せる、陣営ごとの同時の数。置いてある車両に歩いて乗る分は止めない。書かない車種は無制限
+  # 試合の長さは 15分〜1時間が目安。短くするなら戦力を減らすか、減り方・占領の速さを上げる
+  conquest-drain: 0.12      # 拠点数の差1つにつき、負けている側の戦力が1秒に減る量
+  conquest-capture-speed: 0.5       # 占領の速さ。1 で、4人多いとき約14秒
+  breakthrough-capture-speed: 0.1   # 同上。0.1 なら 4人多いとき約2分半
+  # 仮死: 倒れてから seconds 秒の間、同じ分隊の仲間か衛生兵がしゃがんで近づくと起こせる。体力は 2 でハート1個
+  # instant-death は、残り体力をこれ以上超えた被害なら即死(戦車砲の直撃など)
+  downed: {enabled: true, seconds: 30, mate-seconds: 5, medic-seconds: 2.5, mate-health: 6, medic-health: 10, instant-death: 30}
+  kill-log: players         # チャットに出す戦死の記録。players=プレイヤーが関わるもの all=NPC どうしも含む
+  # 拠点の車両置き場(コンクエスト)。その拠点を持つ側だけが、乗った状態で出撃できる。
+  # 「車種 台数」。車種は tank / ifv / light / aa / artillery / heli。書かない拠点には置かない
+  depots:
+    steppe: {B: [tank 1, ifv 1], C: [ifv 1, light 1], D: [tank 1, ifv 1], F: [light 2, aa 1], G: [tank 1, aa 1]}
+    zagros: {A: [tank 1, ifv 1, light 1], B: [ifv 1, light 1], D: [tank 1, aa 1], E: [ifv 1, light 1, artillery 1], F: [light 1], G: [tank 1, light 1]}
+    strait: {A: [light 1, ifv 1], B: [tank 1, aa 1], C: [light 2], D: [artillery 1, ifv 1], E: [heli 1, aa 1], F: [light 1], G: [tank 1]}
+    levant: {A: [light 2, ifv 1], B: [tank 1, light 1], C: [ifv 1, light 1], D: [tank 1, light 2], E: [aa 1, artillery 1], G: [heli 1, ifv 1]}
+  front-depot: [light 2, ifv 1]     # ブレークスルーの前線の出撃地点(両軍)
+  # 一定の間隔で戦場のどこかに現れる、誰でも乗れる車両。interval は秒(0 で出さない)、max は同時に残る数。
+  # kinds に同じ車種を並べると、そのぶん出やすい
+  wild-vehicles: {interval: 75, max: 8, kinds: [light, light, light, ifv, ifv, tank, heli]}
+  time-limit: 60            # 試合の最長(分)
+  conquest-tickets: 900     # コンクエストの戦力(1チーム64人のとき。人数で増減する)
+  breakthrough-tickets: 600 # ブレークスルーの攻撃側の戦力(1チーム64人のとき。人数に比例)
+  sector-bonus: 200         # 区画を突破したときの増援(同上)
+
+# 試合を待つ専用ワールド mw_lobby(射撃場つき)。元の持ち物と場所は退避され、/mw leave で戻る
+lobby:
+  enabled: true
+  on-join: true             # サーバーに参加した人を全員ここへ移す。生活用ワールドと併用するサーバーでは false に
+  auto-join: true           # 試合が始まったら、ここにいる全員を自動で参加させる
+
+resource-pack:
+  # 参加したプレイヤーへ自動で配布するか
+  send: true
+  # 使わないと接続できないようにするか
+  required: false
+  # 外部に置いた場合の URL。空なら下の内蔵サーバーから配布する
+  url: ''
+  builtin:
+    # プラグインに同梱したパックを HTTP で配る。外部公開するときはこのポートも開放すること
+    enabled: true
+    bind: 0.0.0.0
+    port: 8163
+    # プレイヤーから見たサーバーのアドレス。空なら接続時に入力されたアドレスを使う
+    public-host: ''
+
+autonomous:
+  # 自動兵器(ロボット犬・CIWS・レーザー砲)が、味方以外のプレイヤーも狙うか。
+  # 味方 = 所有者本人と、同じスコアボードチームのプレイヤー
+  target-players: false
+
+remote:
+  # 無人機を操縦できる距離(ブロック)
+  range: 400
+
+vehicles:
+  # 1人が同時に置ける数(0 = 無制限、modernwarfare.admin は対象外)
+  max-per-player: 8
+  # 車両と航空機の大きさ(0.5〜2)。固定兵器と小型ドローンは対象外。/mw reload の後、新しく出した車両から変わる
+  scale: 1.25
