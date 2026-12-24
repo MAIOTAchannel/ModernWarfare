@@ -74,7 +74,7 @@ def sheet(id, masses):
     for i, m in enumerate(masses):
         d.text((x0 + W * sc + 100 + (i % 2) * 260, y0 + H * sc + 100 + (i // 2) * 20), f"■ {m[0]}", font=f, fill=cols[i % 6])
     p = ROOT / "blueprints" / f"{id}.png"
-    p.parent.mkdir(exist_ok=True)
+    p.parent.mkdir(parents=True, exist_ok=True)
     im.save(p)
     return bad
 
@@ -390,6 +390,7 @@ def export_arms():
         m = fn()
         els, img = bake(m, n, fit_scale(m), 260, 256)
         p = A / "textures" / "item" / f"{n}.png"
+        p.parent.mkdir(parents=True, exist_ok=True)
         img.save(p, optimize=True)
         write_json(A / "models" / "item" / f"{n}.json", {"gui_light": "side", "textures": {"0": f"{NS}:item/{n}", "particle": f"{NS}:item/{n}"}, "elements": els})
 

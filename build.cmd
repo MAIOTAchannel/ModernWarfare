@@ -6,6 +6,7 @@ if not defined MW_MVN set "MW_MVN=C:\tools\apache-maven-3.9.16\bin\mvn.cmd"
 set "JAVA_HOME=%MW_JDK%"
 if not exist "%JAVA_HOME%\bin\javac.exe" ( echo [ERROR] JDK 25 not found at %JAVA_HOME% & exit /b 1 )
 if not exist "%MW_MVN%" ( echo [ERROR] Maven not found at %MW_MVN% & exit /b 1 )
+if not exist "%~dp0src\main\resources\ModernWarfare-ResourcePack.zip" ( echo [ERROR] Resource pack not found. Run: python tools/build.py --no-preview & exit /b 1 )
 pushd "%~dp0"
 call "%MW_MVN%" -q clean package %*
 set "RC=%ERRORLEVEL%"

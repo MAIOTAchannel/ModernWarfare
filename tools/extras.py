@@ -317,6 +317,7 @@ def chart_glyphs(font):
         d = ImageDraw.Draw(im)
         d.ellipse((1, 1, 30, 30), fill=ink); d.ellipse((3, 3, 28, 28), fill=white)
         d.text((16, 16), chr(65 + k), font=ttf(24), fill=ink, anchor="mm", stroke_width=1, stroke_fill=ink)
+        (A / "textures" / "item").mkdir(parents=True, exist_ok=True)
         im.save(A / "textures" / "item" / f"{n}.png")
         write_json(A / "models" / "item" / f"{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{n}"}})
         write_json(A / "items" / f"{n}.json", {"model": {"type": "minecraft:model", "model": f"{NS}:item/{n}", "tints": [{"type": "minecraft:custom_model_data", "index": 0, "default": -1}]}})
