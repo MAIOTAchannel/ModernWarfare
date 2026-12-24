@@ -14,6 +14,7 @@ final class Nav {
     final int x0, z0, w, h;
     private final int[] y;
     private final boolean[] walk, wide;
+    private final byte[] room;              // 足を置く高さから上の空き(2〜5段)。屋根の下へ上からすり抜けないように
     private final byte[] wall;              // 足場の高さから上に続く壁の段数(0〜2)
     private final byte[] high, low;         // 8方向それぞれの隣に、立って隠れられる壁(high)/伏せて隠れられる段(low)があるか
 
@@ -26,6 +27,7 @@ final class Nav {
         walk = new boolean[w * h];
         wide = new boolean[w * h];
         wall = new byte[w * h];
+        room = new byte[w * h];
         high = new byte[w * h];
         low = new byte[w * h];
     }
@@ -49,6 +51,9 @@ final class Nav {
             Block floor = k.getBlock(i, t - 1, j);
             y[c] = t;
             wall[c] = (byte) (free(k.getBlock(i, t, j)) ? 0 : free(k.getBlock(i, t + 1, j)) ? 1 : 2);
+            int up = 2;
+            while (up < 5 && free(k.getBlock(i, t + up, j))) up++;
+            room[c] = (byte) up;
             walk[c] = !floor.isPassable() && !floor.isLiquid() && free(k.getBlock(i, t, j)) && free(k.getBlock(i, t + 1, j));
         }
     }
@@ -143,7 +148,7 @@ final class Nav {
     boolean step(int from, int to, boolean car) {
         if (from < 0 || to < 0 || !(car ? wide : walk)[to]) return false;
         int d = y[to] - y[from];
-        return d <= 1 && d >= (car ? -1 : -3);
+        return d <= 1 && d >= (car ? -1 : -3) && (d >= 0 || room[to] >= 2 - d);
     }
 
     /** 目的地までの距離表。別スレッドで計算してよい */

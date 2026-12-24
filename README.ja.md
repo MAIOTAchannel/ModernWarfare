@@ -26,7 +26,7 @@ Spigot **26.3**（Java 25）用の近代戦プラグインです。車両・航�
 
 ## 導入
 
-1. [Releases](../../releases/latest) の `ModernWarfare-1.0.1.jar` をサーバーの `plugins/` に入れて起動します。
+1. [Releases](../../releases/latest) の `ModernWarfare-1.0.2.jar` をサーバーの `plugins/` に入れて起動します。
 2. 参加したプレイヤーへ、リソースパックが自動で配られます。内蔵の配布サーバーは **TCP 8163** を使うので、外部公開するサーバーではこのポートも開放してください。
 3. ポートを開けられない場合は、`plugins/ModernWarfare/config.yml` の `resource-pack.url` に、別の場所へ置いたパックのURLを書きます。
    パック本体は Releases の `ModernWarfare-ResourcePack.zip` です。

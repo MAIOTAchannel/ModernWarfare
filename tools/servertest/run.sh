@@ -16,7 +16,7 @@ one() {
   cp run/eula.txt "$d/"; sed "s/^server-port=.*/server-port=$port/" run/server.properties > "$d/server.properties"
   [[ "$ph" = cam* ]] && sed -i "s/^view-distance=.*/view-distance=24/" "$d/server.properties"
   printf 'resource-pack:\n  send: true\n  required: false\n  url: ""\n  builtin: {enabled: true, bind: 127.0.0.1, port: %s, public-host: ""}\nbreak-blocks: false\nautonomous: {target-players: false}\nremote: {range: 400}\nvehicles: {max-per-player: 0}\nlobby: {enabled: %s, on-join: %s}\n' $((port+1000)) $([[ "$ph" = lobby* || -n "$MW_LOBBY" ]] && echo true || echo false) $([ "$ph" = lobby ] && echo true || echo false) > "$d/plugins/ModernWarfare/config.yml"
-  cp target/ModernWarfare-1.0.1.jar build/MWTest.jar "$d/plugins/"
+  cp target/ModernWarfare-1.0.2.jar build/MWTest.jar "$d/plugins/"
   if [ -n "$MW_LOBBY" ] && [ -d "$MW_LOBBY" ]; then cp -r "$MW_LOBBY" "$d/mw_lobby"; fi
   start "$ph" "$d"
   if [ "$ph" = auto ]; then start reload "$d"; fi
@@ -24,7 +24,7 @@ one() {
 start() {
   (cd "$2" && timeout ${MW_TIMEOUT:-230} $JDK/java.exe -Xmx1200M -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dmwtest="$1" -DIReallyKnowWhatIAmDoingISwear=true -jar ../spigot-26.3.jar nogui < /dev/null > "../$1.log" 2>&1) || true
 }
-[ -f target/ModernWarfare-1.0.1.jar ] || { echo "先に build.cmd"; exit 1; }
+[ -f target/ModernWarfare-1.0.2.jar ] || { echo "先に build.cmd"; exit 1; }
 p=${MW_PORT:-25601}
 for ph in "$@"; do one "$ph" $p & p=$((p+1)); done
 wait

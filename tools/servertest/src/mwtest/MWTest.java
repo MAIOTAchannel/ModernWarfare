@@ -775,20 +775,24 @@ public final class MWTest extends JavaPlugin {
         });
         for (int i = 0; i < 6; i++) then(10, () -> { for (Object f : fighters()) if (alive(f)) start.putIfAbsent(f, ((Entity) call(f, "entity")).getLocation()); });
         then(300, () -> {
-            int moved = 0, n = 0, buried = 0;
+            int moved = 0, n = 0;
             for (Object f : fighters()) {
                 if (!alive(f) || !f.getClass().getSimpleName().equals("Bot")) continue;
                 Location l = ((Entity) call(f, "entity")).getLocation();
                 if (start.containsKey(f)) { n++; if (start.get(f).distance(l) > 12) moved++; }
-                if (get2(f, "vehicle") == null && !l.clone().add(0, 1, 0).getBlock().isPassable()) buried++;
+                if (get2(f, "vehicle") == null && !l.clone().add(0, 1, 0).getBlock().isPassable()) stuck.put(f, l);
             }
             check("NPC の名前が重ならない", fighters().stream().map(f -> get2(f, "name")).distinct().count() == fighters().size(), fighters().stream().map(f -> (String) get2(f, "name")).limit(12).toList());
             check("NPC が前進する", n > 5 && moved >= n / 2, moved + "/" + n);
-            check("NPC が壁に埋まらない", buried == 0, buried);
+            for (var x : stuck.entrySet()) getLogger().info("MWBURY " + get2(x.getKey(), "name") + " " + x.getValue().toVector() + " " + x.getValue().getBlock().getType() + "/" + x.getValue().clone().add(0, 1, 0).getBlock().getType() + " 状態 " + get2(x.getKey(), "state"));
             cars = 0;
             for (Object v : (Iterable<?>) call(vehicles, "all")) { cars++; cabs.put(v, loc(v)); }
             check("車両が配置される", cars > 6, cars); check("無人の車両は拠点ごとに1台", ((List<?>) get(match, "wild")).size() >= 6, ((List<?>) get(match, "wild")).size());
             p.setGameMode(GameMode.SURVIVAL);
+        });
+        then(40, () -> {      // 段を上がる一瞬は数えず、2秒たっても同じ場所で埋まったままの人を調べる
+            long still = stuck.entrySet().stream().filter(x -> alive(x.getKey()) && get2(x.getKey(), "vehicle") == null).filter(x -> { Location l = ((Entity) call(x.getKey(), "entity")).getLocation(); getLogger().info("MWBURY 2秒後 " + l.toVector()); return !l.add(0, 1, 0).getBlock().isPassable(); }).count();
+            check("NPC が壁に埋まらない", still == 0 && stuck.size() < 3, still + "/" + stuck.size());
         });
         for (int i = 0; i < 60; i++) then(25, this::sample);
         // 両軍が別々の拠点へ向かうと出会うまで時間がかかるので、交戦が始まるまで(最長5000tick)待つ
@@ -916,11 +920,11 @@ public final class MWTest extends JavaPlugin {
             kitWas = get(trooper(), "kit"); setf(trooper(), "kit", kitOf(0));
             p.setNoDamageTicks(400); setf(trooper(), "protectUntil", Integer.MAX_VALUE);
         });
-        for (int i = 0; i < 9; i++) then(10, () -> { if ((boolean) get2(mateBot, "down")) { p.teleport(((Entity) call(mateBot, "entity")).getLocation().add(.8, 0, 0)); keys("^"); } });
+        for (int i = 0; i < 9; i++) then(10, () -> { if ((boolean) get2(mateBot, "down")) { p.teleport(((Entity) call(mateBot, "entity")).getLocation()); keys("^"); } });
         then(1, () -> check("5秒より前には起きない", (boolean) get2(mateBot, "down"), get2(mateBot, "revive")));
         then(25, () -> { check("仲間を起こすと体力はハート3個", alive(mateBot) && Math.abs(((LivingEntity) call(mateBot, "entity")).getHealth() - 6) < 3, alive(mateBot) ? ((LivingEntity) call(mateBot, "entity")).getHealth() : "起きない"); keys(""); });
         then(2, () -> { if (alive(mateBot)) call(get(match, "rescue"), "down", mateBot, null); setf(trooper(), "kit", kitOf(3)); });
-        for (int i = 0; i < 6; i++) then(10, () -> { if ((boolean) get2(mateBot, "down")) { p.teleport(((Entity) call(mateBot, "entity")).getLocation().add(.8, 0, 0)); keys("^"); } });
+        for (int i = 0; i < 6; i++) then(10, () -> { if ((boolean) get2(mateBot, "down")) { p.teleport(((Entity) call(mateBot, "entity")).getLocation()); keys("^"); } });
         then(5, () -> { check("衛生兵は早く、半分まで戻す", alive(mateBot) && Math.abs(((LivingEntity) call(mateBot, "entity")).getHealth() - 10) < 3, alive(mateBot) ? ((LivingEntity) call(mateBot, "entity")).getHealth() : "起きない 進み " + get2(mateBot, "revive") + " down " + get2(mateBot, "down") + " 自分 " + alive(trooper()) + p.isSneaking() + prone() + get(trooper(), "kit") + " 距離 " + (get2(mateBot, "body") == null ? "体なし" : ((Entity) get2(mateBot, "body")).getLocation().distance(p.getLocation()))); keys(""); setf(trooper(), "kit", kitWas); chat.clear(); p.performCommand("mw radio attack"); });
         then(3, () -> { check("無線で拠点を指示", chat.stream().anyMatch(c -> c.contains("拠点を攻撃")) && get(get2(trooper(), "squad"), "order") != null, chat); p.performCommand("mw radio"); });
         then(2, () -> { check("無線の画面", p.getOpenInventory().getTopInventory().getSize() == 27, p.getOpenInventory().getTitle()); p.closeInventory(); setf(trooper(), "protectUntil", 0); call(get(match, "rescue"), "down", trooper(), null); });
@@ -1071,6 +1075,7 @@ public final class MWTest extends JavaPlugin {
         then(3, () -> { try { Class<?> n = Class.forName("work.maiotanet.modernwarfare.Nms", true, mw.getClass().getClassLoader()); java.lang.reflect.Method m = n.getDeclaredMethod("supine", Player.class, Iterable.class); m.setAccessible(true); m.invoke(null, p, List.of()); Field f = n.getDeclaredField("noPose"); f.setAccessible(true); check("倒れた人をあおむけに見せる通信を作れる", !f.getBoolean(null), ""); } catch (ReflectiveOperationException e) { check("倒れた人をあおむけに見せる通信を作れる", false, e); } });
     }
     double h0b;
+    final Map<Object, Location> stuck = new HashMap<>();
     int puffs() { return (int) w.getEntitiesByClass(ItemDisplay.class).stream().filter(d -> { var k = d.getItemStack().getItemMeta().getItemModel(); return d.isValid() && k != null && k.getKey().startsWith("smoke_puff"); }).count(); }
     org.bukkit.entity.Cow z3;
     final Map<String, Integer> states = new TreeMap<>();
