@@ -90,14 +90,14 @@ Open the match screen with `/mw play`. If no match is running, choose a map and 
 | Conquest | Fight over seven flags. Holding more flags drains the other team's tickets, and the team that runs out loses |
 | Breakthrough | Blue breaks through three sectors in order (flags A and B, then F, C and G, then D and E) while Red defends. Red wins if Blue runs out of tickets or time |
 
-| Map | Regional inspiration |
+| Map | Landscape |
 | --- | --- |
-| Black Earth Steppe | Ukraine |
-| Arid Gorge | Iran |
-| Strait Island | Taiwan |
-| Mediterranean Shore | Israel |
+| Black Earth Steppe | Wide wheat and sunflower fields, trenches and apartment blocks |
+| Arid Gorge | Dry mountains and a gorge, with a mud-brick town and bazaar |
+| Strait Island | Landing beaches, a container port and a dense city |
+| Mediterranean Shore | A seaside city of white apartment buildings, farmland and dry hills |
 
-All maps are fictional places that borrow only the feel of the terrain and towns. The only sides are the Blue and Red armies.
+All maps are fictional places. The only sides are the Blue and Red armies.
 
 - Classes are Assault, Engineer, Support, Medic and Recon. Choose your main weapon on the deploy screen. Attachments carry over to your next deployment. While waiting to deploy, sneak to open the screen.
 - The **left side of the deploy screen is the map**, with flags (lettered markers), your base (bed) and squadmates (heads) at their real positions. Select a marker to see the ways to deploy from it on the right. Click the same marker again to deploy on foot.
