@@ -7,7 +7,7 @@ description: 近代戦の車両・航空機・固定兵器・個人火器・装�
 commands:
   mw:
     description: ModernWarfare の操作
-    usage: /mw <play|lobby|menu|gun|join|leave|squad|radio|prone|stop|give|spawn|pack|list|clear|reload|lang [言語|auto|export]>
+    usage: /mw <play|lobby|menu|gun|garage|join|leave|squad|radio|prone|stop|give|spawn|pack|list|clear|reload|update [keep|reset|skip]|lang [言語|auto|export]>
     aliases: [modernwarfare]
 permissions:
   modernwarfare.use:
@@ -29,5 +29,5 @@ permissions:
     description: 素材を消費せずに兵器庫から取り出す
     default: op
   modernwarfare.admin:
-    description: give / spawn / clear / reload / lang export
+    description: give / spawn / clear / reload / update / lang export
     default: op

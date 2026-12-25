@@ -25,7 +25,7 @@ import java.util.Map;
 final class GameMenu implements Listener {
     private static final class Menu implements InventoryHolder {
         Inventory inv;
-        final Map<Integer, Runnable> act = new HashMap<>();
+        final Map<Integer, Runnable> act = new HashMap<>(), alt = new HashMap<>();       // alt = 右クリックのときだけ別の動き
         Match match;            // 対戦中の画面なら、その試合と本人
         Trooper trooper;
         boolean chart;          // 出撃画面(開いている間、中身を更新する)
@@ -51,6 +51,7 @@ final class GameMenu implements Listener {
 
     private void put(Menu m, int slot, ItemStack st, Runnable act) {
         m.inv.setItem(slot, st);
+        m.alt.remove(slot);
         if (act != null) m.act.put(slot, act);
     }
 
@@ -88,13 +89,15 @@ final class GameMenu implements Listener {
         put(m, 16, icon(Material.PLAYER_HEAD, Lang.t("menu.host.size", size), false, Lang.t("menu.host.npc-fill")), null);
         put(m, 17, icon(Material.LIME_DYE, Lang.t("menu.host.more"), false, Lang.t("menu.host.size", size)), () -> { size = Math.min(64, size + 4); host(p); });
         put(m, 49, icon(Material.SMITHING_TABLE, Lang.t("menu.kit.name"), false, Lang.t("menu.kit.desc")), () -> armory(p));
-        i = 28;
+        i = 18;
         for (MapDef d : Maps.all()) {
+            if (i > 44) break;
             Material mat = Material.matchMaterial(d.icon());
             put(m, i, icon(mat == null || !mat.isItem() ? Material.MAP : mat, Lang.map(d), false, Lang.desc(d), "", ok ? ChatColor.YELLOW + Lang.t("menu.host.start", mode.label()) : ChatColor.RED + Lang.t("menu.host.denied")),
                     ok ? () -> { p.closeInventory(); game.start(p, d, mode, size); } : null);
-            i += 2;
+            i++;
         }
+        put(m, 45, garageIcon(), () -> garage(p, null));
         put(m, 53, icon(Material.WHITE_BANNER, Lang.t("party.name"), false, Lang.t("party.desc")), () -> party(p));
         p.openInventory(m.inv);
     }
@@ -111,6 +114,7 @@ final class GameMenu implements Listener {
         put(m, 22, icon(Material.COMPASS, Lang.t("menu.join.auto"), false, Lang.t("menu.join.auto-desc")), () -> { p.closeInventory(); game.join(p, null); });
         put(m, 49, icon(Material.SMITHING_TABLE, Lang.t("menu.kit.name"), false, Lang.t("menu.kit.desc")), () -> armory(p));
         put(m, 53, icon(Material.WHITE_BANNER, Lang.t("party.name"), false, Lang.t("party.desc")), () -> party(p));
+        put(m, 45, garageIcon(), () -> garage(p, null));
         p.openInventory(m.inv);
     }
 
@@ -190,6 +194,7 @@ final class GameMenu implements Listener {
         Match.Spawn pick = spawns.stream().filter(s -> s.key().equals(t.pick)).findFirst().orElse(null);          // null = 選んだ地点が交戦中などで今は使えない
         m.inv.clear();
         m.act.clear();
+        m.alt.clear();
         for (Flag g : x.flags) {
             String key = "flag" + g.key, no = !g.open ? Lang.t("menu.deploy.flag-closed") : g.owner == null ? Lang.t("menu.deploy.flag-neutral") : g.owner != t.side ? Lang.t("menu.deploy.flag-enemy") : g.contested() ? Lang.t("menu.deploy.flag-contested") : null;
             boolean ok = spawns.stream().anyMatch(s -> s.key().equals(key));
@@ -217,6 +222,7 @@ final class GameMenu implements Listener {
                 String no = x.ride(t, r.key());
                 if (no != null) { p.sendMessage(ChatColor.RED + no); refresh(p); }
             });
+            if (r.type() != null) m.alt.put(i, () -> outfit(p, r.type(), null));
             i += i % 9 == 8 ? 7 : 1;
             if (i > 44) break;
         }
@@ -226,7 +232,7 @@ final class GameMenu implements Listener {
         for (Fighter f : t.squad.members) if (f != t) mates.add(f.label(x.phase == Match.Phase.PLAYING));
         mates.add(Lang.t("menu.squad.hint"));
         put(m, 51, icon(Material.WHITE_BANNER, Lang.t("menu.squad.button"), false, mates.toArray(String[]::new)), () -> squads(p));
-        put(m, 52, icon(Material.MAP, Lang.t("menu.help.name"), false, Lang.t("menu.help.line1"), Lang.t("menu.help.line2"), Lang.t("menu.help.line3")), null);
+        put(m, 52, icon(Material.ANVIL, Lang.t("garage.name"), false, Lang.t("garage.deploy1"), Lang.t("garage.deploy2"), "", Lang.t("menu.help.name"), Lang.t("menu.help.line1"), Lang.t("menu.help.line2"), Lang.t("menu.help.line3")), () -> garage(p, null));
         put(m, 53, icon(Material.OAK_DOOR, Lang.t("menu.leave.name"), false, Lang.t("menu.leave.desc")), () -> { p.closeInventory(); game.leave(p); });
     }
 
@@ -291,7 +297,7 @@ final class GameMenu implements Listener {
     private ItemStack ride(Match.Ride r) {
         String name = r.type() == null ? "" : " " + plugin.defs().vehicles.get(r.type()).name();
         ItemStack st = icon(r.block() != null || r.type() == null ? Material.GRAY_DYE : r.type(), r.where() + " - " + Match.kind(r.kind()) + name, false,
-                Lang.t("menu.ride.left", r.left(), r.max()), r.block() != null ? ChatColor.RED + r.block() : ChatColor.YELLOW + Lang.t("menu.ride.click"));
+                Lang.t("menu.ride.left", r.left(), r.max()), r.block() != null ? ChatColor.RED + r.block() : ChatColor.YELLOW + Lang.t("menu.ride.click"), r.type() == null ? null : ChatColor.AQUA + Lang.t("garage.right-click"));
         st.setAmount(Math.max(1, r.left()));
         return st;
     }
@@ -311,6 +317,7 @@ final class GameMenu implements Listener {
                 String no = x.ride(t, r.key());
                 if (no != null) p.sendMessage(ChatColor.RED + no); else p.closeInventory();
             });
+            if (r.type() != null) m.alt.put(i - 1, () -> outfit(p, r.type(), null));
         }
         put(m, 45, icon(Material.WHITE_BANNER, Lang.t("menu.squad.button"), false, Lang.t("menu.squad.hint")), () -> squads(p));
         put(m, 49, icon(Material.CLOCK, Lang.t("menu.motorpool.refresh"), false), () -> motorpool(p));
@@ -343,6 +350,7 @@ final class GameMenu implements Listener {
             }
             c += 2;
         }
+        put(m, 45, garageIcon(), () -> garage(p, null));
         if (game.match() == null || game.match().fighter(u) == null) put(m, 53, icon(Material.NETHER_STAR, Lang.t("menu.open.name"), false, Lang.t("menu.open.desc")), () -> main(p));
         p.openInventory(m.inv);
     }
@@ -386,6 +394,106 @@ final class GameMenu implements Listener {
         if ((page + 1) * 45 < all.size()) put(m, 53, icon(Material.ARROW, Lang.t("common.next"), false), () -> guns(p, t, k, second, page + 1));
         put(m, 49, icon(Material.BARRIER, Lang.t("common.back"), false), () -> back(p, t));
         p.openInventory(m.inv);
+    }
+
+    // ------------------------------------------------------------ 車両の装備
+    private ItemStack garageIcon() { return icon(Material.ANVIL, Lang.t("garage.name"), false, Lang.t("garage.desc1"), Lang.t("garage.desc2")); }
+
+    private Trooper tie(Menu m, Player p) {
+        if (!(game.fighter(p) instanceof Trooper t)) return null;
+        m.match = game.match();
+        m.trooper = t;
+        return t;
+    }
+
+    private static String type(Defs.ItemDef d) { return d.data().getString("class", "other"); }
+
+    /** 車両の一覧。上2段が分類 */
+    void garage(Player p, String wish) {
+        List<Defs.ItemDef> all = plugin.defs().vehicles.values().stream().filter(v -> v.drive() != Defs.Drive.DOG).map(v -> plugin.defs().items.get(v.id())).toList();
+        List<String> tabs = new ArrayList<>(Armory.CLASSES.keySet().stream().filter(c -> all.stream().anyMatch(d -> type(d).equals(c))).toList());
+        if (all.stream().anyMatch(d -> type(d).equals("other"))) tabs.add("other");
+        if (tabs.isEmpty()) return;
+        String cls = tabs.contains(wish) ? wish : tabs.getFirst();
+        Menu m = menu(Lang.t("garage.title"));
+        Trooper t = tie(m, p);
+        for (int i = 0; i < Math.min(18, tabs.size()); i++) {
+            String c = tabs.get(i);
+            boolean other = c.equals("other");
+            String look = other ? "field_gun" : Armory.CLASSES.get(c);
+            put(m, i, icon(plugin.defs().items.containsKey(look) ? look : Material.PAPER, other ? Lang.t("garage.other") : Armory.className(c), c.equals(cls)), () -> garage(p, c));
+        }
+        int i = 18;
+        for (Defs.ItemDef d : all) {
+            if (!type(d).equals(cls)) continue;
+            if (i == 45) break;
+            String on = game.loadouts().gear(p.getUniqueId(), d.id());
+            List<String> l = new ArrayList<>(List.of(d.desc()));
+            for (String g : Items.parse(on).values()) l.add(ChatColor.GREEN + "・" + plugin.defs().gears.get(g).name());
+            l.add(ChatColor.YELLOW + Lang.t("garage.open"));
+            put(m, i++, icon(d.id(), d.name(), !on.isEmpty(), l.toArray(String[]::new)), () -> outfit(p, d.id(), null));
+        }
+        put(m, 49, icon(Material.BARRIER, Lang.t("common.back"), false), () -> { if (t == null) armory(p); else if (t.alive || t.down) p.closeInventory(); else deploy(p); });
+        p.openInventory(m.inv);
+    }
+
+    /** 1台の装備。上段が枠、下が選べる物 */
+    void outfit(Player p, String id, String wish) {
+        Defs defs = plugin.defs();
+        Defs.VehicleDef base = defs.vehicles.get(id);
+        if (base == null || base.drive() == Defs.Drive.DOG) return;
+        java.util.UUID u = p.getUniqueId();
+        Map<String, List<Defs.Gear>> can = new java.util.LinkedHashMap<>();
+        for (String s : Defs.GEAR) can.put(s, defs.gears.values().stream().filter(g -> g.slot().equals(s) && defs.fits(base, g)).toList());
+        String slot = wish != null && can.containsKey(wish) ? wish : can.keySet().stream().filter(s -> !can.get(s).isEmpty()).findFirst().orElse("primary");
+        String on = game.loadouts().gear(u, id);
+        Map<String, String> now = Items.parse(on);
+        Defs.VehicleDef cur = defs.vehicle(id, on);
+        Menu m = menu(Lang.t("garage.outfit", base.name()));
+        tie(m, p);
+        List<String> l = new ArrayList<>(Stats.lines(Stats.vehicle(cur), Stats.vehicle(base)));
+        for (Defs.Weapon w : cur.weapons()) l.add("・" + w.name());
+        put(m, 0, icon(id, base.name(), false, l.toArray(String[]::new)), null);
+        int c = 2;
+        for (Map.Entry<String, List<Defs.Gear>> e : can.entrySet()) {
+            Defs.Gear g = defs.gears.get(now.getOrDefault(e.getKey(), ""));
+            boolean none = e.getValue().isEmpty();
+            put(m, c++, icon(none ? Material.GRAY_DYE : g == null ? Material.LIGHT_GRAY_DYE : g.icon(), Defs.gearSlot(e.getKey()), e.getKey().equals(slot),
+                    none ? Lang.t("garage.cannot") : g == null ? Lang.t("garage.standard") : ChatColor.GREEN + g.name(), none ? null : Lang.t("garage.choices", e.getValue().size())), none ? null : () -> outfit(p, id, e.getKey()));
+        }
+        if (!on.isEmpty()) put(m, 8, icon(Material.WATER_BUCKET, Lang.t("garage.reset"), false), () -> {
+            for (String s : Defs.GEAR) game.loadouts().gear(u, id, s, null);
+            fitted(p, id);
+            outfit(p, id, slot);
+        });
+        put(m, 18, icon(Material.LIGHT_GRAY_DYE, Lang.t("garage.standard"), !now.containsKey(slot), Lang.t("garage.nothing"), now.containsKey(slot) ? ChatColor.YELLOW + Lang.t("garage.click-remove") : Lang.t("common.selected")), () -> pick(p, id, slot, null));
+        int i = 19;
+        for (Defs.Gear g : can.get(slot)) {
+            if (i == 45) break;
+            boolean sel = g.id().equals(now.get(slot));
+            Map<String, String> next = new java.util.LinkedHashMap<>(now);
+            next.put(slot, g.id());
+            Defs.VehicleDef v = defs.vehicle(id, String.join(",", next.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()));
+            List<String> t = new ArrayList<>(List.of(g.desc()));
+            t.addAll(Stats.lines(Stats.vehicle(v), sel ? null : Stats.vehicle(cur)));
+            for (Defs.Weapon w : v.weapons()) t.add((cur.weapons().contains(w) ? "・" : ChatColor.GREEN + "＋") + w.name());
+            if (!sel) for (Defs.Weapon w : cur.weapons()) if (v.weapons().stream().noneMatch(x -> x.id().equals(w.id()))) t.add(ChatColor.RED + "－" + w.name());
+            t.add(sel ? ChatColor.GREEN + Lang.t("common.selected") : ChatColor.YELLOW + Lang.t("menu.deploy.pick"));
+            put(m, i++, icon(g.icon(), g.name(), sel, t.toArray(String[]::new)), () -> pick(p, id, slot, g.id()));
+        }
+        put(m, 49, icon(Material.BARRIER, Lang.t("garage.back"), false), () -> garage(p, type(defs.items.get(id))));
+        p.openInventory(m.inv);
+    }
+
+    private void pick(Player p, String id, String slot, String gear) {
+        game.loadouts().gear(p.getUniqueId(), id, slot, gear);
+        fitted(p, id);
+        outfit(p, id, slot);
+    }
+
+    private void fitted(Player p, String id) {
+        p.playSound(p, "modernwarfare:gun.aim", SoundCategory.MASTER, 0.7f, 1.3f);
+        if (plugin.vehicles().refit(p, id) > 0) Items.hud(p, ChatColor.GREEN + Lang.t("garage.fitted", plugin.defs().vehicles.get(id).name()));
     }
 
     private void back(Player p, Trooper t) { if (t == null) armory(p); else deploy(p); }
@@ -452,7 +560,7 @@ final class GameMenu implements Listener {
         if (!(e.getInventory().getHolder() instanceof Menu m)) return;
         e.setCancelled(true);
         if (e.getClickedInventory() != m.inv) return;
-        Runnable r = m.act.get(e.getSlot());
+        Runnable r = e.isRightClick() && m.alt.containsKey(e.getSlot()) ? m.alt.get(e.getSlot()) : m.act.get(e.getSlot());
         if (r == null) return;
         java.util.UUID id = e.getWhoClicked().getUniqueId();
         Bukkit.getScheduler().runTask(plugin, () -> {       // 退出や終了の後に、古い画面の操作を実行しない

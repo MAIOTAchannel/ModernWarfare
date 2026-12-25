@@ -1,0 +1,25 @@
+# 銃のアタッチメント。slot=取付位置(optic 照準器 / muzzle 銃口 / under 下部 / side 側面 / mag 弾倉)
+# 数値は倍率(1 が変化なし)。spread=散布 hip=腰だめの散布 aim=構えた時の散布 recoil=反動 damage/vehicle=威力 speed=弾速
+# mag=装弾数 reload=装填時間 volume=発射音の届く距離 move=構えた時の移動速度  sound=発射音の置き換え  / zoom・scope は置き換え、slow は加算
+# classes を書くと、その分類の銃だけに付く。range=補助光・レーザーの距離
+red_dot:        {name: ドットサイト, slot: optic, desc: 視界が広く素早く狙える, zoom: 0.4, aim: 0.85, move: 1.1}
+holo:           {name: ホロサイト, slot: optic, desc: 見やすい大型の照準環, zoom: 0.45, aim: 0.8}
+acog:           {name: 4倍スコープ, slot: optic, desc: 中距離向け, zoom: 0.75, scope: optic, aim: 0.65, move: 0.9}
+sniper_scope:   {name: 8倍スコープ, slot: optic, desc: 長距離向け。腰だめが荒くなる, zoom: 0.93, scope: optic, aim: 0.45, hip: 1.15, move: 0.75}
+thermal_scope:  {name: 熱源スコープ, slot: optic, desc: のぞいている間、前方の敵を発光表示, zoom: 0.8, scope: ir, aim: 0.65, move: 0.75, slow: 0.02}
+
+suppressor:     {name: サプレッサー, slot: muzzle, desc: 発射音が近くにしか届かず発火炎も隠れる, sound: 'modernwarfare:gun.suppressed', volume: 0.3, damage: 0.92, speed: 0.92, recoil: 0.92}
+compensator:    {name: コンペンセイター, slot: muzzle, desc: 反動が大きく減るが散布が増える, recoil: 0.7, spread: 1.12}
+flash_hider:    {name: 大型制退器, slot: muzzle, desc: 反動と散布が減るが音が遠くまで届く, recoil: 0.85, spread: 0.9, volume: 1.4}
+
+vertical_grip:  {name: 垂直グリップ, slot: under, desc: 反動を抑える, recoil: 0.8, slow: 0.01}
+angled_grip:    {name: アングルグリップ, slot: under, desc: 腰だめの精度と構えた時の移動が良くなる, hip: 0.8, recoil: 0.93, move: 1.15}
+bipod:          {name: 二脚, slot: under, desc: しゃがむと反動と散布が大きく減る, bipod: true, slow: 0.03}
+
+laser_sight:    {name: レーザーサイト, slot: side, desc: 腰だめの精度が大きく上がる。光点は敵にも見える, hip: 0.6, range: 40}
+flashlight:     {name: フラッシュライト, slot: side, desc: 近距離の敵の視界を奪う, hip: 0.95, range: 9}
+
+extended_mag:   {name: 拡張弾倉, slot: mag, desc: 装弾数が増えるが装填が遅い, mag: 1.5, reload: 1.2, slow: 0.02}
+quick_mag:      {name: 高速装填弾倉, slot: mag, desc: 装填が速い, reload: 0.7}
+ap_ammo:        {name: 徹甲弾, slot: mag, desc: 車両に強いが対人威力が下がる, vehicle: 2.2, damage: 0.93, speed: 1.05}
+hollow_point:   {name: 拡張弾頭, slot: mag, desc: 対人威力が上がるが弾速と射程が落ちる, damage: 1.12, speed: 0.85, vehicle: 0.4}

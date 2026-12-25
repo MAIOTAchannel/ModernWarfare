@@ -38,6 +38,22 @@ game:
     zagros: {A: [tank 1, ifv 1, light 1], B: [ifv 1, light 1], D: [tank 1, aa 1], E: [ifv 1, light 1, artillery 1], F: [light 1], G: [tank 1, light 1]}
     strait: {A: [light 1, ifv 1], B: [tank 1, aa 1], C: [light 2], D: [artillery 1, ifv 1], E: [heli 1, aa 1], F: [light 1], G: [tank 1]}
     levant: {A: [light 2, ifv 1], B: [tank 1, light 1], C: [ifv 1, light 1], D: [tank 1, light 2], E: [aa 1, artillery 1], G: [heli 1, ifv 1]}
+    tundra: {A: [tank 1, ifv 1], B: [light 2], C: [ifv 1, aa 1], D: [tank 1, ifv 1], E: [light 2], F: [heli 1, light 1], G: [light 1, ifv 1]}
+    taiga: {A: [ifv 1, light 1], B: [tank 1, light 1], C: [light 2], D: [ifv 1, light 1], E: [tank 1, light 1], F: [artillery 1, aa 1], G: [light 1, ifv 1]}
+    alpine: {A: [light 1, ifv 1], B: [tank 1, light 1], C: [ifv 1, aa 1], D: [light 1, ifv 1], E: [tank 1, light 1], F: [light 2], G: [tank 1, artillery 1]}
+    fjord: {A: [light 2, ifv 1], B: [tank 1, aa 1], C: [light 1], D: [light 2, ifv 1], E: [tank 1, aa 1], F: [heli 1, light 1], G: [ifv 1, artillery 1]}
+    dunes: {A: [tank 1, light 1], B: [ifv 1, light 1], C: [tank 1, aa 1], D: [tank 1, light 1], E: [ifv 1, light 1], F: [light 2], G: [artillery 1, ifv 1]}
+    oasis: {A: [ifv 1, light 1], B: [tank 1, light 1], C: [light 1], D: [ifv 1, light 1], E: [tank 1, light 1], F: [light 1, aa 1], G: [artillery 1, ifv 1]}
+    canyon: {A: [light 2], B: [tank 1, ifv 1], C: [light 1, ifv 1], D: [light 2], E: [tank 1, ifv 1], F: [tank 1, aa 1], G: [artillery 1, light 1]}
+    savanna: {A: [light 2], B: [tank 1, ifv 1], C: [ifv 1, aa 1], D: [tank 1, ifv 1], E: [light 2], F: [heli 1, light 1], G: [artillery 1, light 1]}
+    jungle: {A: [light 2], B: [ifv 1, light 1], C: [light 1], D: [ifv 1, light 1], E: [light 2], F: [tank 1, aa 1], G: [heli 1, ifv 1]}
+    paddy: {A: [tank 1, light 1], B: [ifv 1, light 1], C: [light 1], D: [tank 1, light 1], E: [ifv 1, light 1], F: [light 1, aa 1], G: [artillery 1, ifv 1]}
+    atoll: {A: [ifv 1, aa 1], B: [light 2], C: [light 1], D: [light 2], E: [ifv 1, aa 1], F: [tank 1, light 1], G: [heli 1, ifv 1]}
+    volcano: {A: [tank 1, light 1], B: [ifv 1, light 1], C: [tank 1, aa 1], D: [tank 1, light 1], E: [ifv 1, light 1], F: [light 2], G: [artillery 1, ifv 1]}
+    metro: {A: [light 2, ifv 1], B: [tank 1, light 1], C: [ifv 1, aa 1], D: [light 2, ifv 1], E: [tank 1, light 1], F: [light 1, ifv 1], G: [light 1, tank 1]}
+    harbor: {A: [light 1, ifv 1], B: [tank 1, aa 1], C: [light 1], D: [light 1, ifv 1], E: [tank 1, aa 1], F: [artillery 1, light 1], G: [heli 1, ifv 1]}
+    airport: {A: [light 2], B: [tank 1, ifv 1], C: [heli 1, aa 1], D: [light 2], E: [tank 1, ifv 1], F: [light 1, aa 1], G: [ifv 1, light 1]}
+    dam: {A: [tank 1, light 1], B: [ifv 1, light 1], C: [light 1], D: [ifv 1, light 1], E: [tank 1, light 1], F: [light 2], G: [artillery 1, aa 1]}
   front-depot: [light 2, ifv 1]     # ブレークスルーで、出撃できる拠点(争っている拠点の1つ後ろ)それぞれに置く車両
   # 試合の開始時に、拠点ごとに決まった置き場へ1台ずつ置く、誰でも乗れる車両。壊れても補充しない。max は置く数(0 で出さない)。
   # kinds に同じ車種を並べると、そのぶん出やすい

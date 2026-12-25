@@ -4,11 +4,15 @@ armory:
   diff-held: "▲▼ compared with your held {0}"
   material-line: "・{0} ×{1}"
   materials: "Materials needed:"
+  page: "Page {0} / {1}"
   short: "Not enough materials: {0} ×{1}"
   summon: "Shift+click to deploy in front of you"
   take: "Click to take"
   title: "Armory - {0}"
 attachment:
+  aa_ring:
+    desc: "Easy to keep firing on the move, but less precise"
+    name: "Anti-Air Ring Sight"
   acog:
     desc: "For medium range"
     name: "4x Scope"
@@ -18,12 +22,66 @@ attachment:
   ap_ammo:
     desc: "Better against vehicles, weaker against infantry"
     name: "AP Rounds"
+  ball_grip:
+    desc: "Easy to use from the hip, slightly more spread"
+    name: "Ball Grip"
+  ballistic_unit:
+    desc: "Faster bullets, but wild hip fire"
+    name: "Handheld Ballistic Computer"
+  barrel_extension:
+    desc: "Fast, tight shots, but poor hip fire and movement"
+    name: "Barrel Extension"
+  bead_rib:
+    desc: "Good hip fire, but less accurate when aiming"
+    name: "Bead Sight Vent Rib"
   bipod:
     desc: "Greatly cuts recoil and spread while crouching"
     name: "Bipod"
+  bipod_grip:
+    desc: "Stable crouching, but wild standing hip fire"
+    name: "Bipod Grip"
+  birdcage:
+    desc: "Mild, well-rounded control. Slightly louder"
+    name: "Birdcage Flash Hider"
+  box_mag:
+    desc: "Sustains fire for a long time, but very heavy"
+    name: "Large Box Magazine"
+  boxed_reflex:
+    desc: "Steadier aim, but wilder hip fire"
+    name: "Hooded Reflex Sight"
+  breacher:
+    desc: "Stronger up close, but slow, scattered shots"
+    name: "Breacher Muzzle"
+  buck_shell:
+    desc: "High damage, but wide spread and strong recoil"
+    name: "Heavy Buckshot"
+  canted_grip:
+    desc: "Better hip fire, but less accurate when aiming"
+    name: "Canted Grip"
+  chevron_reflex:
+    desc: "Slightly less spread, but a narrower view"
+    name: "Chevron Reflex Sight"
+  compact_3x:
+    desc: "Reaches medium range, but a bit more recoil"
+    name: "Compact 3x Scope"
+  compact_thermal:
+    desc: "Lightweight thermal view. Low zoom and accuracy"
+    name: "Compact Thermal Sight"
   compensator:
     desc: "Greatly cuts recoil but widens spread"
     name: "Compensator"
+  cone_hider:
+    desc: "Tighter hip fire, but less accurate when aiming"
+    name: "Cone Flash Hider"
+  coupled_mag:
+    desc: "A few more rounds and faster reload, but poor handling"
+    name: "Coupled Magazines"
+  drum_mag:
+    desc: "Double capacity, but slow reload and movement"
+    name: "Drum Magazine"
+  duckbill:
+    desc: "Easier hip-fire hits, but wider aimed spread"
+    name: "Duckbill Spreader"
   extended_mag:
     desc: "More rounds but slower reload"
     name: "Extended Mag"
@@ -33,33 +91,258 @@ attachment:
   flashlight:
     desc: "Blinds nearby enemies"
     name: "Flashlight"
+  flechette_shell:
+    desc: "Fast and pierces vehicles, but weaker against infantry"
+    name: "Flechette Shells"
+  frangible_ammo:
+    desc: "Anti-infantry with light recoil, near useless on vehicles"
+    name: "Frangible Rounds"
+  full_choke:
+    desc: "Very tight pellets, but easy to miss from the hip"
+    name: "Full Choke"
+  ghost_ring:
+    desc: "Iron sight good for hip fire and movement. Low zoom"
+    name: "Ghost Ring Sight"
+  half_choke:
+    desc: "Moderately tight pellets, slightly more recoil"
+    name: "Half Choke"
+  hand_stop:
+    desc: "Easy to move while aiming, but wild hip fire"
+    name: "Hand Stop"
+  heavy_ammo:
+    desc: "High damage, but more recoil and noise"
+    name: "Heavy Load Rounds"
+  heavy_bipod:
+    desc: "Very stable when low, but very heavy"
+    name: "Heavy Bipod"
+  heavy_suppressor:
+    desc: "Keeps damage, but very heavy"
+    name: "Large-Bore Suppressor"
   hollow_point:
     desc: "More damage to infantry, less velocity and range"
     name: "Hollow Points"
   holo:
     desc: "Large, easy-to-see reticle"
     name: "Holographic Sight"
+  ir_illuminator:
+    desc: "Helps hip fire and aiming, but heavy"
+    name: "Infrared Illuminator"
+  ir_laser:
+    desc: "Helps hip fire with no visible dot. Slightly wilder aim"
+    name: "Infrared Laser"
   laser_sight:
     desc: "Much better hip fire. Enemies can see the dot"
     name: "Laser Sight"
+  launcher_computer:
+    desc: "Faster, flatter shots, but slower reload"
+    name: "Ballistic Computer Sight"
+  launcher_grip:
+    desc: "Steadier aim, but slower reload"
+    name: "Launcher Support Grip"
+  leaf_sight:
+    desc: "Easy to judge drop, but poor hip fire and movement"
+    name: "Leaf Sight"
+  light_ammo:
+    desc: "Very light recoil, but less damage and velocity"
+    name: "Light Load Rounds"
+  linear_comp:
+    desc: "Less spread, but slightly more recoil"
+    name: "Linear Compensator"
+  lmg_scope:
+    desc: "Tames automatic recoil, but slow movement"
+    name: "MG Box Sight"
+  long_suppressor:
+    desc: "Nearly silent and less recoil, but heavy with slow bullets"
+    name: "Long Suppressor"
+  long_thermal:
+    desc: "High-zoom thermal view. Very heavy"
+    name: "Long-Range Thermal Scope"
+  long_vgrip:
+    desc: "Greatly cuts recoil, but heavier"
+    name: "Long Vertical Grip"
+  low_tripod:
+    desc: "Stable with less recoil when braced, but slow"
+    name: "Compact Tripod"
+  match_ammo:
+    desc: "Tight spread, but slower reload"
+    name: "Match Rounds"
+  micro_dot:
+    desc: "Light and easy to move with, but only modest aimed stability"
+    name: "Micro Dot Sight"
+  mini_light:
+    desc: "Light and mobile, but short range and slightly wilder hip fire"
+    name: "Mini Flashlight"
+  monopod:
+    desc: "Supports precise shots, weak recoil control"
+    name: "Monopod"
+  muzzle_weight:
+    desc: "Less recoil, but sluggish handling"
+    name: "Muzzle Weight"
+  open_reflex:
+    desc: "Easier hip fire, but slightly more spread"
+    name: "Open Reflex Sight"
+  palm_plate:
+    desc: "Steadier hip fire, but less accurate when aiming"
+    name: "Side Grip Panel"
+  panorama_holo:
+    desc: "Tight aimed spread, but heavy and slows you down"
+    name: "Wide Holographic Sight"
+  peep_sight:
+    desc: "Precise through a small aperture. Poor hip fire"
+    name: "Peep Sight"
+  pistol_closed:
+    desc: "Very accurate aim, but slower movement"
+    name: "Pistol Enclosed Dot"
+  pistol_ext_mag:
+    desc: "Many more rounds, but wild hip fire"
+    name: "Pistol Extended Mag"
+  pistol_light:
+    desc: "Short-range light that also helps hip fire a little"
+    name: "Pistol Light"
+  pistol_mini:
+    desc: "Keeps pistols nimble, but slightly more recoil"
+    name: "Pistol Mini Reflex Sight"
+  pistol_suppressor:
+    desc: "For small calibers. Light to move with, less damage"
+    name: "Slim Suppressor"
+  pistol_target:
+    desc: "Tight spread, but hard to move while aiming"
+    name: "Pistol Target Rear Sight"
+  pistol_weight:
+    desc: "Less recoil, but slightly slower handling"
+    name: "Pistol Under-Barrel Weight"
+  port_comp:
+    desc: "Better hip-fire recoil control, but slower bullets"
+    name: "Multi-Port Compensator"
+  prism_scope:
+    desc: "Handy low zoom. Slightly wilder hip fire"
+    name: "2x Prism Scope"
+  prong_hider:
+    desc: "Truer trajectory, but wild hip fire"
+    name: "Three-Prong Flash Hider"
+  pull_mag:
+    desc: "Easy to draw and faster reload, slightly less steady aim"
+    name: "Pull-Tab Magazine"
   quick_mag:
     desc: "Faster reload"
     name: "Quick Mag"
+  rangefinder:
+    desc: "More accurate aim, but slower movement"
+    name: "Side Rangefinder"
+  recoil_booster:
+    desc: "Faster, harder shots, but more recoil and noise"
+    name: "Recoil Booster"
   red_dot:
     desc: "Wide view for quick aiming"
     name: "Red Dot Sight"
+  ring_dot:
+    desc: "Fast movement while aiming, but wilder hip fire"
+    name: "Large Ring Sight"
+  sandbag_rest:
+    desc: "Stable braced fire, but bulky"
+    name: "Sandbag Rest"
+  scope_10x:
+    desc: "Very precise at long range. Heavy and slow"
+    name: "10x Scope"
+  scope_12x:
+    desc: "Reaches the farthest, but the worst handling"
+    name: "12x Sunshade Scope"
+  scope_6x:
+    desc: "For medium to long range. Slower movement and worse hip fire"
+    name: "6x Scope"
+  scout_scope:
+    desc: "Quick to use and mobile, but modest accuracy"
+    name: "Long Eye Relief Scope"
+  shell_holder:
+    desc: "Faster reload, but hard to move while aiming"
+    name: "Shell Holder"
+  short_bipod:
+    desc: "Light legs, stable when low. Slightly wilder hip fire"
+    name: "Short Bipod"
+  short_suppressor:
+    desc: "Light but weak suppression, slightly less damage"
+    name: "Short Suppressor"
+  short_vgrip:
+    desc: "Lightly cuts recoil, slightly wilder hip fire"
+    name: "Short Vertical Grip"
+  side_brake:
+    desc: "Less vertical recoil, but shots carry farther"
+    name: "Side-Port Muzzle Brake"
+  side_weight:
+    desc: "Less recoil, but heavier"
+    name: "Side Weight"
+  skeleton_grip:
+    desc: "Nimble, but slightly more recoil"
+    name: "Skeleton Grip"
+  sling_loop:
+    desc: "Fast movement while aiming, but more recoil"
+    name: "Sling Loop"
+  slug_shell:
+    desc: "No scatter and long reach, but less damage"
+    name: "Slugs"
   sniper_scope:
     desc: "For long range. Worse hip fire"
     name: "8x Scope"
+  solar_dot:
+    desc: "Good hip fire and movement, but more recoil"
+    name: "Fiber Optic Dot Sight"
+  square_suppressor:
+    desc: "Steadier aim, but slightly more spread"
+    name: "Square Suppressor"
+  strobe_light:
+    desc: "Dazzles at medium range, but shakier handling"
+    name: "Strobe Light"
+  strong_light:
+    desc: "Blinds distant enemies too, but heavy"
+    name: "High-Output Flashlight"
+  subsonic_ammo:
+    desc: "Quiet with low recoil, but very slow bullets"
+    name: "Subsonic Rounds"
   suppressor:
     desc: "Shots only heard nearby and muzzle flash is hidden"
     name: "Suppressor"
   thermal_scope:
     desc: "Highlights enemies ahead while aiming"
     name: "Thermal Scope"
+  thumb_stop:
+    desc: "Slightly steadier aim, a little more recoil"
+    name: "Thumb Stop"
+  tracer_ammo:
+    desc: "Easier to correct aim, but louder and less damage"
+    name: "Tracer Rounds"
+  tritium_irons:
+    desc: "Quick to aim, but very little zoom"
+    name: "Tritium Iron Sights"
+  tube_dot:
+    desc: "Calmer recoil, but slightly slower movement while aiming"
+    name: "Tube Dot Sight"
+  twin_brake:
+    desc: "Cuts recoil a lot, but louder and heavier"
+    name: "Dual-Chamber Brake"
+  variable_scope:
+    desc: "Mobile for its zoom, but heavier"
+    name: "Variable Scope"
+  velocity_ammo:
+    desc: "Reaches far and fast, but more recoil"
+    name: "High-Velocity Rounds"
   vertical_grip:
     desc: "Reduces recoil"
     name: "Vertical Grip"
+  weight_rail:
+    desc: "Steadier shots, but much slower movement"
+    name: "Weighted Lower Rail"
+  wide_grip:
+    desc: "Less spread, but slightly slower movement"
+    name: "Wide Foregrip"
+  wide_scope:
+    desc: "Wide view to watch recoil, but wild hip fire"
+    name: "Wide-Angle Scope"
+  wood_forend:
+    desc: "Soaks up recoil, but slightly slower reload"
+    name: "Heavy Wooden Forend"
+  wrapped_suppressor:
+    desc: "Quiet with gentle recoil, but wild hip fire"
+    name: "Wrapped Suppressor"
 bot:
   uniform: "Team-colored fatigues"
 category:
@@ -158,6 +441,271 @@ game:
   world-failed: "Could not create the world"
   wrecked: "{0}&7 destroyed {1}{2} {3}"
   wrecked-reward: "Destroyed {0}"
+garage:
+  back: "Back to vehicles"
+  cannot: "Not available for this vehicle"
+  choices: "{0} options"
+  click-remove: "Click to remove"
+  deploy1: "Set ammo, secondary, armor and more per vehicle"
+  deploy2: "Or right-click a vehicle on the right"
+  desc1: "Ammo, secondary, armor, engine and support"
+  desc2: "for each vehicle; carried into matches"
+  fitted: "Fitted to your {0}"
+  name: "Choose vehicle equipment"
+  nothing: "Nothing fitted"
+  open: "Click to choose equipment"
+  other: "Emplacements and others"
+  outfit: "Equipment - {0}"
+  reset: "Reset everything to standard"
+  right-click: "Right-click to choose equipment"
+  standard: "Standard"
+  tagged: "{0} ({1})"
+  title: "Vehicle equipment - pick a vehicle"
+  unknown: "Unknown vehicle: {0}"
+gear:
+  armor_airlight:
+    desc: "Fast and agile, but fragile"
+    name: "Lightweight Airframe"
+  armor_cage:
+    desc: "A little more durability while staying light"
+    name: "Cage Armor"
+  armor_cockpit:
+    desc: "More durability, slightly slower"
+    name: "Cockpit Armor"
+  armor_composite:
+    desc: "Deflects small rounds. Heavier and slower"
+    name: "Add-On Armor"
+  armor_era:
+    desc: "More durability. Slightly heavy"
+    name: "Explosive Reactive Armor"
+  armor_light:
+    desc: "Faster, but fragile"
+    name: "Light Armor"
+  armor_shield:
+    desc: "A plate that protects fixed weapons"
+    name: "Gun Shield"
+  auto_abm:
+    desc: "Detonates near aircraft"
+    name: "Airburst Rounds"
+    tag: "Airburst"
+  auto_ap:
+    desc: "More vehicle damage, smaller blast"
+    name: "AP Belt"
+    tag: "AP"
+  auto_belt:
+    desc: "More rounds per burst, longer reload"
+    name: "Large Magazine"
+    tag: "Large Mag"
+  auto_fast:
+    desc: "Faster fire rate, more spread"
+    name: "High-Speed Feeder"
+    tag: "Rapid"
+  auto_he:
+    desc: "Wide blast, strong against infantry"
+    name: "HE Belt"
+    tag: "HE"
+  bomb_pack:
+    desc: "Carries more, each does less damage"
+    name: "Extra Bomb Racks"
+    tag: "Extra"
+  bomb_shaped:
+    desc: "More vehicle damage, smaller blast"
+    name: "HEAT Bombs"
+    tag: "HEAT"
+  engine_cruise:
+    desc: "Higher horizontal speed"
+    name: "High-Speed Rotor"
+  engine_rotor:
+    desc: "Climbs and descends quickly"
+    name: "High-Lift Rotor"
+  engine_steer:
+    desc: "Changes direction quickly"
+    name: "Reinforced Transmission"
+  engine_thrust:
+    desc: "Higher top speed, but turns less"
+    name: "Thrust Upgrade Engine"
+  engine_track:
+    desc: "Slightly tougher and turns better, but slower"
+    name: "Off-Road Running Gear"
+  engine_turbo:
+    desc: "Higher top speed. Slightly less durability"
+    name: "High-Output Engine"
+  engine_vector:
+    desc: "Turns well and resists stalling at low speed"
+    name: "Thrust Vectoring Nozzle"
+  gl_dual:
+    desc: "More vehicle damage, smaller blast"
+    name: "Anti-Armor Grenades"
+    tag: "Anti-Armor"
+  gl_frag:
+    desc: "Wider blast"
+    name: "Frag Grenades"
+    tag: "Frag"
+  laser_cool:
+    desc: "Can fire the beam longer"
+    name: "Cooling Unit"
+    tag: "Cooled"
+  laser_focus:
+    desc: "Stronger pulses, longer intervals"
+    name: "Focusing Lens"
+    tag: "Focused"
+  mg_ap:
+    desc: "Also hurts light vehicles"
+    name: "AP Belt"
+    tag: "AP"
+  mg_belt:
+    desc: "Twice as many rounds before reloading"
+    name: "Large Ammo Box"
+    tag: "Large Box"
+  mg_fast:
+    desc: "Faster fire rate, more spread"
+    name: "High-Speed Feeder"
+    tag: "Rapid"
+  mg_fire:
+    desc: "Sets targets on fire"
+    name: "Incendiary Belt"
+    tag: "Incendiary"
+  mg_heavy:
+    desc: "Tight groups at range. Slower fire rate"
+    name: "Heavy Barrel"
+    tag: "Heavy Barrel"
+  missile_agile:
+    desc: "Fast and turns well. Less damage"
+    name: "High-Agility Missile"
+    tag: "Agile"
+  missile_long:
+    desc: "Locks on from far away. Longer reload"
+    name: "Long-Range Missile"
+    tag: "Long Range"
+  missile_pack:
+    desc: "More shots per salvo, longer reload"
+    name: "Extra Launch Tubes"
+    tag: "Extra"
+  missile_tandem:
+    desc: "More damage, but turns less"
+    name: "Tandem Warhead"
+    tag: "Tandem"
+  pylon_aam:
+    desc: "Counters other aircraft"
+    name: "Air-to-Air Missile"
+  pylon_atgm:
+    desc: "Homes in on ground vehicles"
+    name: "Anti-Tank Guided Missile"
+  pylon_minigun:
+    desc: "Strafes infantry from low altitude"
+    name: "7.62mm Minigun"
+  pylon_rocket:
+    desc: "Fires rockets in quick succession"
+    name: "70mm Rocket Pod"
+  rocket_guided:
+    desc: "Tighter impacts. Carries fewer"
+    name: "Guided Rockets"
+    tag: "Precision"
+  rocket_heavy:
+    desc: "More damage, but slower and fewer"
+    name: "Heavy Warhead"
+    tag: "Heavy"
+  rocket_quick:
+    desc: "Fires everything in a short burst. More spread"
+    name: "Rapid Launcher"
+    tag: "Salvo"
+  shell_ap:
+    desc: "Pierces armor. Almost no blast"
+    name: "APDS Shell"
+    tag: "AP"
+  shell_canister:
+    desc: "Sprays pellets at close range. Useless at distance and on vehicles"
+    name: "Canister Shot"
+    tag: "Canister"
+  shell_he:
+    desc: "Wide blast, strong against infantry. Weak against armor"
+    name: "HE Shell"
+    tag: "HE"
+  shell_long:
+    desc: "Accurate at long distances. Less damage"
+    name: "Extended-Range Shell"
+    tag: "ER"
+  shell_mp:
+    desc: "Also detonates near aircraft"
+    name: "Multi-Purpose HE Shell"
+    tag: "MP"
+  sub_atgm:
+    desc: "Counters heavy vehicles"
+    name: "Anti-Tank Guided Missile"
+  sub_autocannon:
+    desc: "For approaching aircraft and infantry"
+    name: "Twin AA Autocannon"
+  sub_gmg:
+    desc: "Lobs rounds at infantry behind cover"
+    name: "40mm Grenade Machine Gun"
+  sub_hmg:
+    desc: "For infantry and light vehicles"
+    name: "12.7mm Heavy MG"
+  sub_minigun:
+    desc: "Mows down nearby infantry"
+    name: "7.62mm Minigun"
+  sub_sam:
+    desc: "Homes in on aircraft"
+    name: "Short-Range SAM"
+  sup_ammo:
+    desc: "More reserve ammo for all weapons, slightly slower"
+    name: "Reserve Ammo Storage"
+  sup_aps:
+    desc: "Intercepts one incoming missile or rocket. Recharges in 20s. May miss fast shells"
+    name: "Active Protection System"
+  sup_flare:
+    desc: "Use flares sooner and more often"
+    name: "Extra Flares"
+  sup_loader:
+    desc: "Faster main gun reload"
+    name: "Loading Assist"
+  sup_pod:
+    desc: "Highlights enemies within 80m"
+    name: "Recon Pod"
+  sup_radar:
+    desc: "Longer lock-on range for all missiles"
+    name: "Targeting Radar"
+  sup_repair:
+    desc: "Slowly repairs after 5s without being hit"
+    name: "Auto Repair System"
+  sup_smoke:
+    desc: "Hides you in smoke and breaks missile tracking"
+    name: "Smoke Grenade Launcher"
+  sup_thermal:
+    desc: "Highlights enemies within 60m"
+    name: "Thermal Imager"
+  sup_turret:
+    desc: "Turret rotates faster"
+    name: "Fast Turret Drive"
+  war_frag:
+    desc: "Wide blast, strong against infantry"
+    name: "Frag Warhead"
+    tag: "Frag"
+  war_shaped:
+    desc: "More vehicle damage, smaller blast"
+    name: "HEAT Warhead"
+    tag: "HEAT"
+  wing_aam:
+    desc: "Targets distant aircraft"
+    name: "Long-Range AA Missile"
+  wing_agm:
+    desc: "Homes in on ground vehicles"
+    name: "Air-to-Ground Missile"
+  wing_bomb:
+    desc: "Blasts a wide area"
+    name: "500 lb Bomb"
+  wing_micro:
+    desc: "Many small guided munitions"
+    name: "Small Guided Bombs"
+  wing_rocket:
+    desc: "Fires rockets in quick succession"
+    name: "70mm Rocket Pod"
+gear-slot:
+  armor: "Armor"
+  engine: "Engine"
+  primary: "Main gun ammo"
+  second: "Secondary weapon"
+  support: "Support system"
 gun:
   mode:
     auto: "Auto"
@@ -208,12 +756,48 @@ item:
   ace:
     desc: "A modernized AK-pattern 7.62mm rifle"
     name: "Galil ACE 32"
+  acr:
+    desc: "Tan boxy receiver with a folding stock"
+    name: "Remington ACR"
+  aek971:
+    desc: "Balancing weight curbs muzzle climb on full auto"
+    name: "AEK-971"
   ah1z:
     desc: "Slim attack helo that can carry air-to-air missiles"
     name: "AH-1Z Viper"
+  ak101:
+    desc: "Tan AK chambered in 5.56mm. Tame recoil"
+    name: "AK-101"
+  ak103:
+    desc: "7.62mm with black polymer furniture. Power and handling"
+    name: "AK-103"
+  ak105:
+    desc: "5.45mm carbine cut to intermediate length"
+    name: "AK-105"
   ak12:
     desc: "New-generation AK with full-length rails"
     name: "AK-12"
+  ak15:
+    desc: "7.62mm with integrated rails and an adjustable stock"
+    name: "AK-15"
+  ak203:
+    desc: "New AK with a telescoping stock and reshaped grip"
+    name: "AK-203"
+  ak308:
+    desc: "Railed AK scaled up to 7.62mm"
+    name: "AK-308"
+  ak4:
+    desc: "Cold-climate roller rifle with a green fixed stock"
+    name: "Ak 4"
+  ak47:
+    desc: "The original with a milled receiver. Rugged and hard-hitting"
+    name: "AK-47"
+  ak5c:
+    desc: "FNC-type rifle with a green finish and added rails"
+    name: "Ak 5C"
+  ak74:
+    desc: "5.45mm rifle with a bright magazine and large brake"
+    name: "AK-74"
   ak74m:
     desc: "Current 5.45mm rifle with black polymer furniture"
     name: "AK-74M"
@@ -223,6 +807,9 @@ item:
   aks74u:
     desc: "Ultra-compact with a folding stock"
     name: "AKS-74U"
+  am180:
+    desc: "Top pan magazine. Small caliber with very light recoil"
+    name: "American 180"
   ammo_crate:
     name: "Ammo Crate"
   an94:
@@ -231,18 +818,36 @@ item:
   anti_material_rifle:
     desc: "Large-caliber sniper that pierces light armor"
     name: "Anti-Materiel Rifle"
+  apc556:
+    desc: "Modern rifle with a thin, rounded-off shell"
+    name: "APC556"
+  apc9:
+    desc: "Modern design with an angular light alloy body"
+    name: "B&T APC9"
+  aps:
+    desc: "Large 20-round pistol that can fire full auto"
+    name: "Stechkin APS"
   ar10:
     desc: "Light early 7.62mm rifle with nimble handling"
     name: "AR-10"
+  ar7090:
+    desc: "Removable carry handle and perforated handguard"
+    name: "Beretta AR70/90"
   armored_car:
     desc: "Wheeled armored car that protects its troops"
     name: "Light Armored Vehicle"
   arx160:
     desc: "Rifle with a rounded polymer shell"
     name: "Beretta ARX160"
+  as50:
+    desc: "Semi-auto anti-materiel rifle that spreads recoil"
+    name: "AS50"
   assault_rifle:
     desc: "Easy-to-use standard rifle with no quirks"
     name: "Assault Rifle"
+  asval:
+    desc: "Quiet 9mm rifle with an integral suppressor. Slow rounds"
+    name: "AS Val"
   at4:
     desc: "Disposable launcher with a flat trajectory"
     name: "AT4"
@@ -254,22 +859,55 @@ item:
   attack_heli:
     desc: "Armed with autocannon, rockets and guided missiles"
     name: "Attack Helicopter"
+  auga1:
+    desc: "Green bullpup with a fixed tube-shaped scope mount"
+    name: "Steyr AUG A1"
   auga3:
     desc: "A classic with a curved green body and clear magazine"
     name: "AUG A3"
+  augpara:
+    desc: "9mm bullpup. Easy to handle"
+    name: "AUG Para"
+  auto5:
+    desc: "Veteran semi-auto with a squared-off back"
+    name: "Browning Auto-5"
+  avs36:
+    desc: "Old automatic rifle with a slim wooden stock. Rough on auto"
+    name: "AVS-36"
+  awsm_f:
+    desc: "Large-caliber model with a green folding stock"
+    name: "AWM-F"
+  ax50:
+    desc: "Modern anti-materiel rifle with a boxy handguard and thick stock"
+    name: "AX50"
+  bar:
+    desc: "20-round box magazine. Heavy-hitting shots"
+    name: "M1918A2 BAR"
   battery_cell:
     name: "High-Output Battery"
   battle_rifle:
     desc: "High power with strong recoil"
     name: "Battle Rifle"
+  bazooka:
+    desc: "Classic long tube. Reloads again and again"
+    name: "M9A1 Bazooka"
   binoculars:
     name: "Binoculars"
+  bm59:
+    desc: "Converted rifle with a large brake and bipod"
+    name: "BM59"
   bmp2:
     desc: "Low, fast and cheap. Rapid fire at high angles"
     name: "BMP-2"
+  bren:
+    desc: "Curved magazine on top. Very accurate"
+    name: "Bren Mk III"
   bren2:
     desc: "Light and nimble rifle"
     name: "CZ BREN 2"
+  bren2br:
+    desc: "Short 7.62mm. Light but jumps a lot"
+    name: "CZ BREN 2 BR"
   btr82a:
     desc: "8-wheeled boat-hulled APC with a 30mm autocannon"
     name: "BTR-82A"
@@ -278,37 +916,79 @@ item:
     name: "Military Off-Road Buggy"
   c4:
     name: "C4 Explosive"
+  c96:
+    desc: "Box magazine ahead of the trigger and a broomhandle grip"
+    name: "Mauser C96"
   caesar:
     desc: "Truck-mounted 155mm gun. Fast but thinly armored"
     name: "CAESAR Howitzer"
+  calico:
+    desc: "Oddity holding 100 rounds in a large top cylinder"
+    name: "Calico M960"
   carlg:
     desc: "Reloadable 84mm recoilless rifle"
     name: "Carl Gustaf M4"
+  cbj:
+    desc: "Prototype PDW firing thin rounds at four times the speed"
+    name: "CBJ-MS"
+  cetme:
+    desc: "The original roller rifle with a perforated wooden handguard"
+    name: "CETME Model C"
   challenger2:
     desc: "Slow but tough. HESH rounds have a big blast"
     name: "Challenger 2"
+  chauchat:
+    desc: "Half-moon magazine. Cheap but awkward"
+    name: "Chauchat M1915"
   ciws:
     name: "Close-In Weapon System"
+  coachgun:
+    desc: "Cut-down side-by-side. Point-blank only"
+    name: "Sawed-Off Double Barrel"
   combat_boots:
     name: "Combat Boots"
   combat_helmet:
     name: "Combat Helmet"
   combat_knife:
     name: "Combat Knife"
+  contender:
+    desc: "Long-barreled single-shot break-action. Reaches far"
+    name: "T/C Contender"
   cz75:
     desc: "Full-auto pistol with an extended magazine"
     name: "CZ75 Auto"
+  cz805:
+    desc: "Modular rifle with a tall boxy receiver"
+    name: "CZ 805 BREN"
   dbarrel:
     desc: "Break-action that unloads two shots at once"
     name: "Side-by-Side Shotgun"
+  ddm4:
+    desc: "Accuracy-focused civilian-style carbine with a long M-LOK handguard"
+    name: "DDM4"
   deagle:
     desc: "Huge triangular barrel. Near one-shot power"
     name: "Desert Eagle .50AE"
+  derringer:
+    desc: "Tiny over-under. A hidden last resort"
+    name: "Remington Derringer"
+  dp12:
+    desc: "Bullpup with twin barrels and twin tubes"
+    name: "DP-12"
+  dp27:
+    desc: "Light MG with a flat top pan magazine and bipod"
+    name: "DP-27"
   drone_controller:
     name: "Drone Controller"
   dsr1:
     desc: "Bullpup sniper with a spare magazine up front"
     name: "DSR-1"
+  dvl10:
+    desc: "Quiet sniper rifle with an integral suppressor"
+    name: "DVL-10"
+  enfield:
+    desc: "Old 10-round rifle with a fast bolt"
+    name: "Lee-Enfield No.4"
   evo3:
     desc: "Light polymer body with a very high fire rate"
     name: "Scorpion EVO 3"
@@ -330,6 +1010,12 @@ item:
   famas:
     desc: "Long carry handle and bipod. Blistering fire rate"
     name: "FAMAS F1"
+  famas_g2:
+    desc: "Improved model with a large trigger guard and 30-round mag"
+    name: "FAMAS G2"
+  fg42:
+    desc: "Light automatic rifle with a slanted grip and bipod"
+    name: "FG 42"
   field_gun:
     name: "Field Gun (105mm Howitzer)"
   fighter:
@@ -340,17 +1026,44 @@ item:
     name: "Five-seveN"
   flashbang:
     name: "Flashbang"
+  fn49:
+    desc: "Fixed-magazine semi-auto rifle. Shoots true"
+    name: "FN49"
+  fnc:
+    desc: "Solid rifle with a tubular folding stock"
+    name: "FN FNC"
   frag_grenade:
     name: "Frag Grenade"
+  fx05:
+    desc: "Green polymer body with a clear magazine"
+    name: "FX-05 Xiuhcoatl"
   g28:
     desc: "High-precision marksman rifle"
     name: "G28"
+  g36c:
+    desc: "Ultra-short model without a carry handle. Light handling"
+    name: "G36C"
   g36k:
     desc: "Polymer rifle with a clear magazine and folding stock"
     name: "G36K"
   g3a3:
     desc: "Solid roller-delayed rifle"
     name: "G3A3"
+  g3ka4:
+    desc: "Short 7.62mm with a telescoping stock. Wild recoil"
+    name: "G3KA4"
+  g41:
+    desc: "STANAG-compatible roller rifle with a carry handle"
+    name: "HK G41"
+  g43:
+    desc: "Wooden semi-auto with a short barrel and 10-round mag"
+    name: "Gew 43"
+  galatz:
+    desc: "Rugged rifle with a bipod and wooden folding stock"
+    name: "Galil Sniper"
+  galil_arm:
+    desc: "Heavy multipurpose rifle with a bipod and wooden handguard"
+    name: "Galil ARM"
   gas_mask:
     name: "Gas Mask"
   glock17:
@@ -359,6 +1072,15 @@ item:
   glock18:
     desc: "Full-auto pistol with fierce muzzle climb"
     name: "Glock 18C"
+  glock26:
+    desc: "Small enough to hide in a hand. Light handling"
+    name: "Glock 26"
+  gm6:
+    desc: "Compact semi-auto bullpup anti-materiel rifle"
+    name: "GM6 Lynx"
+  gm94:
+    desc: "Tube-fed pump launcher for close-range suppression"
+    name: "GM-94"
   grenade_launcher:
     desc: "6-shot grenade launcher"
     name: "Grenade Launcher"
@@ -367,6 +1089,12 @@ item:
   grot:
     desc: "Ambidextrous modular rifle"
     name: "MSBS Grot"
+  groza:
+    desc: "Short rifle with a launcher-like front grip below"
+    name: "OTs-14 Groza"
+  gsh18:
+    desc: "Light frame with 18 rounds. Can use piercing ammo"
+    name: "GSh-18"
   guided_launcher:
     desc: "Anti-tank missile that homes on vehicles"
     name: "Portable ATGM"
@@ -377,12 +1105,33 @@ item:
   heavy_pistol:
     desc: "Makes up for few rounds with power"
     name: "Heavy Pistol"
+  hecate2:
+    desc: "Anti-materiel rifle with a skeleton body and monopod"
+    name: "PGM Hecate II"
   himars:
     desc: "6 precision-guided rockets. Shoot and scoot"
     name: "HIMARS"
+  hipower:
+    desc: "Long-lived classic holding 13 rounds"
+    name: "Browning Hi-Power"
+  hk21:
+    desc: "Roller-delayed MG based on the G3"
+    name: "HK21E"
+  hk33:
+    desc: "Roller-delayed 5.56mm. Stable fixed stock"
+    name: "HK33A2"
   hk416:
     desc: "Stable premium rifle with a gas piston system"
     name: "HK416"
+  hk417:
+    desc: "Piston-driven 7.62mm. A stable modern design"
+    name: "HK417"
+  hk433:
+    desc: "New modular rifle with an angular folding stock"
+    name: "HK433"
+  hk69:
+    desc: "Small single-shot grenade launcher with a telescoping stock"
+    name: "HK69A1"
   humvee:
     desc: "Wide, capable 4x4 with a shielded gun mount"
     name: "Humvee (Heavy MG)"
@@ -391,6 +1140,24 @@ item:
     name: "Infantry Fighting Vehicle"
   incendiary_grenade:
     name: "Incendiary Grenade"
+  insas:
+    desc: "Orange-tinted wood and a translucent magazine"
+    name: "INSAS"
+  ithaca37:
+    desc: "Light pump-action that ejects downward"
+    name: "Ithaca 37"
+  jackhammer:
+    desc: "Prototype full auto with a rear rotating cylinder"
+    name: "Pancor Jackhammer"
+  javelin:
+    desc: "Fire-and-forget heavy missile. Long reload"
+    name: "FGM-148 Javelin"
+  jericho:
+    desc: "Heavy all-steel body keeps recoil in check"
+    name: "Jericho 941"
+  k1a:
+    desc: "Small carbine with a wire telescoping stock"
+    name: "K1A Carbine"
   k2:
     desc: "Autoloading tank with wide elevation via suspension"
     name: "K2 Black Panther"
@@ -406,15 +1173,36 @@ item:
   kar98k:
     desc: "Shortish classic bolt-action. Quick to handle"
     name: "Kar98k"
+  kedr:
+    desc: "Small, light police gun. Few rounds"
+    name: "PP-91 Kedr"
+  kp31:
+    desc: "Large drum and thick barrel jacket. High accuracy"
+    name: "Suomi KP/-31"
+  ks23:
+    desc: "Massive bore. Hits hard but holds few shells"
+    name: "KS-23"
   ksg:
     desc: "Bullpup with twin magazine tubes"
     name: "KSG"
+  ksvk:
+    desc: "Bolt anti-materiel rifle with a large boxy brake"
+    name: "KSVK"
   l115a3:
     desc: "Long-range .338 with a very stable trajectory"
     name: "L115A3"
+  l129a1:
+    desc: "Squad marksman rifle with a long tan rail"
+    name: "L129A1"
+  l1a1:
+    desc: "Semi-auto only rifle with long wooden furniture"
+    name: "L1A1 SLR"
   l85a3:
     desc: "Hefty, highly accurate bullpup"
     name: "L85A3"
+  l86a2:
+    desc: "Bullpup support rifle with a long barrel and bipod"
+    name: "L86A2 LSW"
   l96a1:
     desc: "Green thumbhole stock and a fast bolt"
     name: "L96A1"
@@ -425,38 +1213,77 @@ item:
   leopard2:
     desc: "Long gun with superior long-range accuracy and punch"
     name: "Leopard 2A7"
+  lewis:
+    desc: "Thick cooling jacket and a top pan magazine"
+    name: "Lewis Gun"
   light_mg:
     desc: "Suppresses with a 100-round belt"
     name: "Light Machine Gun"
   light_vest:
     name: "Light Ballistic Vest"
+  luger:
+    desc: "Jointed toggle action and a slim barrel"
+    name: "Luger P08"
   m1014:
     desc: "Fast-firing semi-auto shotgun"
     name: "M4 Super 90"
+  m110:
+    desc: "Support rifle with a long railed handguard and flash hider"
+    name: "M110 SASS"
   m113:
     desc: "Classic APC that moves many troops cheaply"
     name: "M113 APC"
+  m12:
+    desc: "Stable tubular gun with front and rear grips"
+    name: "Beretta M12"
   m14:
     desc: "Traditional hard-hitting rifle with a wooden stock"
     name: "M14"
+  m16a1:
+    desc: "Slim early model with a triangular handguard. Light and tame"
+    name: "M16A1"
+  m16a2:
+    desc: "Round handguard and heavy barrel. Tight 3-round bursts"
+    name: "M16A2"
   m16a4:
     desc: "Long-barreled rifle with a carry handle and 3-round burst"
     name: "M16A4 Rifle"
   m17:
     desc: "New-issue modular pistol"
     name: "M17 MHS"
+  m1887:
+    desc: "Lever-action loaded by working the lower loop"
+    name: "Winchester M1887"
   m1897:
     desc: "Hammer-fired classic of trench warfare"
     name: "Winchester M1897"
+  m1903:
+    desc: "Classic with a long slim wooden stock and stepped barrel"
+    name: "Springfield M1903"
   m1911:
     desc: "Old .45 warhorse with heavy rounds"
     name: "M1911A1"
+  m1919:
+    desc: "Vehicle MG with a perforated shroud and added shoulder stock"
+    name: "M1919A6"
+  m1928:
+    desc: "Round drum, cooling fins and a front grip"
+    name: "Thompson M1928"
   m1a2:
     desc: "Main battle tank with heavy armor and high power"
     name: "M1A2 Abrams"
+  m1garand:
+    desc: "Wooden semi-auto rifle loaded with en-bloc clips"
+    name: "M1 Garand"
   m200:
     desc: "Extreme range. Heavy and slow to reload"
     name: "M200 Intervention"
+  m2010:
+    desc: "Upgrade with a long octagonal handguard and folding stock"
+    name: "M2010 ESR"
+  m21:
+    desc: "Wood-stocked marksman rifle with an added cheek rest"
+    name: "M21"
   m24:
     desc: "Solid bolt-action sniper rifle"
     name: "M24 SWS"
@@ -466,9 +1293,15 @@ item:
   m249:
     desc: "Squad support staple with a 200-round box"
     name: "M249 MINIMI"
+  m250:
+    desc: "New 6.8mm MG. High penetration"
+    name: "M250"
   m27:
     desc: "Rifle-style support weapon for precise suppression"
     name: "M27 IAR"
+  m29:
+    desc: "Large-bore black revolver. Heavy recoil"
+    name: "S&W M29 .44"
   m2bradley:
     desc: "IFV with an accurate autocannon and ATGMs"
     name: "M2 Bradley"
@@ -478,12 +1311,24 @@ item:
   m320:
     desc: "Single-shot launcher with a quick reload"
     name: "M320 Grenade Launcher"
+  m39emr:
+    desc: "Marine upgrade with a metal chassis stock"
+    name: "M39 EMR"
+  m3a1:
+    desc: "Thick tubular body. Slow but heavy rounds"
+    name: "M3A1 Grease Gun"
+  m3super90:
+    desc: "Dual mode, switching between pump and semi-auto"
+    name: "Benelli M3"
   m40a5:
     desc: "Marine-spec precision rifle with a flash suppressor"
     name: "M40A5"
   m4a1:
     desc: "Handy all-round mainline carbine"
     name: "M4A1 Carbine"
+  m50:
+    desc: "Slim body with a slanted tubular stock"
+    name: "Madsen M50"
   m500:
     desc: "One of the biggest revolvers. Brutal recoil"
     name: "S&W M500"
@@ -493,9 +1338,15 @@ item:
   m60:
     desc: "Battle-proven machine gun with heavy hits"
     name: "M60"
+  m70b1:
+    desc: "Heavy 7.62mm with a long handguard and thick rubber buttpad"
+    name: "Zastava M70B1"
   m72:
     desc: "Light disposable launcher with modest power"
     name: "M72 LAW"
+  m76:
+    desc: "8mm sniper rifle with a short wooden handguard and long barrel"
+    name: "Zastava M76"
   m79:
     desc: "Classic break-action with long, arcing range"
     name: "M79 Grenade Launcher"
@@ -505,6 +1356,12 @@ item:
   m870:
     desc: "Extremely reliable pump-action"
     name: "Remington M870"
+  m93r:
+    desc: "3-round burst pistol with a folding front grip"
+    name: "Beretta 93R"
+  m95:
+    desc: "Bullpup anti-materiel rifle with the mag behind the grip"
+    name: "Barrett M95"
   m9a3:
     desc: "Service pistol known for its open slide"
     name: "Beretta M9A3"
@@ -520,9 +1377,18 @@ item:
   marksman_rifle:
     desc: "Semi-auto rifle with an optic"
     name: "Marksman Rifle"
+  mas49:
+    desc: "Semi-auto with a short wooden handguard and long muzzle device"
+    name: "MAS 49/56"
+  mat49:
+    desc: "Forward-folding magazine well and telescoping rod stock"
+    name: "MAT-49"
   mcx:
     desc: "Suppressed carbine for special operations"
     name: "SIG MCX"
+  mdr:
+    desc: "Large angular bullpup with forward ejection"
+    name: "DT MDR"
   medkit:
     name: "Medkit"
   merkava4:
@@ -531,9 +1397,21 @@ item:
   mg3:
     desc: "Roars at 1,200 rounds per minute. Kicks hard"
     name: "MG3"
+  mg34:
+    desc: "General-purpose MG with a round perforated shroud"
+    name: "MG34"
+  mg36:
+    desc: "G36 type with a 100-round twin drum"
+    name: "MG36"
   mg4:
     desc: "Light, easy-to-hit 5.56mm machine gun"
     name: "HK MG4"
+  mg42:
+    desc: "Fast-firing MG with a square perforated shroud. Kicks hard"
+    name: "MG42"
+  mg5:
+    desc: "Heavier general-purpose MG with a tall carry handle"
+    name: "HK121 (MG5)"
   mg_belt:
     name: "Machine Gun Belt"
   mh6:
@@ -545,23 +1423,44 @@ item:
   mi8:
     desc: "Large transport helo for many troops"
     name: "Mi-8 Transport Helicopter"
+  micro_uzi:
+    desc: "Pistol-sized with a ferocious fire rate"
+    name: "Micro UZI"
   mig29:
     desc: "Frontline fighter that excels in turning fights"
     name: "MiG-29 Fulcrum"
+  mini_uzi:
+    desc: "Faster-firing shortened UZI. Jumps easily"
+    name: "Mini UZI"
   missile_ammo:
     name: "Guided Missile"
   mk11:
     desc: "Suppressed special forces sniper support rifle"
     name: "Mk 11 Mod 0"
+  mk12spr:
+    desc: "Light precision rifle with a free-floating barrel and suppressor"
+    name: "Mk 12 SPR"
   mk14:
     desc: "M14 in a metal chassis. Capable of full auto"
     name: "Mk 14 EBR"
   mk18:
     desc: "Ultra-short barrel built for handling"
     name: "Mk 18 CQBR"
+  mk20ssr:
+    desc: "Long-barreled SCAR with a thick one-piece stock"
+    name: "Mk 20 SSR"
   mk22:
     desc: "Multi-caliber sniper with a folding chassis"
     name: "Mk 22 MSR"
+  mk23:
+    desc: "Large special pistol with an underslung aiming module"
+    name: "Mk 23"
+  mk48:
+    desc: "Lightened 7.62mm squad MG"
+    name: "Mk 48"
+  mka1919:
+    desc: "Automatic shotgun with AR-style controls"
+    name: "MKA 1919"
   mlrs:
     desc: "Fires rocket salvos at long range"
     name: "Multiple Rocket Launcher"
@@ -573,12 +1472,27 @@ item:
   mosin:
     desc: "Old long wood-stocked rifle. Cheap and powerful"
     name: "Mosin-Nagant M91/30"
+  mossberg500:
+    desc: "Nimble pump-action for home defense"
+    name: "Mossberg 500"
+  mp18:
+    desc: "The wooden original with a side snail drum"
+    name: "MP18"
+  mp40:
+    desc: "Long magazine ahead of the grip and a folding rod stock"
+    name: "MP40"
   mp443:
     desc: "18-round military pistol"
     name: "MP-443 Grach"
+  mp5a2:
+    desc: "Closed-bolt with a steady fixed stock"
+    name: "MP5A2"
   mp5a5:
     desc: "Classic high-accuracy submachine gun"
     name: "MP5A5"
+  mp5k:
+    desc: "Cut-down model with a front grip. Easy to fire on the run"
+    name: "MP5K"
   mp5sd:
     desc: "Integrally suppressed. Quiet with low recoil"
     name: "MP5SD6"
@@ -588,26 +1502,62 @@ item:
   mp9:
     desc: "Palm-sized polymer SMG with a snappy fire rate"
     name: "B&T MP9"
+  mpt55:
+    desc: "Rifle with a thick railed handguard and telescoping stock"
+    name: "MPT-55"
   mpx:
     desc: "Fast-firing 9mm with AR-style controls"
     name: "SIG MPX"
   mrap:
     desc: "V-hull heavy armor. Blast resistant but sluggish"
     name: "MRAP"
+  msg90:
+    desc: "Lighter military marksman version of the PSG1"
+    name: "MSG90"
+  mts255:
+    desc: "5-shot shotgun with a revolving cylinder"
+    name: "MTs-255"
+  mx4:
+    desc: "Streamlined with the magazine in the grip"
+    name: "Beretta Mx4"
+  nagant:
+    desc: "Fairly quiet 7-shot revolver. Slow reload"
+    name: "Nagant M1895"
   negev:
     desc: "Machine gun that stays controllable from the hip"
     name: "Negev NG-7"
+  neostead:
+    desc: "Feeds alternately from tubes above the barrel"
+    name: "Neostead"
   night_vision:
     name: "Night Vision Helmet"
   nlaw:
     desc: "Anti-tank round that locks on and homes"
     name: "NLAW"
+  nova:
+    desc: "Polymer pump-action molded in one piece with the stock"
+    name: "Benelli Nova"
+  osv96:
+    desc: "Semi-auto anti-materiel rifle with an extremely long barrel"
+    name: "OSV-96"
+  overunder:
+    desc: "Long-barreled competition double with tight patterns"
+    name: "Over-Under Shotgun"
+  owen:
+    desc: "Rugged top-fed gun, offset to the right"
+    name: "Owen Mk I"
   p220:
     desc: "Older issue single-stack with a comfortable grip"
     name: "9mm Pistol (P220)"
   p226:
     desc: "Accurate pistol favored by special forces"
     name: "SIG P226"
+  p38:
+    desc: "Exposed barrel and a pioneering double-action trigger"
+    name: "Walther P38"
+  p7m13:
+    desc: "Squeeze-cocking safety in the grip"
+    name: "HK P7M13"
   p90:
     desc: "Ergonomic PDW with a top-mounted 50-round magazine"
     name: "P90"
@@ -630,30 +1580,78 @@ item:
     name: "PKP Pecheneg"
   plate_carrier:
     name: "Heavy Ballistic Vest"
+  pm63:
+    desc: "Protruding slide and a small front grip"
+    name: "PM-63 RAK"
+  pm63md:
+    desc: "AK-type rifle marked by its forward-angled wooden grip"
+    name: "PM md. 63"
   pp19:
     desc: "Cylindrical 64-round helical magazine"
     name: "PP-19 Bizon"
+  pp2000:
+    desc: "One-piece polymer gun whose trigger guard is the front grip"
+    name: "PP-2000"
+  ppk:
+    desc: "Thin, small self-defense pistol. Light recoil"
+    name: "Walther PPK"
+  pps43:
+    desc: "Stamped steel body with a top-folding stock"
+    name: "PPS-43"
   ppsh41:
     desc: "Old hand with a 71-round drum. Heavy and loud"
     name: "PPSh-41"
+  psg1:
+    desc: "Police precision rifle with an adjustable stock and heavy barrel"
+    name: "PSG1"
+  psl:
+    desc: "AK-type sniper rifle with a skeleton stock and long barrel"
+    name: "PSL"
   puma:
     desc: "Pricey IFV with thick armor and airburst rounds"
     name: "Puma IFV"
+  python:
+    desc: "Vented rib and heavy underlug. Superb accuracy"
+    name: "Colt Python"
   pzf3:
     desc: "Fat warhead that cracks heavy armor"
     name: "Panzerfaust 3"
+  pzf60:
+    desc: "Disposable with a large warhead. Short range"
+    name: "Panzerfaust 60"
   qbu88:
     desc: "Bullpup sniper support rifle"
     name: "QBU-88"
+  qbz03:
+    desc: "Polymer rifle back to a conventional layout. Easy to handle"
+    name: "Type 03 Automatic Rifle"
   qbz191:
     desc: "New rifle with a long top rail"
     name: "QBZ-191"
   qbz95:
     desc: "Bullpup with a tall carry handle"
     name: "QBZ-95"
+  qcw05:
+    desc: "Bullpup with a suppressor and a high grip"
+    name: "QCW-05"
+  qjb95:
+    desc: "Drum-fed bullpup support rifle"
+    name: "QJB-95"
+  qsz92:
+    desc: "Angular military pistol with deep grip serrations"
+    name: "QSZ-92"
+  r700:
+    desc: "Hunting-style rifle with a wooden stock. Light and easy"
+    name: "Remington M700"
+  ragingbull:
+    desc: "Huge revolver with a red backstrap and ported barrel"
+    name: "Taurus Raging Bull"
   railgun:
     desc: "Next-gen weapon with extreme projectile speed"
     name: "Portable Railgun"
+  rec7:
+    desc: "Piston AR firing heavy 6.8mm rounds"
+    name: "Barrett REC7"
   recon_bike:
     desc: "Fastest two-seat scout bike. Unarmed"
     name: "Recon Motorcycle"
@@ -662,8 +1660,23 @@ item:
     name: "Recon Drone"
   repair_kit:
     name: "Repair Kit"
+  rfb:
+    desc: "Slim 7.62mm bullpup with forward ejection"
+    name: "KelTec RFB"
+  rg6:
+    desc: "Heavy grenade launcher with a 6-chamber cylinder"
+    name: "RG-6"
+  rhino:
+    desc: "Fires from the bottom chamber with little muzzle flip"
+    name: "Chiappa Rhino"
   rifle_mag:
     name: "Rifle Magazine"
+  rk62:
+    desc: "Cold-climate rifle with a tubular metal stock and slim handguard"
+    name: "Rk 62"
+  rk95:
+    desc: "Improved model with a side-folding stock and large flash hider"
+    name: "Rk 95 TP"
   robot_dog:
     name: "Military Robot Dog"
   rocket_ammo:
@@ -677,12 +1690,27 @@ item:
   rpd:
     desc: "Classic machine gun with a round drum underneath"
     name: "RPD"
+  rpg26:
+    desc: "Slim disposable. Light and quick to aim"
+    name: "RPG-26"
+  rpg29:
+    desc: "Very long rear-loaded anti-armor launcher"
+    name: "RPG-29"
   rpg7:
     desc: "Tandem warhead. Great on armor but drops"
     name: "RPG-7V2"
+  rpk16:
+    desc: "New squad weapon with black polymer and rails"
+    name: "RPK-16"
   rpk74:
     desc: "AK-pattern squad support with long barrel and bipod"
     name: "RPK-74"
+  sa58:
+    desc: "FAL type with a shortened barrel for close range"
+    name: "DSA SA58"
+  saa:
+    desc: "Old-style revolver fired by cocking the hammer"
+    name: "Colt SAA"
   saiga12:
     desc: "AK-style box-fed shotgun. Fast reload"
     name: "Saiga-12"
@@ -691,26 +1719,50 @@ item:
   sam_truck:
     desc: "Long-range 4-cell launcher. No close self-defense"
     name: "SAM Launch Vehicle"
+  sar21:
+    desc: "Curvy bullpup with a tall sight mount"
+    name: "SAR 21"
   scarh:
     desc: "Large-caliber version of the modular rifle"
     name: "SCAR-H"
   scarl:
     desc: "Modular special forces rifle with a two-part receiver"
     name: "SCAR-L"
+  scout:
+    desc: "Light bolt rifle with a built-in bipod. Mobile"
+    name: "Steyr Scout"
   sfp9:
     desc: "Modern polymer pistol with a comfortable grip"
     name: "SFP9"
+  sg542:
+    desc: "Sturdy 7.62mm with a bipod. Groups well"
+    name: "SIG SG 542"
   sg550:
     desc: "Renowned for accuracy. Fitted with a bipod"
     name: "SIG SG 550"
+  sg550sniper:
+    desc: "Small-caliber precision rifle with bipod and adjustable stock"
+    name: "SG 550 Sniper"
+  sg552:
+    desc: "Special mission model with a palm-sized handguard"
+    name: "SIG SG 552"
+  sg553:
+    desc: "Shortened model with a black railed handguard"
+    name: "SIG SG 553"
   shotgun:
     desc: "Pump-action that dominates up close"
     name: "Shotgun"
   shotgun_shells:
     name: "Shotgun Shells"
+  sig716:
+    desc: "Tan large-bore AR with a thick railed handguard"
+    name: "SIG716"
   sks:
     desc: "Veteran fixed-magazine carbine. Light and cheap"
     name: "SKS"
+  smaw:
+    desc: "Shoulder-fired launcher with a spotting rifle"
+    name: "Mk 153 SMAW"
   smg:
     desc: "Light, fast-firing gun for close range"
     name: "Submachine Gun"
@@ -730,9 +1782,45 @@ item:
   spas12:
     desc: "Combat shotgun with heat shield and top-fold stock"
     name: "SPAS-12"
+  spas15:
+    desc: "Dual-mode shotgun with a carry handle and box magazine"
+    name: "SPAS-15"
+  sr1:
+    desc: "Pistol with hot loads that defeat body armor"
+    name: "SR-1 Vektor"
+  sr2:
+    desc: "Compact with high-velocity rounds. Strong recoil"
+    name: "SR-2M Veresk"
+  sr25:
+    desc: "Large semi-auto precision rifle. Fast follow-ups"
+    name: "SR-25"
+  ssg3000:
+    desc: "Accurate bolt rifle with a thick target stock"
+    name: "SSG 3000"
+  ssg69:
+    desc: "Precision rifle with a green polymer stock and rotary mag"
+    name: "SSG 69"
+  sten:
+    desc: "Simple metal tube gun with a side-fed magazine"
+    name: "Sten Mk II"
+  sterling:
+    desc: "Perforated tube with a curved side magazine"
+    name: "Sterling L2A3"
+  stg44:
+    desc: "The assault rifle prototype with a long curved magazine"
+    name: "StG 44"
+  stg57:
+    desc: "Heavy rifle with a polymer butt and perforated barrel jacket"
+    name: "Stgw 57"
+  stoner63:
+    desc: "Modular LMG with an ammo box on the right"
+    name: "Stoner 63A"
   strike_drone:
     desc: "Loiters for long periods and strikes precisely"
     name: "Strike Drone"
+  striker:
+    desc: "12 rounds in a large rotating drum"
+    name: "Striker"
   stryker:
     desc: "Solid, fast 8-wheeled carrier with a remote turret"
     name: "Stryker"
@@ -742,12 +1830,27 @@ item:
   su27:
     desc: "Large twin-engine fighter with many long missiles"
     name: "Su-27 Flanker"
+  sv98:
+    desc: "Bolt rifle with a bipod and thick sound-reducing muzzle"
+    name: "SV-98"
   svch:
     desc: "New support sniper with rails and adjustable stock"
     name: "SVCh Chukavin"
   svd:
     desc: "Semi-auto sniper with a skeleton wooden stock"
     name: "SVD Dragunov"
+  svds:
+    desc: "Folding-stock Dragunov for airborne troops"
+    name: "SVDS"
+  svt40:
+    desc: "Old semi-auto rifle with a perforated upper handguard"
+    name: "SVT-40"
+  svu:
+    desc: "Compact bullpup sniper rifle. Handles well"
+    name: "SVU"
+  t5000:
+    desc: "Tan competition-style rifle with a skeleton stock"
+    name: "T-5000"
   t72b3:
     desc: "Cheap to mass-produce. Poor depression, ample firepower"
     name: "T-72B3"
@@ -757,23 +1860,38 @@ item:
   t91:
     desc: "Distinctive boxy handguard and carry handle"
     name: "T91 Infantry Rifle"
+  tac50:
+    desc: "Heavy long-range bolt anti-materiel rifle"
+    name: "TAC-50"
   tactical_pants:
     name: "Combat Pants"
   tank:
     desc: "Balanced tank in firepower, armor and speed"
     name: "Main Battle Tank"
+  tar21:
+    desc: "Round-bodied bullpup. Long barrel, high accuracy"
+    name: "Tavor TAR-21"
   tb2:
     desc: "Long-loitering UAV that drops small guided bombs"
     name: "Bayraktar TB2"
+  tec9:
+    desc: "Light gun with a perforated barrel shroud"
+    name: "TEC-9"
   technical:
     desc: "Heavy MG in the bed. Cheap and fast but fragile"
     name: "Armed Pickup"
   thompson:
     desc: "Wood and steel .45. Heavy and steady"
     name: "Thompson M1A1"
+  tmp:
+    desc: "Small polymer gun with an integral front grip"
+    name: "Steyr TMP"
   transport_heli:
     desc: "Airlifts troops"
     name: "Transport Helicopter"
+  trenchgun:
+    desc: "Combat model with a heat shield and bayonet lug"
+    name: "Winchester M12"
   trg42:
     desc: "Competition-grade precision rifle"
     name: "Sako TRG-42"
@@ -786,18 +1904,33 @@ item:
   type10:
     desc: "Small, light and agile. Autoloader fires fast"
     name: "Type 10 Tank"
+  type14:
+    desc: "Old pistol with a round cocking knob and slim barrel"
+    name: "Type 14 Pistol"
   type20:
     desc: "New rifle made of polymer and light alloy"
     name: "Type 20 5.56mm Rifle"
+  type62:
+    desc: "Lightish belt-fed general-purpose MG"
+    name: "Type 62 Machine Gun"
   type64:
     desc: "Heavy rifle with a bipod and tight grouping"
     name: "Type 64 7.62mm Rifle"
+  type81:
+    desc: "Long wooden stock and two-stage sights"
+    name: "Type 81 Rifle"
   type89:
     desc: "Rifle with a bipod and a 3-round burst"
     name: "Type 89 5.56mm Rifle"
   type96:
     desc: "8-wheeled troop carrier with a 40mm automatic grenade launcher"
     name: "Type 96 Wheeled APC"
+  type99:
+    desc: "Old rifle with a monopod and full-length wooden stock"
+    name: "Type 99 Short Rifle"
+  type99lmg:
+    desc: "MG with a curved top magazine and carry handle"
+    name: "Type 99 Light Machine Gun"
   ugv:
     name: "Unmanned Ground Vehicle"
   ultimax:
@@ -806,30 +1939,72 @@ item:
   ump45:
     desc: "Large-caliber polymer SMG. Slow but heavy rounds"
     name: "UMP45"
+  ump9:
+    desc: "9mm polymer SMG with a curved magazine"
+    name: "UMP9"
+  usas12:
+    desc: "Heavy full auto with a carry handle and drum"
+    name: "USAS-12"
   usp45:
     desc: "Big, quiet .45. Suppressed model"
     name: "USP45"
+  uts15:
+    desc: "Polymer bullpup with two tube magazines on top"
+    name: "UTS-15"
   uzi:
     desc: "A classic masterpiece with the magazine in the grip"
     name: "UZI"
   vector:
     desc: "Unique action that redirects recoil downward"
     name: "KRISS Vector"
+  vepr:
+    desc: "Simple bullpup rebuilt from an AK"
+    name: "Vepr"
+  vepr12:
+    desc: "AK type with a box magazine and rails"
+    name: "Vepr-12"
   vhs2:
     desc: "Bullpup marked by its tall sight bridge"
     name: "VHS-2"
   vityaz:
     desc: "9mm with AK controls. Well-mannered"
     name: "PP-19-01 Vityaz"
+  vks:
+    desc: "Quiet large-bore rifle with a huge suppressor"
+    name: "VKS Vykhlop"
   vss:
     desc: "Integrally suppressed. Quiet close-to-mid sniping"
     name: "VSS Vintorez"
+  vz58:
+    desc: "Light striker-fired rifle with wood-grain polymer parts"
+    name: "Vz.58"
+  vz61:
+    desc: "Palm-sized. Small caliber with light recoil"
+    name: "Vz.61 Skorpion"
+  wa2000:
+    desc: "Semi-auto bullpup precision rifle with wooden furniture"
+    name: "WA2000"
+  webley:
+    desc: "Top-break revolver that reloads quickly"
+    name: "Webley Mk VI"
+  welrod:
+    desc: "Tubular single-shot suppressed pistol. Extremely quiet"
+    name: "Welrod"
   x95:
     desc: "Short, quick-to-aim bullpup. Great indoors"
     name: "Tavor X95"
+  xcr:
+    desc: "Monolithic top rail and side-folding stock"
+    name: "Robinson XCR-L"
+  xm177e2:
+    desc: "Shortened carbine with a large flash suppressor"
+    name: "XM177E2"
   xm7:
     desc: "New 6.8mm rifle with high penetration"
     name: "XM7 (MCX Spear)"
+  xm8:
+    desc: "Prototype rifle with a rounded shell and carry handle"
+    name: "XM8"
 item-lore:
   binoculars: "Right-click: look through  Enemies glow while viewing"
   c4: "Left-click: detonate all placed C4"
@@ -903,11 +2078,12 @@ lobby:
   sign:
     range: "&6&lShooting range\n&r&fHit targets to see damage and distance"
     world: "&6&lLobby\n&r&fEveryone joins automatically when a match starts\n&7Star: host or join   Chest: armory (free here)   Door: go back"
-    yard: "&6&lVehicle yard\n&r&fUse /mw menu to try vehicles (inside this yard only)\n&7Remove: sneak+right-click your vehicle, or \"Remove vehicles\""
+    yard: "&6&lVehicle yard\n&r&fUse /mw menu to try vehicles (inside this yard only)\n&bGear: press Q while riding, or /mw garage. Changes apply at once\n&7Remove: sneak+right-click your vehicle, or \"Remove vehicles\""
   tool:
     armory: "Armory"
     armory-desc: "Take guns, gear and vehicles (free here)"
-    kit-desc: "Set primary and launcher per class; carried into matches"
+    kit: "Choose class, weapons and vehicle equipment"
+    kit-desc: "Set weapons per class and equipment per vehicle; carried into matches"
     label: "{0}&7 (right-click)"
     leave: "Go back"
     leave-desc: "Your items are restored too"
@@ -927,6 +2103,8 @@ log:
   core:
     bad-material: "{0}: unknown material {1}"
     bad-slot: "attachments.yml: {0} has an unknown slot"
+    gear-bad-slot: "vehicle_gear.yml: unknown slot in {0}"
+    gear-bad-weapon: "vehicle_gear.yml: weapon {1} of {0} is not in weapons.yml"
     gun-no-model: "guns.yml: ignoring gun without a model: {0}"
     gun-no-stats: "items.yml: gun {0} has no stats in weapons.yml"
     loaded: "Loaded {0} weapons / {1} vehicles and emplacements / {2} items"
@@ -971,10 +2149,156 @@ log:
   match:
     bad-pad: "Cannot read vehicle pad in config.yml: {0}"
     few-bays: "{0}: point {1} has only {2} vehicle bays"
+  upgrade:
+    check-failed: "Cannot tell whether {0} is from an older version"
+    found: "Settings files from an older version were found, so new guns, attachments and so on are not loaded: {0}"
+    how: "Run /mw update keep to replace them and keep the values you changed (the original files are saved in backup)"
+    own-items: "Your own entries, kept from the previous file"
+    record-failed: "Cannot save a copy of the default {0}"
+    record-unreadable: "Cannot read data/defaults/{0}; comparing with the bundled defaults instead"
+    replace-failed: "Cannot replace the settings files"
+    replaced: "{0} replaced the settings files: {1}"
+    restore-failed: "Cannot restore {0}. The original is in {1}"
+    skip-failed: "Cannot save /mw update skip"
   vehicle:
     save-failed: "Cannot save vehicle data"
     unreadable: "Skipped {0} vehicles with a missing world or type (kept in the save data)"
 map:
+  airport:
+    desc: "A long runway and a terminal with jet bridges. Race between parked airliners and fight for the control tower, hangars and cargo area. Open ground for vehicles"
+    flag:
+      A: "Central Parking"
+      B: "Maintenance Hangar"
+      C: "Apron"
+      D: "Cargo Area"
+      E: "Fuel Depot"
+      F: "Control Tower"
+      G: "Passenger Roundabout"
+    name: "International Airport"
+    sector:
+      1: "East Perimeter"
+      2: "Runway and Apron"
+      3: "West Perimeter"
+  alpine:
+    desc: "A snowbound mountain pass. Three routes over steep terrain: a lodge town up the switchbacks, a ski slope lined with lifts and a road tunnel"
+    flag:
+      A: "Lift Station"
+      B: "East Post Town"
+      C: "Summit Lodge Town"
+      D: "West Ice Works"
+      E: "West Post Town"
+      F: "Ski Slope"
+      G: "Great Tunnel"
+    name: "Snowy Pass"
+    sector:
+      1: "Eastern Foothills"
+      2: "Pass and Tunnel"
+      3: "Western Foothills"
+  atoll:
+    desc: "Cross causeways and shallows between white islands around a lagoon. Fight for a fuel depot, airstrip, stranded freighter, stilt huts and lagoon fort"
+    flag:
+      A: "Fuel Depot"
+      B: "Palm Village"
+      C: "Lagoon Fort"
+      D: "Stilt Huts"
+      E: "Lighthouse Harbor"
+      F: "Stranded Freighter"
+      G: "Atoll Airstrip"
+    name: "Coral Atoll"
+    sector:
+      1: "Eastern Islands"
+      2: "Lagoon Belt"
+      3: "Western Islands"
+  canyon:
+    desc: "A great canyon of sheer banded red rock. Fight across iron bridges and north and south cuttings for open-pit mines and wooden towns"
+    flag:
+      A: "Stagecoach Town"
+      B: "Open-Pit Mine"
+      C: "Mid-River Mesa"
+      D: "Settler Town"
+      E: "Quarry Hamlet"
+      F: "North Crossing"
+      G: "South Ore Yard"
+    name: "Red Rock Canyon"
+    sector:
+      1: "Eastern Plateau"
+      2: "Grand Canyon"
+      3: "Western Plateau"
+  dam:
+    desc: "A huge dam holds back the valley, with a suspension bridge, power plant, terraced village and pylon ridge. Fight between dam top and valley floor"
+    flag:
+      A: "Terraced Village"
+      B: "Lakeside Landing"
+      C: "Dam Crest"
+      D: "Pylon Ridge"
+      E: "Stone Quarry"
+      F: "Lake Island"
+      G: "Switchyard"
+    name: "Great Dam Valley"
+    sector:
+      1: "Western Plateau"
+      2: "Dam and Gorge"
+      3: "Eastern Plateau"
+  dunes:
+    desc: "An oil field among rolling dunes. A long pipeline links storage tanks, derricks, a buried caravan inn and a crashed plane"
+    flag:
+      A: "Derrick Field"
+      B: "Buried Caravan Inn"
+      C: "Storage Tank Base"
+      D: "Loading Terminal"
+      E: "Workers' Camp Town"
+      F: "Crashed Transport"
+      G: "Oil Pumping Station"
+    name: "Dune Oil Field"
+    sector:
+      1: "Western Oil Wells"
+      2: "Tank Rows"
+      3: "Eastern Terminal"
+  fjord:
+    desc: "Cross a deep inlet by a great suspension bridge and two low bridges. Water and heights around wooden fishing ports, slipways and a cliff battery"
+    flag:
+      A: "South Red Town"
+      B: "Fish Processing Plant"
+      C: "Bridge Islet"
+      D: "North Yellow Town"
+      E: "Lighthouse Cape"
+      F: "Fishing Port"
+      G: "Slipway"
+    name: "Sheer Fjord"
+    sector:
+      1: "South Shore"
+      2: "Both Sides of the Inlet"
+      3: "North Shore"
+  harbor:
+    desc: "A port with a maze of colorful containers. Board docked ships, slip under gantry cranes and fight for warehouses, rail sidings and oil tanks"
+    flag:
+      A: "Warehouse District"
+      B: "Pier One"
+      C: "Container Maze"
+      D: "Rail Sidings"
+      E: "Pier Two"
+      F: "Oil Depot"
+      G: "Ship Berth"
+    name: "Giant Cargo Port"
+    sector:
+      1: "North Shore"
+      2: "Container Yard"
+      3: "South Shore"
+  jungle:
+    desc: "A winding river in dense jungle. Follow bridges and shallows to fight for stone ruins, a stilt village, boat landings and a field airstrip"
+    flag:
+      A: "Stilt Village"
+      B: "Field Airstrip"
+      C: "Stone Ruins"
+      D: "Sawmill"
+      E: "River Landing"
+      F: "Mossy Walls"
+      G: "Relay Antenna"
+    name: "Jungle River"
+    sector:
+      1: "West of the River"
+      2: "Ruins Area"
+      3: "East of the River"
   levant:
     desc: "White coastal city, concrete walls, a hilltop old town and farms"
     flag:
@@ -990,6 +2314,66 @@ map:
       1: "Coastal City"
       2: "Wall District"
       3: "Farms and Hills"
+  metro:
+    desc: "Night urban combat on a downtown grid that never sleeps. Climb glass towers, use overpasses and underpasses, and fight for the park and parking garage"
+    flag:
+      A: "Station Plaza"
+      B: "Parking Garage"
+      C: "Central Park"
+      D: "Financial District"
+      E: "Construction Site"
+      F: "Radio Tower"
+      G: "Rooftop Market"
+    name: "Skyscraper Night"
+    sector:
+      1: "West Blocks"
+      2: "Park Avenue"
+      3: "East Financial District"
+  oasis:
+    desc: "An old city around a spring shaded by date palms. A ring road links colonnade ruins, an amphitheater, a walled town and irrigated gardens"
+    flag:
+      A: "Colonnade Square"
+      B: "Amphitheater"
+      C: "Spring Island"
+      D: "Caravan Market"
+      E: "Stepped Temple"
+      F: "Walled Town"
+      G: "Waterwheel Gardens"
+    name: "Oasis City"
+    sector:
+      1: "Northern Ruins"
+      2: "Spring and Walls"
+      3: "Southern Market and Temple"
+  paddy:
+    desc: "Shallow paddies and ridge paths in terraces. Fight for tiled-roof villages around a stone-bridge river, bamboo groves, a rock gate and a brickworks"
+    flag:
+      A: "Tiled-Roof Village"
+      B: "Brickworks"
+      C: "Stone Bridge Market"
+      D: "Bamboo Village"
+      E: "Waterwheel Crossroads"
+      F: "Great Rock Gate"
+      G: "Terraced Hill"
+    name: "Rice Terraces"
+    sector:
+      1: "Northern Village"
+      2: "Riverside Village"
+      3: "Southern Village"
+  savanna:
+    desc: "A mining town on red savanna. A dry riverbed cuts diagonally between the smelter, slag heaps, tin-roof settlement, ranch and great tree hill"
+    flag:
+      A: "Tin-Roof Settlement"
+      B: "Fenced Ranch"
+      C: "Smelter"
+      D: "Shaft Town"
+      E: "Market and Water Tower"
+      F: "Great Tree Hill"
+      G: "Slag Heap"
+    name: "Red Earth Mining Town"
+    sector:
+      1: "Southern Settlement and Ranch"
+      2: "Smelter Belt"
+      3: "Northern Mine and Market"
   steppe:
     desc: "Wheat fields, trenches, towns and ruins. Open country for vehicles"
     flag:
@@ -1000,7 +2384,7 @@ map:
       E: "Trench Hill"
       F: "North Collective Farm"
       G: "Grain Silos"
-    name: "Black Soil Plains"
+    name: "Black Earth Steppe"
     sector:
       1: "Plains Gateway"
       2: "Blocks and Farmland"
@@ -1020,6 +2404,51 @@ map:
       1: "Coastline"
       2: "Downtown"
       3: "Hills and Airport"
+  taiga:
+    desc: "Short-sightline combat in dense conifers and rivers, around a sawmill, log cabin village, covered wooden bridge and silo launch facility"
+    flag:
+      A: "Sawmill"
+      B: "Log Yard"
+      C: "Log Cabin Village"
+      D: "Hunters' Hamlet"
+      E: "Lookout Hill"
+      F: "Underground Launch Site"
+      G: "Watermill"
+    name: "Deep Conifer Forest"
+    sector:
+      1: "Forest Entrance"
+      2: "Riverside Village"
+      3: "Southern Hills"
+  tundra:
+    desc: "Long sightlines around a snowfield station: radar domes, an old runway, buried quarters, a walkable frozen lake and an icebound research ship"
+    flag:
+      A: "Radar Array"
+      B: "Snowbound Quarters"
+      C: "Central Observatory"
+      D: "Communications Antenna"
+      E: "Fuel Dump"
+      F: "Runway Remains"
+      G: "Icebound Research Ship"
+    name: "Frozen Lake Station"
+    sector:
+      1: "Western Snowfield"
+      2: "Base Center"
+      3: "Eastern Facilities"
+  volcano:
+    desc: "Use the heights of a black lava island under a looming crater: geothermal plant, hot spring town, mid-slope lookout and lava cave shortcuts"
+    flag:
+      A: "Hot Spring Town"
+      B: "Black Beach Harbor"
+      C: "Geothermal Plant"
+      D: "Volcano Observatory"
+      E: "Sulfur Diggings"
+      F: "Mid-Slope Lookout"
+      G: "Lava Cave"
+    name: "Volcano Island"
+    sector:
+      1: "Southern Seaside"
+      2: "Mountain and Plant"
+      3: "Northern Plateau"
   zagros:
     desc: "Three rocky valleys around a bazaar. Fight over passes and high ground"
     flag:
@@ -1030,7 +2459,7 @@ map:
       E: "Dam"
       F: "Caravan Fort"
       G: "Quarry"
-    name: "Arid Canyons"
+    name: "Arid Gorge"
     sector:
       1: "Valley Entrance"
       2: "Three Valleys"
@@ -1413,16 +2842,43 @@ tab:
 throwable:
   detonate: "Detonating ({0})"
   no-c4: "No C4 planted"
+upgrade:
+  ask: "Some settings files are from an older version, so new guns, attachments and so on are not loaded. Replace them?"
+  backup-at: "Original files: {0}"
+  backup-note: "The original files are kept in the backup folder"
+  console: "/mw update keep = replace, keeping your changes   reset = replace with the defaults   skip = leave as is"
+  current: "All settings files are up to date"
+  keep: "[Replace, keep my values]"
+  keep-desc: "Keeps the values you changed and adds the new entries"
+  kept-count: "{0} changes kept"
+  kept-own: "{0} (your own entry)"
+  kept-removed: "{0} removed"
+  left-unreadable: "{0} cannot be read and was left as is. Fix the typos, or use /mw update reset to go back to the defaults"
+  list: "[List]"
+  more: "and {0} more"
+  replace-failed: "Could not replace the files. See the server log"
+  replaced: "Settings files replaced: {0}"
+  reset: "[Reset to defaults]"
+  reset-desc: "The values you changed are lost"
+  skip: "[Leave as is]"
+  skip-desc: "Does not ask again for this version. You can still use /mw update later"
+  skip-failed: "Could not save your choice. See the server log"
+  skipped: "Left as is for this version. You can replace them at any time with /mw update"
+  summary: "{0} new entries / {1} of your changes kept"
+  unreadable: "cannot be read (check for typos), so its values cannot be kept"
 vehicle:
   ammo-infantry: "Ammo boxes are for infantry"
   ammo-infantry-arena: "Ammo boxes are for infantry. Park at a supply point to rearm"
+  aps: "Active protection shot down a projectile. Ready again in {0}s"
   auto-status: "{0}: on auto guard  HP {1}"
   captured: "You captured an enemy {0}"
   eject: "Ejected: parachute deployed"
   enemy-aboard: "An enemy is aboard"
   full: "No free seats"
+  gear: "Equipment: {0}"
   help:
     exit: "Shift: exit"
+    gear: "Q: choose equipment"
     ground: "W/S: drive  A/D: turn  Look: turret  LMB/Space: fire  RMB: sight  F: weapon"
     gun: "Look: aim  LMB/Space: fire  RMB: sight"
     plane: "W/S: throttle  Look: steer  Look up at speed to take off  LMB/Space: fire  RMB: sight  F: weapon"
@@ -1536,6 +2992,8 @@ weapon:
     name: "Short-Range SAM"
   rocket_107:
     name: "107mm Rocket"
+  smoke_launcher:
+    name: "Smoke Grenade Launcher"
   tank_cannon:
     name: "120mm Smoothbore Gun"
   vehicle_atgm:

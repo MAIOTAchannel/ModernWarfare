@@ -54,6 +54,12 @@ final class LangPhase {
         if (st.getItemMeta().hasLore()) l.addAll(st.getItemMeta().getLore());
         return l;
     }
+    /** 開いている画面の題と、すべての物の名前・説明 */
+    private static List<String> screen(Player x) {
+        List<String> l = new ArrayList<>(List.of(ChatColor.stripColor(x.getOpenInventory().getTitle())));
+        for (ItemStack st : x.getOpenInventory().getTopInventory().getContents()) for (String s : text(st)) l.add(ChatColor.stripColor(s));
+        return l;
+    }
     private static String records(ItemStack st) {
         var c = st.getItemMeta().getPersistentDataContainer();
         StringBuilder b = new StringBuilder();
@@ -220,6 +226,25 @@ final class LangPhase {
         });
         t.then(20, () -> {
             t.check("待機ワールドの道具", t.p.getWorld() == buddy.getWorld() && text(t.p.getInventory().getItem(2)).stream().anyMatch(LangPhase::jp) && text(buddy.getInventory().getItem(2)).stream().noneMatch(LangPhase::jp), text(t.p.getInventory().getItem(2)) + " " + text(buddy.getInventory().getItem(2)));
+        });
+        // 車両の装備。英語の人が先に開いても、日本語の人の画面に英語が残らない
+        t.then(3, () -> {
+            for (Player x : List.of(buddy, t.p)) {
+                MWTest.call(MWTest.call(MWTest.call(t.mw, "game"), "loadouts"), "gear", x.getUniqueId(), "m1a2", "primary", "shell_ap");
+                x.performCommand("mw garage m1a2");
+            }
+        });
+        t.then(3, () -> {
+            List<String> en = screen(buddy), ja = screen(t.p);
+            t.check("車両装備の画面は英語の人には英語", en.size() > 20 && en.stream().noneMatch(LangPhase::jp), en.stream().filter(LangPhase::jp).limit(5).toList() + " " + en.stream().limit(3).toList());
+            t.check("装備を付けた武器の名前も英語", en.stream().anyMatch(s -> s.contains("(AP)")), en.stream().filter(s -> s.startsWith("・")).limit(4).toList());
+            t.check("日本語の人には日本語", ja.getFirst().startsWith("装備 - ") && ja.stream().anyMatch(s -> s.contains("・徹甲")), ja.stream().limit(12).toList());
+            t.p.closeInventory(); buddy.performCommand("mw garage");
+        });
+        t.then(3, () -> {
+            List<String> en = screen(buddy);
+            t.check("車両の一覧も英語", en.size() > 20 && en.stream().noneMatch(LangPhase::jp), en.stream().filter(LangPhase::jp).limit(5).toList());
+            buddy.closeInventory();
         });
         t.then(40, () -> {
             signsIn(t.p, true, "看板は日本語の人には日本語");

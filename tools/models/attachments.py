@@ -182,6 +182,9 @@ BUILD = {f.__name__: f for f in (red_dot, holo, acog, sniper_scope, thermal_scop
 BUILD.update(extended_mag=_mag(.24, "gunmetal"), quick_mag=_mag(.15, "black", tape=True, n=2),
              ap_ammo=_mag(.15, "dark_grey", "black"), hollow_point=_mag(.15, "olive_dark", "steel"))
 
+from models.attachments2 import BUILD2, SLOT2                     # noqa: E402
+BUILD.update(BUILD2)
+
 _N = {"optic": ("台座", "本体"), "muzzle": ("接合部", "本体"), "under": ("台座", "本体"), "side": ("台座", "本体"), "mag": ("本体", "弾")}
 
 
@@ -198,3 +201,4 @@ SLOT = {"red_dot": ("optic", .036), "holo": ("optic", .037), "acog": ("optic", 0
         "suppressor": ("muzzle", 0), "compensator": ("muzzle", 0), "flash_hider": ("muzzle", 0),
         "vertical_grip": ("under", 0), "angled_grip": ("under", 0), "bipod": ("under", 0),
         "laser_sight": ("side", 0), "flashlight": ("side", 0)}
+SLOT.update(SLOT2)

@@ -32,9 +32,13 @@ public final class Defs {
                          double spread, double rpm, int mag, int reload, int total, int life, int pellets, String model,
                          double modelScale, boolean trail, String beam, int burn, Homing homing, double lock, double turn,
                          double airburst, boolean drop, boolean flare, boolean suicide, String sound, float pitch, float volume,
-                         double recoil, List<String> modes, double hip, double aim) {
+                         double recoil, List<String> modes, double hip, double aim, boolean smoke, List<Tag> tags) {
         /** 見る人の言語の名前。key は訳の鍵 */
-        @Override public String name() { return Lang.or(key, name); }
+        @Override public String name() {
+            String s = Lang.or(key, name);
+            for (Tag t : tags) s = Lang.t("garage.tagged", s, t);
+            return s;
+        }
 
         static Weapon of(String id, String key, ConfigurationSection s) {
             return new Weapon(id, key, s.getString("name", id), s.getDouble("damage"), s.getDouble("vehicle"), s.getDouble("explosion"),
@@ -46,7 +50,7 @@ public final class Defs {
                     s.getBoolean("flare"), s.getBoolean("suicide"), s.getString("sound", "entity.firework_rocket.blast"),
                     (float) s.getDouble("pitch", 1), (float) s.getDouble("volume", 2),
                     s.getDouble("recoil", 0.6), s.getStringList("modes").isEmpty() ? List.of("auto") : List.copyOf(s.getStringList("modes")),
-                    s.getDouble("hip", 1), s.getDouble("aim", 0.35));
+                    s.getDouble("hip", 1), s.getDouble("aim", 0.35), s.getBoolean("smoke"), List.of());
         }
 
         double range() { return speed * life; }
@@ -69,7 +73,8 @@ public final class Defs {
     public record VehicleDef(String id, String name, Drive drive, double health, double armor, double speed, double climb, double stall,
                              double turn, double turret, double pitchMin, double pitchMax, double elevate, int seats, boolean enclosed,
                              boolean remote, boolean traverseBody, boolean intercept, double range, double recon, double len, double wid,
-                             double hei, List<Weapon> weapons, List<Vector> muzzles, List<Vector> pods, ModelInfo model) {
+                             double hei, List<Weapon> weapons, List<Vector> muzzles, List<Vector> pods, ModelInfo model,
+                             String gear, double regen, double aps) {
         @Override public String name() { return Lang.or("item." + id + ".name", name); }
         boolean flies() { return drive == Drive.HELI || drive == Drive.QUAD || drive == Drive.PLANE; }
         boolean ground() { return drive == Drive.TRACKED || drive == Drive.WHEELED; }
@@ -91,7 +96,23 @@ public final class Defs {
     public static final List<String> SLOTS = List.of("optic", "muzzle", "under", "side", "mag");
     static String slot(String s) { return Lang.t("slot." + s); }
 
+    /** 車両の装備。gear は「slot=id,…」で、車両の記録と同じ書き方 */
+    public record Gear(String id, String name, String slot, String desc, Material icon, ConfigurationSection data) {
+        @Override public String name() { return Lang.or("gear." + id + ".name", name); }
+        @Override public String desc() { return Lang.or("gear." + id + ".desc", desc); }
+    }
+
+    /** 装備で変わった武器の名前に付ける言葉。見る人の言語で出すため、訳さずに持つ */
+    record Tag(String gear, String text) {
+        @Override public String toString() { return Lang.or("gear." + gear + ".tag", text); }
+    }
+
+    public static final List<String> GEAR = List.of("primary", "second", "armor", "engine", "support");
+    static String gearSlot(String s) { return Lang.t("gear-slot." + s); }
+
     public final Map<String, Attachment> attachments = new LinkedHashMap<>();
+    public final Map<String, Gear> gears = new LinkedHashMap<>();
+    private final Map<String, VehicleDef> geared = new HashMap<>();
     private final Map<String, Weapon> tuned = new HashMap<>();
     private final Map<String, ConfigurationSection> raw = new HashMap<>();
     public final Map<String, Weapon> weapons = new LinkedHashMap<>();
@@ -111,6 +132,8 @@ public final class Defs {
         items.clear();
         models.clear();
         attachments.clear();
+        gears.clear();
+        geared.clear();
         tuned.clear();
         raw.clear();
         loadModels();
@@ -155,9 +178,18 @@ public final class Defs {
                     s.getDouble("turn", 4), s.getDouble("turret", 6), p.get(0), p.get(1), s.getDouble("elevate"), s.getInt("seats"),
                     s.getBoolean("enclosed"), s.getBoolean("remote"), s.getBoolean("traverse-body"), s.getBoolean("intercept"),
                     s.getDouble("range", 32), s.getDouble("recon"), hb.get(0) * k, hb.get(1) * k, hb.get(2) * k, List.copyOf(ws),
-                    scale(vectors(s.getList("muzzles")), k), scale(vectors(s.getList("pods")), k), mi));
+                    scale(vectors(s.getList("muzzles")), k), scale(vectors(s.getList("pods")), k), mi, "", 0, 0));
             String cat = mi.group();
             items.put(id, new ItemDef(id, s.getString("name", id), "vehicle", cat, 1, 1, cost(s, id), s));
+        }
+        YamlConfiguration vg = yaml("vehicle_gear.yml");
+        for (String id : vg.getKeys(false)) {
+            ConfigurationSection s = section(vg, id);
+            String add = s.getString("add");
+            Material icon = Material.matchMaterial(s.getString("icon", "PAPER"));
+            if (!GEAR.contains(s.getString("slot", ""))) plugin.getLogger().warning(Lang.t("log.core.gear-bad-slot", id));
+            else if (add != null && !weapons.containsKey(add)) plugin.getLogger().warning(Lang.t("log.core.gear-bad-weapon", id, add));
+            else gears.put(id, new Gear(id, s.getString("name", id), s.getString("slot"), s.getString("desc", ""), icon == null || !icon.isItem() ? Material.PAPER : icon, s));
         }
         YamlConfiguration it = yaml("items.yml");
         for (String id : it.getKeys(false)) {
@@ -209,6 +241,105 @@ public final class Defs {
         });
     }
 
+    /** 武器の種類。車両の装備が合うかどうかに使う */
+    static String kind(Weapon w) {
+        if (w.flare()) return "flare";
+        if (w.suicide()) return "warhead";
+        if (w.drop()) return "bomb";
+        if (w.homing() != Homing.NONE) return "missile";
+        if (w.beam() != null) return "beam";
+        if ("rocket".equals(w.model())) return "rocket";
+        if (w.model() != null) return w.rpm() >= 200 ? "grenade" : "cannon";
+        return w.explosion() > 0 ? "autocannon" : "mg";
+    }
+
+    /** 車両 d(装備なし)に積めるか */
+    boolean fits(VehicleDef d, Gear g) {
+        ConfigurationSection s = g.data();
+        List<String> cls = s.getStringList("classes"), types = s.getStringList("types"), pri = s.getStringList("primary"), has = s.getStringList("has");
+        ItemDef it = items.get(d.id());
+        if (d.drive() == Drive.DOG || !cls.isEmpty() && !cls.contains(it == null ? "other" : it.data().getString("class", "other"))) return false;
+        if (!types.isEmpty() && !types.contains(d.drive().name().toLowerCase())) return false;
+        if (!pri.isEmpty() && (d.weapons().isEmpty() || !pri.contains(kind(d.weapons().getFirst())))) return false;
+        if (!has.isEmpty() && d.weapons().stream().noneMatch(w -> has.contains(kind(w)))) return false;
+        String add = s.getString("add");
+        return add == null || d.weapons().stream().noneMatch(w -> w.id().equals(add));
+    }
+
+    /** 積めるものだけを残した「slot=id,…」 */
+    String gear(String vehicle, String gear) {
+        VehicleDef d = vehicles.get(vehicle);
+        if (d == null || gear == null || gear.isEmpty()) return "";
+        Map<String, String> m = Items.parse(gear);
+        StringBuilder s = new StringBuilder();
+        for (String slot : GEAR) {
+            Gear g = gears.get(m.getOrDefault(slot, ""));
+            if (g != null && g.slot().equals(slot) && fits(d, g)) s.append(s.isEmpty() ? "" : ",").append(slot).append('=').append(g.id());
+        }
+        return s.toString();
+    }
+
+    String gearNames(String gear) { return String.join(" / ", Items.parse(gear).values().stream().map(gears::get).filter(java.util.Objects::nonNull).map(Gear::name).toList()); }
+
+    /** 装備を反映した車両の性能 */
+    VehicleDef vehicle(String id, String gear) {
+        VehicleDef d = vehicles.get(id);
+        String ok = gear(id, gear);
+        return ok.isEmpty() ? d : geared.computeIfAbsent(id + "|" + ok, k -> equip(d, ok));
+    }
+
+    private VehicleDef equip(VehicleDef d, String gear) {
+        List<Gear> on = Items.parse(gear).values().stream().map(gears::get).toList();
+        List<Weapon> ws = new ArrayList<>(d.weapons());
+        for (Gear g : on) {                                     // 先に武器を入れ替え、その後で倍率を掛ける
+            String add = g.data().getString("add");
+            if (add == null) continue;
+            int at = -1;
+            for (String kind : g.data().getStringList("swap")) {
+                for (int i = ws.size() - 1; at < 0 && i > 0; i--) if (kind(ws.get(i)).equals(kind)) at = i;
+                if (at >= 0) break;
+            }
+            if (at >= 0) ws.set(at, weapons.get(add));
+            else {
+                int end = ws.size();
+                while (end > 0 && ws.get(end - 1).flare()) end--;       // フレアは最後に置いたままにする
+                ws.add(end, weapons.get(add));
+            }
+        }
+        Map<String, Double> b = new HashMap<>();
+        double recon = d.recon(), regen = 0, aps = 0;
+        for (Gear g : on) {
+            ConfigurationSection s = g.data(), body = s.getConfigurationSection("body");
+            if (body != null) for (String k : body.getKeys(false)) b.merge(k, body.getDouble(k, 1), (x, y) -> x * y);
+            recon = Math.max(recon, s.getDouble("recon"));
+            regen += s.getDouble("regen");
+            aps = Math.max(aps, s.getDouble("aps"));
+            String to = s.getString("on", "primary");
+            if (s.contains("weapon") || s.contains("set")) for (int i = 0; i < ws.size(); i++)
+                if (to.equals("all") || to.equals("primary") && i == 0 || to.equals(kind(ws.get(i)))) ws.set(i, tune(ws.get(i), g));
+        }
+        java.util.function.ToDoubleFunction<String> r = k -> b.getOrDefault(k, 1.0);
+        return new VehicleDef(d.id(), d.name, d.drive(), Math.round(d.health() * r.applyAsDouble("health")), d.armor() * r.applyAsDouble("armor"), d.speed() * r.applyAsDouble("speed"),
+                d.climb() * r.applyAsDouble("climb"), d.stall() * r.applyAsDouble("stall"), d.turn() * r.applyAsDouble("turn"), d.turret() * r.applyAsDouble("turret"),
+                d.pitchMin(), d.pitchMax(), d.elevate(), d.seats(), d.enclosed(), d.remote(), d.traverseBody(), d.intercept(), d.range(), recon, d.len(), d.wid(), d.hei(),
+                List.copyOf(ws), d.muzzles(), d.pods(), d.model(), gear, regen, aps);
+    }
+
+    private static Weapon tune(Weapon w, Gear gear) {
+        ConfigurationSection g = gear.data();
+        ConfigurationSection m = g.getConfigurationSection("weapon"), set = g.getConfigurationSection("set");
+        java.util.function.ToDoubleBiFunction<String, Double> v = (k, x) -> set != null && set.contains(k) ? set.getDouble(k) : m == null ? x : x * m.getDouble(k, 1);
+        java.util.function.ToDoubleBiFunction<String, Integer> n = (k, x) -> Math.round(v.applyAsDouble(k, (double) x));
+        List<Tag> tags = new ArrayList<>(w.tags());
+        if (g.getString("tag") != null) tags.add(new Tag(gear.id(), g.getString("tag")));
+        int mag = (int) Math.max(1, n.applyAsDouble("mag", w.mag()));
+        return new Weapon(w.id(), w.key(), w.name, v.applyAsDouble("damage", w.damage()), v.applyAsDouble("vehicle", w.vehicle()), v.applyAsDouble("explosion", w.explosion()),
+                v.applyAsDouble("speed", w.speed()), w.gravity(), v.applyAsDouble("spread", w.spread()), Math.max(1, v.applyAsDouble("rpm", w.rpm())), mag, (int) n.applyAsDouble("reload", w.reload()),
+                (int) n.applyAsDouble("total", w.total()), (int) Math.max(1, n.applyAsDouble("life", w.life())), (int) Math.max(1, n.applyAsDouble("pellets", w.pellets())), w.model(), w.modelScale(), w.trail(), w.beam(),
+                (int) n.applyAsDouble("burn", w.burn()), w.homing(), v.applyAsDouble("lock", w.lock()), v.applyAsDouble("turn", w.turn()), v.applyAsDouble("airburst", w.airburst()), w.drop(), w.flare(), w.suicide(),
+                w.sound(), w.pitch(), w.volume(), w.recoil(), w.modes(), w.hip(), w.aim(), w.smoke(), List.copyOf(tags));
+    }
+
     /** 取り付けられるか。見た目のある部品は取付点が要る */
     boolean fits(String gun, Attachment a) {
         ModelInfo m = models.get(gun);
@@ -251,10 +382,10 @@ public final class Defs {
     private YamlConfiguration yaml(String name) {
         YamlConfiguration y = file(name);
         for (Content.Entry e : plugin.content().of(name)) if (!y.contains(e.id())) y.createSection(e.id(), e.data());
-        String kind = name.equals("weapons.yml") ? "weapon." : name.equals("attachments.yml") ? "attachment." : "item.";
+        String kind = name.equals("weapons.yml") ? "weapon." : name.equals("attachments.yml") ? "attachment." : name.equals("vehicle_gear.yml") ? "gear." : "item.";
         for (String id : y.getKeys(false)) {
             ConfigurationSection s = section(y, id);
-            for (String k : List.of("name", "desc")) Lang.data(kind + id + "." + k, s.getString(k));
+            for (String k : kind.equals("gear.") ? List.of("name", "desc", "tag") : List.of("name", "desc")) Lang.data(kind + id + "." + k, s.getString(k));
             ModelInfo m = models.get(s.getString("base-model", ""));
             if (m != null && !models.containsKey(id)) models.put(id, new ModelInfo(id, m.kind, m.group, m.seat, m.scale, m.muzzle, m.sight, m.parts, m.mounts));
         }
@@ -263,7 +394,10 @@ public final class Defs {
 
     private YamlConfiguration file(String name) {
         File f = new File(plugin.getDataFolder(), name);
-        if (!f.exists()) plugin.saveResource(name, false);
+        if (!f.exists()) {
+            plugin.saveResource(name, false);
+            plugin.upgrade().record(name);
+        }
         YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
         if (y.getKeys(false).isEmpty()) {     // 書き間違いで読めない場合は同梱の値で動かす
             plugin.getLogger().severe(Lang.t("log.core.unreadable", name));

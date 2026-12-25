@@ -1,0 +1,92 @@
+# 車両の装備。1台につき、枠(slot)ごとに1つ選べる。選ばなければ vehicles.yml のまま
+# slot: primary=主武装の弾薬  second=副武装  armor=装甲  engine=機関  support=補助装置
+# 付けられる車両: classes=兵器庫での分類(省けばすべて。分類の無い固定兵器などは other)  types=vehicles.yml の type
+#   primary=主武装(weapons の先頭)の種類  has=いずれかを積んでいること
+#   種類: cannon=砲 autocannon=機関砲 mg=機銃 grenade=擲弾銃 rocket=ロケット弾 missile=誘導弾 bomb=爆弾 beam=レーザー warhead=自爆弾頭 flare=フレア
+# body=車体の性能の倍率(health armor speed turn turret climb stall)
+# on=性能を変える武器(primary / all / 種類)  weapon=倍率(damage vehicle explosion speed spread rpm mag reload total life lock turn)  set=値そのもの  tag=武器名に付ける名前
+# add=積む武器(weapons.yml の ID)  swap=代わりに降ろす副武装の種類。先に書いたものから探し、無ければ追加だけする
+# recon=敵を発光させる半径(m)  regen=毎秒の自動修理(5秒間被弾していないとき)  aps=飛んでくる弾を落とす装置の再使用時間(秒)
+
+# ---- 主武装の弾薬: 砲
+shell_ap:        {name: 装弾筒付徹甲弾, slot: primary, icon: IRON_INGOT, desc: 装甲を貫く。爆風はほとんど無い, primary: [cannon], tag: 徹甲, weapon: {vehicle: 1.2, explosion: 0.35, damage: 0.8, speed: 1.25}}
+shell_he:        {name: 榴弾, slot: primary, icon: TNT, desc: 爆風が広く歩兵に強い。装甲には弱い, primary: [cannon], tag: 榴弾, weapon: {explosion: 1.3, damage: 1.15, vehicle: 0.6, speed: 0.92}}
+shell_mp:        {name: 多目的榴弾, slot: primary, icon: FIREWORK_STAR, desc: 航空機の近くでも炸裂する, primary: [cannon], tag: 多目的, weapon: {vehicle: 0.75, explosion: 1.1}, set: {airburst: 3.5}}
+shell_canister:  {name: キャニスター弾, slot: primary, icon: IRON_NUGGET, desc: 近距離に散弾をまく。遠くと車両には効かない, primary: [cannon], classes: [tank, recon], tag: 散弾, weapon: {damage: 0.35, vehicle: 0.03, life: 0.15}, set: {pellets: 16, explosion: 0, spread: 3.2}}
+shell_long:      {name: 射程延伸弾, slot: primary, icon: SPECTRAL_ARROW, desc: 遠くまで正確に届く。威力は下がる, primary: [cannon], classes: [artillery, other, bomber], tag: 延伸, weapon: {speed: 1.2, spread: 0.6, explosion: 0.85, vehicle: 0.88}}
+# ---- 機関砲
+auto_ap:         {name: 徹甲弾帯, slot: primary, icon: IRON_INGOT, desc: 車両への威力が上がり、爆風が小さくなる, primary: [autocannon], tag: 徹甲, weapon: {vehicle: 1.3, explosion: 0.45, damage: 0.9}}
+auto_he:         {name: 榴弾帯, slot: primary, icon: TNT, desc: 爆風が広く歩兵に強い, primary: [autocannon], tag: 榴弾, weapon: {explosion: 1.45, damage: 1.1, vehicle: 0.7}}
+auto_abm:        {name: 空中炸裂弾, slot: primary, icon: FIREWORK_STAR, desc: 航空機の近くで炸裂する, primary: [autocannon], types: [tracked, wheeled, static], tag: 空中炸裂, weapon: {vehicle: 0.85, total: 0.8}, set: {airburst: 4}}
+auto_fast:       {name: 高速給弾装置, slot: primary, icon: REPEATER, desc: 連射が速くなり、弾が散る, primary: [autocannon], tag: 高速, weapon: {rpm: 1.25, spread: 1.35, reload: 1.1}}
+auto_belt:       {name: 大型弾倉, slot: primary, icon: CHEST, desc: 続けて撃てる数が増え、装填は長くなる, primary: [autocannon], tag: 大型弾倉, weapon: {mag: 1.6, reload: 1.3}}
+# ---- 機銃
+mg_ap:           {name: 徹甲弾帯, slot: primary, icon: IRON_INGOT, desc: 軽い車両にも効く, primary: [mg], tag: 徹甲, weapon: {vehicle: 1.7, damage: 0.88}}
+mg_fire:         {name: 焼夷弾帯, slot: primary, icon: BLAZE_POWDER, desc: 当たった相手が燃える, primary: [mg], tag: 焼夷, weapon: {damage: 0.88, vehicle: 0.9}, set: {burn: 60}}
+mg_heavy:        {name: 重銃身, slot: primary, icon: IRON_BARS, desc: 遠くでもまとまる。連射は遅くなる, primary: [mg], tag: 重銃身, weapon: {spread: 0.5, rpm: 0.85, life: 1.2}}
+mg_fast:         {name: 高速給弾装置, slot: primary, icon: REPEATER, desc: 連射が速くなり、弾が散る, primary: [mg], tag: 高速, weapon: {rpm: 1.3, spread: 1.4}}
+mg_belt:         {name: 大型弾薬箱, slot: primary, icon: CHEST, desc: 装填までに撃てる数が倍になる, primary: [mg], tag: 大型弾薬箱, weapon: {mag: 2, reload: 1.35, total: 1.25}}
+# ---- 擲弾・ロケット・誘導弾・爆弾
+gl_dual:         {name: 対装甲擲弾, slot: primary, icon: IRON_INGOT, desc: 車両への威力が上がり、爆風が小さくなる, primary: [grenade], tag: 対装甲, weapon: {vehicle: 1.6, explosion: 0.75}}
+gl_frag:         {name: 破片擲弾, slot: primary, icon: TNT, desc: 爆風が広くなる, primary: [grenade], tag: 破片, weapon: {explosion: 1.3, vehicle: 0.7}}
+rocket_guided:   {name: 誘導装置付きロケット弾, slot: primary, icon: COMPASS, desc: まとまって落ちる。持てる数が減る, primary: [rocket], tag: 精密, weapon: {spread: 0.35, total: 0.7}}
+rocket_heavy:    {name: 大型弾頭, slot: primary, icon: TNT, desc: 威力が上がり、遅く、数が減る, primary: [rocket], tag: 大型, weapon: {explosion: 1.3, vehicle: 1.2, speed: 0.88, mag: 0.7, total: 0.7}}
+rocket_quick:    {name: 速射装置, slot: primary, icon: REPEATER, desc: 短い間に撃ち尽くす。弾が散る, primary: [rocket], tag: 速射, weapon: {rpm: 1.7, spread: 1.35, reload: 0.9}}
+missile_tandem:  {name: 二段弾頭, slot: primary, icon: IRON_INGOT, desc: 威力が上がり、曲がりにくくなる, primary: [missile], tag: 二段弾頭, weapon: {vehicle: 1.2, turn: 0.8, reload: 1.1}}
+missile_agile:   {name: 高機動誘導弾, slot: primary, icon: FEATHER, desc: 速く、よく曲がる。威力は下がる, primary: [missile], tag: 高機動, weapon: {turn: 1.4, speed: 1.12, vehicle: 0.85}}
+missile_long:    {name: 長射程誘導弾, slot: primary, icon: SPYGLASS, desc: 遠くから捕捉できる。装填は長くなる, primary: [missile], tag: 長射程, weapon: {lock: 1.4, life: 1.3, reload: 1.25}}
+missile_pack:    {name: 増設発射筒, slot: primary, icon: CHEST, desc: 続けて撃てる数が増え、装填は長くなる, primary: [missile], tag: 増設, weapon: {mag: 1.5, reload: 1.4, total: 1.25}}
+bomb_shaped:     {name: 成形炸薬弾, slot: primary, icon: IRON_INGOT, desc: 車両への威力が上がり、爆風が小さくなる, primary: [bomb], tag: 成形炸薬, weapon: {vehicle: 1.5, explosion: 0.7}}
+bomb_pack:       {name: 増設投下架, slot: primary, icon: CHEST, desc: 持てる数が増え、1発の威力は下がる, primary: [bomb], tag: 増設, weapon: {mag: 2, total: 2, vehicle: 0.75, explosion: 0.85}}
+war_shaped:      {name: 成形炸薬弾頭, slot: primary, icon: IRON_INGOT, desc: 車両への威力が上がり、爆風が小さくなる, primary: [warhead], tag: 成形炸薬, weapon: {vehicle: 1.25, explosion: 0.7}}
+war_frag:        {name: 破片弾頭, slot: primary, icon: TNT, desc: 爆風が広く歩兵に強い, primary: [warhead], tag: 破片, weapon: {explosion: 1.35, vehicle: 0.6}}
+laser_focus:     {name: 集束レンズ, slot: primary, icon: AMETHYST_SHARD, desc: 1発が強くなり、間隔が延びる, primary: [beam], tag: 集束, weapon: {damage: 1.5, vehicle: 1.5, rpm: 0.75}}
+laser_cool:      {name: 冷却装置, slot: primary, icon: BLUE_ICE, desc: 長く照射できる, primary: [beam], tag: 冷却, weapon: {mag: 1.6, reload: 0.75}}
+
+# ---- 副武装: 地上
+sub_hmg:         {name: 12.7mm重機関銃, slot: second, icon: IRON_BARS, desc: 歩兵と軽い車両に, classes: [ifv, aa, artillery, recon], has: [cannon, autocannon, rocket, missile], add: hmg, swap: [mg]}
+sub_minigun:     {name: 7.62mmミニガン, slot: second, icon: REPEATER, desc: 近くの歩兵を一気に掃く, classes: [tank, ifv, apc, recon, light, artillery, aa], has: [cannon, autocannon, mg, grenade, rocket, missile], add: minigun_762, swap: [mg]}
+sub_gmg:         {name: 40mm自動擲弾銃, slot: second, icon: FIRE_CHARGE, desc: 物陰の歩兵に山なりの弾を送る, classes: [tank, ifv, apc, recon, light], has: [cannon, autocannon, mg, grenade], add: gmg_40, swap: [mg]}
+sub_atgm:        {name: 対戦車誘導弾, slot: second, icon: ARROW, desc: 重い車両に対抗できる, classes: [tank, ifv, apc, recon, light], has: [cannon, autocannon, mg, grenade], add: vehicle_atgm, swap: [missile, mg]}
+sub_sam:         {name: 短距離地対空誘導弾, slot: second, icon: FIREWORK_ROCKET, desc: 航空機を追尾する, classes: [tank, ifv, apc, recon, light, artillery], has: [cannon, autocannon, mg, grenade, rocket], add: pantsir_missile, swap: [missile, mg]}
+sub_autocannon:  {name: 連装対空機関砲, slot: second, icon: LIGHTNING_ROD, desc: 近づく航空機と歩兵に, classes: [aa], has: [missile], add: aa_autocannon, swap: [mg]}
+# ---- 副武装: 航空機
+wing_aam:        {name: 長射程空対空誘導弾, slot: second, icon: FIREWORK_ROCKET, desc: 遠くの航空機を狙う, classes: [fighter, attacker], add: air_to_air_lr, swap: [bomb, rocket, missile]}
+wing_agm:        {name: 空対地誘導弾, slot: second, icon: ARROW, desc: 地上車両を追尾する, classes: [fighter, attacker, bomber], add: air_to_ground, swap: [bomb, rocket, missile]}
+wing_bomb:       {name: 500ポンド爆弾, slot: second, icon: TNT, desc: 広い範囲を吹き飛ばす, classes: [fighter, attacker, bomber], add: glide_bomb, swap: [rocket, missile]}
+wing_rocket:     {name: 70mmロケット弾ポッド, slot: second, icon: FIRE_CHARGE, desc: 続けて撃ち込む, classes: [fighter, attacker], add: heli_rocket, swap: [bomb, missile]}
+wing_micro:      {name: 小型誘導爆弾, slot: second, icon: PRISMARINE_SHARD, desc: 数の多い小さな誘導弾, classes: [fighter, attacker, bomber], add: micro_munition, swap: [bomb, rocket, missile]}
+pylon_aam:       {name: 空対空誘導弾, slot: second, icon: FIREWORK_ROCKET, desc: ほかの航空機に対抗できる, classes: [heli], add: air_to_air, swap: [missile, rocket]}
+pylon_atgm:      {name: 対戦車誘導弾, slot: second, icon: ARROW, desc: 地上車両を追尾する, classes: [heli], add: vehicle_atgm, swap: [rocket]}
+pylon_rocket:    {name: 70mmロケット弾ポッド, slot: second, icon: FIRE_CHARGE, desc: 続けて撃ち込む, classes: [heli], add: heli_rocket, swap: [missile]}
+pylon_minigun:   {name: 7.62mmミニガン, slot: second, icon: REPEATER, desc: 低空から歩兵を掃く, classes: [heli], add: minigun_762, swap: [rocket, missile]}
+
+# ---- 装甲
+armor_era:       {name: 爆発反応装甲, slot: armor, icon: BRICKS, desc: 耐久が上がる。少し重い, classes: [tank, ifv, apc, recon], body: {health: 1.18, speed: 0.94}}
+armor_composite: {name: 増加装甲, slot: armor, icon: IRON_BLOCK, desc: 小さな弾をはじく。重く遅くなる, types: [tracked, wheeled], body: {armor: 1.3, health: 1.08, speed: 0.87, turn: 0.92}}
+armor_cage:      {name: 格子装甲, slot: armor, icon: IRON_BARS, desc: 軽いまま耐久を少し上げる, types: [tracked, wheeled], body: {health: 1.1, turn: 0.95}}
+armor_light:     {name: 軽量装甲, slot: armor, icon: FEATHER, desc: 速くなるが、もろい, types: [tracked, wheeled], body: {health: 0.85, armor: 0.85, speed: 1.12, turn: 1.1}}
+armor_shield:    {name: 防盾, slot: armor, icon: SHIELD, desc: 固定兵器を守る板, types: [static, auto], body: {health: 1.35, turret: 0.85}}
+armor_cockpit:   {name: 操縦席装甲, slot: armor, icon: IRON_BLOCK, desc: 耐久が上がり、少し遅くなる, types: [heli, plane, quad], body: {health: 1.2, armor: 1.15, speed: 0.94}}
+armor_airlight:  {name: 軽量機体, slot: armor, icon: FEATHER, desc: 速くよく曲がるが、もろい, types: [heli, plane, quad], body: {health: 0.82, speed: 1.07, turn: 1.12}}
+
+# ---- 機関
+engine_turbo:    {name: 高出力エンジン, slot: engine, icon: BLAST_FURNACE, desc: 最高速度が上がる。耐久は少し下がる, types: [tracked, wheeled], body: {speed: 1.15, health: 0.94}}
+engine_steer:    {name: 強化変速機, slot: engine, icon: PISTON, desc: 素早く向きを変える, types: [tracked, wheeled], body: {turn: 1.3, speed: 0.96}}
+engine_track:    {name: 不整地用足回り, slot: engine, icon: LEATHER_BOOTS, desc: 耐久と旋回が少し上がり、遅くなる, types: [tracked, wheeled], body: {turn: 1.12, health: 1.06, speed: 0.93}}
+engine_thrust:   {name: 推力強化エンジン, slot: engine, icon: BLAST_FURNACE, desc: 最高速度が上がり、曲がりにくくなる, types: [plane], body: {speed: 1.12, turn: 0.92}}
+engine_vector:   {name: 推力偏向ノズル, slot: engine, icon: COMPASS, desc: よく曲がり、低速でも失速しにくい, types: [plane], body: {turn: 1.25, stall: 0.85, speed: 0.95}}
+engine_rotor:    {name: 高揚力ローター, slot: engine, icon: PHANTOM_MEMBRANE, desc: 速く昇り降りできる, types: [heli, quad], body: {climb: 1.35, speed: 0.96}}
+engine_cruise:   {name: 高速ローター, slot: engine, icon: BLAST_FURNACE, desc: 水平速度が上がる, types: [heli, quad], body: {speed: 1.14, climb: 0.9}}
+
+# ---- 補助装置
+sup_smoke:       {name: 発煙弾発射機, slot: support, icon: CAMPFIRE, desc: 煙で姿を隠し、誘導弾の追尾を外す, types: [tracked, wheeled], add: smoke_launcher}
+sup_aps:         {name: 防護システム, slot: support, icon: ENDER_EYE, desc: 飛んでくる誘導弾やロケット弾を1発落とす。20秒で再使用。速い砲弾には間に合わないことがある, classes: [tank, ifv, apc, recon, aa], aps: 20, body: {speed: 0.97}}
+sup_thermal:     {name: 熱線映像装置, slot: support, icon: SPYGLASS, desc: 60m以内の敵を発光させる, types: [tracked, wheeled, heli, static], recon: 60}
+sup_repair:      {name: 自動修理装置, slot: support, icon: ANVIL, desc: 5秒間被弾しなければ少しずつ直る, types: [tracked, wheeled, heli, plane, static, auto], regen: 8}
+sup_ammo:        {name: 予備弾薬庫, slot: support, icon: CHEST, desc: すべての武器の予備弾が増え、少し遅くなる, types: [tracked, wheeled, heli, plane], has: [cannon, autocannon, mg, grenade, rocket, missile, bomb], on: all, weapon: {total: 1.5}, body: {speed: 0.97}}
+sup_loader:      {name: 装填補助装置, slot: support, icon: HOPPER, desc: 主砲の装填が速くなる, primary: [cannon], weapon: {reload: 0.8}, body: {turret: 0.92}}
+sup_turret:      {name: 高速砲塔駆動装置, slot: support, icon: PISTON, desc: 砲塔が速く回る, types: [tracked, wheeled, static, auto], has: [cannon, autocannon, mg, grenade, rocket, missile, beam], body: {turret: 1.6}}
+sup_radar:       {name: 照準レーダー, slot: support, icon: LIGHTNING_ROD, desc: すべての誘導弾の捕捉距離が延びる, has: [missile], on: missile, weapon: {lock: 1.3}}
+sup_flare:       {name: 増設フレア, slot: support, icon: FIREWORK_ROCKET, desc: フレアを早く、多く使える, has: [flare], on: flare, weapon: {reload: 0.55, total: 1.5}}
+sup_pod:         {name: 偵察ポッド, slot: support, icon: SPYGLASS, desc: 80m以内の敵を発光させる, types: [plane], recon: 80}

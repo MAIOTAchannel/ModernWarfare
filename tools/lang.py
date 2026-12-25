@@ -11,7 +11,7 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LANG = os.path.join(ROOT, "src/main/resources/lang")
 JAVA = os.path.join(ROOT, "src/main/java/work/maiotanet/modernwarfare")
-DATA = {"weapons.yml": "weapon", "attachments.yml": "attachment", "guns.yml": "item", "items.yml": "item", "vehicles.yml": "item"}
+DATA = {"weapons.yml": "weapon", "attachments.yml": "attachment", "guns.yml": "item", "items.yml": "item", "vehicles.yml": "item", "vehicle_gear.yml": "gear"}
 JP = re.compile(r"[\u3040-\u30fa\u30fc-\u30ff\u4e00-\u9fff]")
 STR = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 
@@ -65,7 +65,7 @@ def data_keys():
         for line in open(os.path.join(ROOT, "src/main/resources", f), encoding="utf-8"):
             m = re.match(r"(\w+):\s*\{", line)
             if m:
-                out |= {f"{kind}.{m[1]}.{k}" for k in ("name", "desc") if re.search(r"[{,]\s*" + k + r":\s*\S", line)}
+                out |= {f"{kind}.{m[1]}.{k}" for k in ("name", "desc") + (("tag",) if kind == "gear" else ()) if re.search(r"[{,]\s*" + k + r":\s*\S", line)}
     return out
 
 

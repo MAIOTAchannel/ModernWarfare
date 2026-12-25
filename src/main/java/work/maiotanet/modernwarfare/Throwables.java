@@ -176,10 +176,7 @@ public final class Throwables implements Listener {
         double power = t.def.data().getDouble("power", 3);
         int dur = t.def.data().getInt("duration", 100);
         switch (t.def.data().getString("effect", "frag")) {
-            case "smoke" -> {
-                clouds.add(new Cloud(t.world, l.toVector(), power, plugin.now() + dur, false, t.owner, puffs(l, power)));
-                t.world.playSound(l, "modernwarfare:grenade.smoke", SoundCategory.PLAYERS, 2, 1);
-            }
+            case "smoke" -> smoke(l, power, dur, t.owner);
             case "fire" -> {
                 clouds.add(new Cloud(t.world, l.toVector(), power, plugin.now() + dur, true, t.owner, List.of()));
                 t.world.playSound(l, "modernwarfare:grenade.fire", SoundCategory.PLAYERS, 2, 1);
@@ -191,6 +188,11 @@ public final class Throwables implements Listener {
                 t.world.spawnParticle(Particle.CRIT, l, 60, 0.3, 0.3, 0.3, 1.2);
             }
         }
+    }
+
+    void smoke(Location l, double r, int dur, Entity by) {
+        clouds.add(new Cloud(l.getWorld(), l.toVector(), r, plugin.now() + dur, false, by, puffs(l, r)));
+        l.getWorld().playSound(l, "modernwarfare:grenade.smoke", SoundCategory.PLAYERS, 2, 1);
     }
 
     private void flash(Location l, double r, int dur) {

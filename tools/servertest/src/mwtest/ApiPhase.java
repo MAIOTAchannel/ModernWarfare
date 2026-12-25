@@ -94,7 +94,8 @@ final class ApiPhase implements Listener {
         File f = new File("plugins/ModernWarfare/lang/fr_fr.yml");
         t.then(3, () -> {
             YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
-            t.check("訳の雛形を書き出す", f.exists() && y.getKeys(true).size() > 700 && y.contains("item.m4a1.name") && y.contains("map.steppe.flag.A") && y.contains("item.example_rifle.name"), y.getKeys(true).size());
+            t.check("訳の雛形を書き出す", f.exists() && y.getKeys(true).size() > 700 && y.contains("item.m4a1.name") && y.contains("map.steppe.flag.A") && y.contains("item.example_rifle.name")
+                    && y.contains("gear.shell_ap.name") && y.contains("gear.shell_ap.desc") && y.contains("gear.shell_ap.tag") && y.contains("map.dam.flag.G") && y.contains("item.ak74.name") && y.getKeys(true).stream().map(y::getString).noneMatch(ApiPhase::jp), y.getKeys(true).size());
             y.set("item.m4a1.name", "Carabine M4A1 {0} 100%");
             y.set("side.blue", null);
             try { y.save(f); } catch (java.io.IOException e) { throw new RuntimeException(e); }

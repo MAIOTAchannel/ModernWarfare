@@ -1,0 +1,51 @@
+# gun: ammo=弾薬ID  zoom=構えた時の倍率の強さ(0-0.95)  scope=照準画面(optic/ir)  lock=構えて捕捉  slow=携行時の重さ(0-0.5)
+assault_rifle:      {class: assault, desc: 癖が少なく扱いやすい標準小銃, name: アサルトライフル, type: gun, ammo: rifle_mag, zoom: 0.45, cost: {IRON_INGOT: 12, REDSTONE: 2}}
+battle_rifle:       {class: battle, desc: 威力が高いが反動も強い, name: バトルライフル, type: gun, ammo: rifle_mag, zoom: 0.4, cost: {IRON_INGOT: 10, OAK_PLANKS: 4}}
+marksman_rifle:     {class: marksman, desc: 光学照準器付きの半自動小銃, name: マークスマンライフル, type: gun, ammo: rifle_mag, zoom: 0.8, scope: optic, cost: {IRON_INGOT: 14, GLASS: 2}}
+sniper_rifle:       {class: sniper, desc: 遠距離を一撃で狙うボルトアクション, name: スナイパーライフル, type: gun, ammo: sniper_mag, zoom: 0.95, scope: optic, slow: 0.05, cost: {IRON_INGOT: 18, GLASS: 2, DIAMOND: 1}}
+anti_material_rifle: {class: sniper, desc: 軽装甲も貫く大口径狙撃銃, name: 対物ライフル, type: gun, ammo: sniper_mag, zoom: 0.95, scope: optic, slow: 0.2, cost: {IRON_INGOT: 28, GLASS: 2, DIAMOND: 2}}
+smg:                {class: smg, desc: 近距離向けの軽い連射銃, name: サブマシンガン, type: gun, ammo: pistol_mag, zoom: 0.3, cost: {IRON_INGOT: 8}}
+pdw:                {class: smg, desc: 大容量弾倉の小型火器, name: 個人防衛火器(PDW), type: gun, ammo: pistol_mag, zoom: 0.35, cost: {IRON_INGOT: 9, REDSTONE: 2}}
+pistol:             {class: pistol, desc: 素早く抜ける標準拳銃, name: 拳銃, type: gun, ammo: pistol_mag, zoom: 0.25, cost: {IRON_INGOT: 4}}
+heavy_pistol:       {class: pistol, desc: 少ない弾数を威力で補う, name: 大口径拳銃, type: gun, ammo: pistol_mag, zoom: 0.3, cost: {IRON_INGOT: 6}}
+shotgun:            {class: shotgun, desc: 近距離で圧倒的なポンプ式, name: ショットガン, type: gun, ammo: shotgun_shells, zoom: 0.2, cost: {IRON_INGOT: 10, OAK_PLANKS: 2}}
+light_mg:           {class: lmg, desc: 100発の弾帯で制圧する, name: 軽機関銃, type: gun, ammo: mg_belt, zoom: 0.35, slow: 0.15, cost: {IRON_INGOT: 22, REDSTONE: 4}}
+grenade_launcher:   {class: launcher, desc: 6連発の擲弾発射器, name: グレネードランチャー, type: gun, ammo: grenade_rounds, zoom: 0.25, slow: 0.1, cost: {IRON_INGOT: 16}}
+rocket_launcher:    {class: launcher, desc: 無誘導の対戦車ロケット, name: ロケットランチャー, type: gun, ammo: rocket_ammo, zoom: 0.45, slow: 0.15, cost: {IRON_INGOT: 16, OAK_PLANKS: 4}}
+guided_launcher:    {class: launcher, desc: 車両を追尾する対戦車ミサイル, name: 対戦車誘導弾(携行), type: gun, ammo: missile_ammo, zoom: 0.8, scope: ir, lock: true, slow: 0.25, cost: {IRON_INGOT: 24, DIAMOND: 2, REDSTONE: 16}}
+aa_launcher:        {class: launcher, desc: 航空機を追尾する対空ミサイル, name: 携帯対空ミサイル, type: gun, ammo: missile_ammo, zoom: 0.7, scope: ir, lock: true, slow: 0.2, cost: {IRON_INGOT: 22, DIAMOND: 2, REDSTONE: 16}}
+railgun:            {class: launcher, desc: 弾速が極めて速い次世代兵器, name: 携行レールガン, type: gun, ammo: battery_cell, zoom: 0.85, scope: ir, slow: 0.15, cost: {IRON_BLOCK: 4, DIAMOND: 6, REDSTONE_BLOCK: 4}}
+combat_knife:       {name: コンバットナイフ, type: melee, damage: 7, speed: 2.2, cost: {IRON_INGOT: 2, STICK: 1}}
+
+frag_grenade:       {name: 破片手りゅう弾, type: throwable, effect: frag, fuse: 50, power: 2.8, stack: 16, amount: 2, cost: {IRON_INGOT: 2, GUNPOWDER: 2}}
+smoke_grenade:      {name: 発煙手りゅう弾, type: throwable, effect: smoke, fuse: 30, power: 6, duration: 300, stack: 16, amount: 2, cost: {IRON_INGOT: 1, GUNPOWDER: 1, COAL: 1}}
+flashbang:          {name: 閃光手りゅう弾, type: throwable, effect: flash, fuse: 35, power: 12, duration: 80, stack: 16, amount: 2, cost: {IRON_INGOT: 1, GUNPOWDER: 1, GLOWSTONE_DUST: 1}}
+incendiary_grenade: {name: 焼夷手りゅう弾, type: throwable, effect: fire, fuse: 30, power: 3.5, duration: 160, stack: 16, amount: 2, cost: {IRON_INGOT: 1, GUNPOWDER: 1, BLAZE_POWDER: 1}}
+c4:                 {name: C4爆薬, type: throwable, effect: c4, power: 5, stack: 16, amount: 1, cost: {TNT: 2, REDSTONE: 2}}
+landmine:           {name: 地雷, type: mine, power: 4, stack: 16, amount: 1, cost: {IRON_INGOT: 3, TNT: 1}}
+
+rifle_mag:          {name: ライフル弾倉, type: ammo, stack: 64, amount: 4, cost: {IRON_INGOT: 2, GUNPOWDER: 2}}
+pistol_mag:         {name: 拳銃弾倉, type: ammo, stack: 64, amount: 4, cost: {IRON_INGOT: 1, GUNPOWDER: 1}}
+sniper_mag:         {name: 狙撃銃弾倉, type: ammo, stack: 64, amount: 4, cost: {IRON_INGOT: 3, GUNPOWDER: 3}}
+shotgun_shells:     {name: 散弾, type: ammo, stack: 64, amount: 4, cost: {IRON_INGOT: 1, GUNPOWDER: 2}}
+mg_belt:            {name: 機関銃弾帯, type: ammo, stack: 32, amount: 2, cost: {IRON_INGOT: 4, GUNPOWDER: 4}}
+grenade_rounds:     {name: 擲弾, type: ammo, stack: 32, amount: 1, cost: {IRON_INGOT: 3, GUNPOWDER: 6}}
+rocket_ammo:        {name: ロケット弾, type: ammo, stack: 16, amount: 1, cost: {IRON_INGOT: 3, GUNPOWDER: 5}}
+missile_ammo:       {name: 誘導ミサイル, type: ammo, stack: 16, amount: 1, cost: {IRON_INGOT: 5, GUNPOWDER: 6, REDSTONE: 6}}
+battery_cell:       {name: 高出力バッテリー, type: ammo, stack: 32, amount: 2, cost: {COPPER_INGOT: 4, REDSTONE: 8}}
+ammo_crate:         {name: 弾薬箱, type: supply, stack: 16, amount: 1, cost: {IRON_INGOT: 6, GUNPOWDER: 8}}
+
+# armor/toughness=防具値  bullet=銃弾の軽減率(helmet は頭部命中時のみ)
+combat_helmet:      {name: 戦闘ヘルメット, type: gear, slot: HEAD, armor: 3, toughness: 1, bullet: 0.35, cost: {IRON_INGOT: 5, STRING: 4}}
+heavy_helmet:       {name: 防弾フェイスヘルメット, type: gear, slot: HEAD, armor: 4, toughness: 3, bullet: 0.6, slow: 0.03, cost: {IRON_INGOT: 8, GLASS: 1, DIAMOND: 1}}
+night_vision:       {name: 暗視装置付きヘルメット, type: gear, slot: HEAD, armor: 3, toughness: 1, bullet: 0.35, effect: night_vision, cost: {IRON_INGOT: 5, GLASS: 2, REDSTONE: 8}}
+gas_mask:           {name: ガスマスク, type: gear, slot: HEAD, armor: 1, bullet: 0.05, effect: gas_mask, cost: {LEATHER: 4, GLASS: 1, COAL: 2}}
+light_vest:         {name: 軽量防弾ベスト, type: gear, slot: CHEST, armor: 6, toughness: 1, bullet: 0.25, cost: {IRON_INGOT: 6, STRING: 8}}
+plate_carrier:      {name: 重防弾ベスト, type: gear, slot: CHEST, armor: 8, toughness: 3, bullet: 0.45, slow: 0.06, cost: {IRON_INGOT: 10, DIAMOND: 2, STRING: 8}}
+tactical_pants:     {name: 戦闘ズボン, type: gear, slot: LEGS, armor: 5, toughness: 1, bullet: 0.08, cost: {IRON_INGOT: 3, STRING: 8}}
+combat_boots:       {name: 戦闘靴, type: gear, slot: FEET, armor: 2, toughness: 1, bullet: 0.02, effect: safe_fall, cost: {LEATHER: 4, IRON_INGOT: 1}}
+
+medkit:             {name: 救急キット, type: medkit, heal: 12, time: 80, stack: 16, amount: 1, cost: {WHITE_WOOL: 2, GOLDEN_APPLE: 1}}
+repair_kit:         {name: 修理キット, type: repair, heal: 250, stack: 16, amount: 1, cost: {IRON_INGOT: 6, REDSTONE: 2}}
+drone_controller:   {name: 無人機コントローラー, type: controller, cost: {IRON_INGOT: 4, REDSTONE: 8, GLASS: 1}}
+binoculars:         {name: 双眼鏡, type: binoculars, zoom: 0.95, scope: ir, cost: {IRON_INGOT: 3, GLASS: 2}}

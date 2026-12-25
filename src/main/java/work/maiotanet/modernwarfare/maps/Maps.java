@@ -2,6 +2,7 @@ package work.maiotanet.modernwarfare.maps;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /** 地図の一覧。どれも架空の土地で、青軍と赤軍だけが登場する */
 public final class Maps {
@@ -21,7 +22,37 @@ public final class Maps {
     }
 
     static final int HALF = 320;
-    private static final List<MapDef> ALL = List.of(Steppe.def(), Zagros.def(), Strait.def(), Levant.def());
+    /** 地図1枚の登録: 定義・配置計画の作り方・気候(草や葉の色) */
+    record Entry(MapDef def, Function<MapDef, Plan> plan, String biome) {}
+
+    /** 並び順は tools/extras.py の CHARTS と同じにする。最大 27 枚(開催画面の枠の数) */
+    private static final List<Entry> ENTRIES = List.of(
+            new Entry(Steppe.def(), Steppe::new, "plains"),
+            new Entry(Zagros.def(), Zagros::new, "desert"),
+            new Entry(Strait.def(), Strait::new, "forest"),
+            new Entry(Levant.def(), Levant::new, "savanna"),
+            new Entry(Tundra.def(), Tundra::new, "snowy_plains"),
+            new Entry(Taiga.def(), Taiga::new, "old_growth_spruce_taiga"),
+            new Entry(Alpine.def(), Alpine::new, "meadow"),
+            new Entry(Fjord.def(), Fjord::new, "taiga"),
+            new Entry(Dunes.def(), Dunes::new, "desert"),
+            new Entry(Oasis.def(), Oasis::new, "jungle"),
+            new Entry(Canyon.def(), Canyon::new, "badlands"),
+            new Entry(Savanna.def(), Savanna::new, "savanna"),
+            new Entry(Jungle.def(), Jungle::new, "jungle"),
+            new Entry(Paddy.def(), Paddy::new, "bamboo_jungle"),
+            new Entry(Atoll.def(), Atoll::new, "warm_ocean"),
+            new Entry(Volcano.def(), Volcano::new, "savanna"),
+            new Entry(Metro.def(), Metro::new, "plains"),
+            new Entry(Harbor.def(), Harbor::new, "beach"),
+            new Entry(Airport.def(), Airport::new, "sunflower_plains"),
+            new Entry(Dam.def(), Dam::new, "meadow"));
+    private static final List<MapDef> ALL = ENTRIES.stream().map(Entry::def).toList();
+
+    static Entry entry(String id) {
+        for (Entry e : ENTRIES) if (e.def().id().equals(id)) return e;
+        throw new IllegalArgumentException(id);
+    }
 
     public static List<MapDef> all() { return ALL; }
 

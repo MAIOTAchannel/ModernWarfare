@@ -279,7 +279,7 @@ final class Lobby implements Listener {
     static void label(ItemMeta im, String id) {
         String name = switch (id) {
             case "party" -> Lang.t("party.name");
-            case "kit" -> Lang.t("menu.kit.name");
+            case "kit" -> Lang.t("lobby.tool.kit");
             case "tidy" -> Lang.t("lobby.tool.tidy");
             case "armory" -> Lang.t("lobby.tool.armory");
             case "play" -> Lang.t("lobby.tool.play");

@@ -414,6 +414,12 @@ public final class Game implements Listener {
     public void onDrop(PlayerDropItemEvent e) {
         Player p = e.getPlayer();
         deny(p, e);
+        Vehicle v = lobby.holds(p) ? plugin.vehicles().controlling(p) : null;
+        if (v != null) {                    // 待機ワールドの車両の上では、捨てるキーで装備の画面を開く
+            e.setCancelled(true);
+            Bukkit.getScheduler().runTask(plugin, () -> Lang.as(p, () -> menu.outfit(p, v.def().id(), null)));
+            return;
+        }
         if (fighter(p) instanceof Trooper t && (t.alive || t.down) && !p.isSneaking() && dragged.getOrDefault(t.id, -10) < plugin.now() - 1) Bukkit.getScheduler().runTask(plugin, () -> Lang.as(p, () -> menu.radio(p)));
     }
 

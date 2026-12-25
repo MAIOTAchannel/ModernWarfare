@@ -8,8 +8,9 @@ https://github.com/user-attachments/assets/92e71649-918e-40f0-a260-de5edc5e0cc2
 
 A Spigot plugin for large **64 vs 64** battles that players can join with an unmodified client. NPCs fill the empty slots, so you can start a match on your own.
 
-- Four custom 640×640 maps with seven flags each, and two modes: Conquest and Breakthrough
-- 64 vehicles, aircraft and emplacements, 133 guns, and aiming down real iron sights
+- Twenty custom 640×640 maps with seven flags each, and two modes: Conquest and Breakthrough
+- 64 vehicles, aircraft and emplacements, 342 guns with 111 attachments, and aiming down real iron sights
+- Vehicle loadouts: choose ammunition, secondary weapon, armor, engine and support equipment
 - A deploy screen where you pick your spawn on the map (a flag, a squadmate or a seat in a vehicle), and a minimap showing allies, squad and flags
 - Going prone, sliding, being downed and revived, squads and radio calls
 
@@ -45,8 +46,9 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 | Aircraft | F-16, F-15, F-35B, Su-27, MiG-29, Su-25, AC-130, AH-1Z, Mi-24, Ka-52, Mi-8, MH-6 and TB2. Generic stealth fighter, attack aircraft, attack helicopter and transport helicopter |
 | Emplacements | Heavy machine gun, field gun, mortar, anti-tank missile launcher, multi-barrel AA gun, SAM launcher, close-in weapon system (automatic) |
 | Next-generation weapons | Military robot dog, recon drone, suicide drone, attack UAV, unmanned combat vehicle, laser interceptor (automatic), portable railgun |
-| Small arms | 133 in total. Real-world types: 29 assault rifles, 7 battle rifles, 8 marksman rifles, 11 sniper rifles, 15 SMGs and PDWs, 12 light machine guns, 9 shotguns, 17 pistols and 9 launchers, plus 16 generic guns. There is also a knife |
-| Attachments | 5 optics (red dot, holographic, ACOG, sniper scope, thermal), 3 muzzle devices including a suppressor, 3 underbarrel, 2 side rail (laser, light), 4 magazines and ammo types |
+| Small arms | 342 in total. Real-world types: 77 assault rifles, 22 battle rifles, 28 marksman rifles, 33 sniper rifles, 46 SMGs and PDWs, 31 light machine guns, 29 shotguns, 42 pistols and 18 launchers, plus 16 generic guns. There is also a knife |
+| Attachments | 111 in total: 34 optics, 23 muzzle devices including suppressors, 21 underbarrel, 14 side rail (lasers, lights and more), 19 magazines and ammo types. What fits depends on the gun |
+| Vehicle equipment | Five slots: main weapon ammunition, secondary weapon, armor, engine, and support (smoke launcher, active protection, automatic repair and more) |
 | Throwables and charges | Frag, smoke, flash and incendiary grenades, C4, mines |
 | Gear and tools | 3 helmets, gas mask, 2 vests, combat trousers, combat boots, medkit, repair kit, ammo box, binoculars, drone controller |
 
@@ -55,6 +57,7 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 | Situation | Controls |
 | --- | --- |
 | Guns | Left click (hold for automatic fire): shoot / Right click: aim on or off / F: reload / Sneak+F: fire mode / Sneak+Q: change attachments |
+| Vehicle equipment | `/mw garage`, or right click a vehicle in the armory |
 | Prone | Tap sneak twice, or `/mw prone` / Sneak or jump to get up. Reduces recoil and spread |
 | Slide | Sneak while sprinting (release to stop). Sneak again to go straight to prone |
 | Guided missiles | Aim and keep the target in view, then fire when 「捕捉」 (locked) appears |
@@ -81,6 +84,7 @@ Players first enter the **lobby world** `mw_lobby`. Their items and location are
 
 - Shooting range: 25 targets at 10 to 100 m (some moving) and 3 target vehicles. Hits show damage and distance, and ammo refills automatically.
 - Classes and weapons (the smithing table item, or the `/mw play` screen): choose a main weapon and launcher for each class. You can try them on the spot, and they carry over to matches.
+- Vehicle equipment (bottom left of the smithing table screen, or `/mw garage`): choose equipment in five slots for each vehicle. It carries over to matches. **Press Q while seated** in the vehicle yard to open the screen for that vehicle. Changes are applied to your placed vehicle at once.
 - Squads (the white banner item, `/mw squad`, or the `/mw play` screen): create a squad or join one (up to 4 players). The squad persists across matches and plays on the same team in the same squad. The leader can remove members and choose **whether NPCs fill the empty places**. With filling off, only members are in that squad (team sizes do not change; the NPCs form other squads). Leaving the server removes you from the squad, and if the leader leaves, the next member takes over. Your squad is shown below the Tab list.
 - The armory (`/mw menu`) is free here, and you take no damage.
 - Vehicle yard (225 × 204 blocks, with hills, earth banks and a runway): take out any vehicle and try it. In the lobby world, vehicles can only be placed inside this yard. To remove your own vehicle, sneak and right-click it, or use the "車両を片付ける" (clear vehicles) item.
@@ -99,6 +103,22 @@ Open the match screen with `/mw play`. If no match is running, choose a map and 
 | Arid Gorge | Dry mountains and a gorge, with a mud-brick town and bazaar |
 | Strait Island | Landing beaches, a container port and a dense city |
 | Mediterranean Shore | A seaside city of white apartment buildings, farmland and dry hills |
+| Frozen Lake Station | Snowfields, a frozen lake with a trapped ship, and large radar domes |
+| Deep Conifer Forest | Dense conifers, a covered wooden bridge, a sawmill and launch silos |
+| Snowy Pass | A road tunnel through a snowy ridge, a ski resort and a winding pass |
+| Sheer Fjord | A red suspension bridge over the inlet, a shipyard, a lighthouse and rain |
+| Dune Oil Field | Sand dunes, oil derricks, tanks and pipelines |
+| Oasis City | A spring with radiating canals, a colonnaded square and a walled town |
+| Red Rock Canyon | A banded canyon with an iron bridge, an open pit mine and a frontier town |
+| Red Earth Mining Town | Red savanna, a smelter, spoil heaps and a dry riverbed |
+| Jungle River | Dense jungle, a winding river, stone towers and stilt villages |
+| Rice Terraces | Paddies and causeways, rock pillars, a brickworks and bamboo |
+| Coral Atoll | Sandbars and causeways around a lagoon, a round fort and a stranded ship |
+| Volcano Island | A crater, a geothermal plant and a hot spring town |
+| Skyscraper Night | A high-rise city at night, an elevated road, a central park and underpasses |
+| Giant Cargo Port | A maze of containers, gantry cranes and large ships |
+| International Airport | A runway, a terminal, airliners and a control tower |
+| Great Dam Valley | A dam that vehicles can cross, its lake, a power station and terraced fields |
 
 All maps are fictional places. The only sides are the Blue and Red armies.
 
@@ -108,6 +128,7 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 - The sidebar shows tickets, remaining time and flags, the minimap, and **the names of your squadmates and whether they are alive**. The direction, distance, capture progress and contested state of the nearest (or ordered) flag are on the bar at the top of the screen.
 - **Tab** opens the scoreboard: blue on the left and red on the right, NPCs included, with kills/deaths and score. Your squad is pinned on top in green. The mark before a name means ● alive, ✚ downed (allies only), ✖ dead or waiting to deploy. Downed enemies look dead. With 20 or more soldiers per team, the list turns its pages every few seconds to show everyone (your squad always stays visible).
 - You can **deploy already seated in a vehicle**, from those parked at your base or from vehicle depots at some flags (while your team holds the flag and it is not contested). The list shows how many are left, the restock time, the team limit and the wait before your next request.
+- **Right click** a vehicle in that list to choose its equipment. It is fitted to vehicles you take from a depot, and to vehicles at your base when you are the first to board. NPC vehicles and the empty ones placed at flags stay standard.
 - During a match, `/mw menu` lets you collect a vehicle from a depot within 60 m. It needs the `modernwarfare.menu.match` permission (operators by default) and is blocked for 5 seconds after taking damage.
 - In **Breakthrough**, both teams deploy from the flags one step behind the ones being fought over. With no flag behind (the attackers' first sector and the defenders' last), you deploy from your base.
 - Every flag has a **supply point** (crates with a sign). At a flag your team holds, or at your base, infantry standing nearby slowly get magazines and class gear back. Vehicles parked next to it repair themselves and refill their ammo.
@@ -136,13 +157,15 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 | `/mw prone` | Go prone or get up |
 | `/mw stop` | End the match (admin) |
 | `/mw gun` | Change the attachments on the gun you are holding |
-| `/mw menu` | Armory. Shift+click a vehicle to place it in front of you. During a match, collects vehicles (needs permission) |
+| `/mw garage` | Choose vehicle equipment. `/mw garage m1a2` opens that vehicle directly |
+| `/mw menu` | Armory. Shift+click a vehicle to place it in front of you, or right click it to choose its equipment. During a match, collects vehicles (needs permission) |
 | `/mw give` / `/mw spawn` | Give an item / Spawn a vehicle |
 | `/mw pack` | Send the resource pack again |
 | `/mw list` / `/mw clear` / `/mw reload` | List / Remove all vehicles / Reload the settings |
 | `/mw lang` | Show your language and the ones you can choose |
 | `/mw lang <code>` / `/mw lang auto` | Change your own language / Follow your client again |
 | `/mw lang export <code>` | Write a language file to translate (admin) |
+| `/mw update` | Replace settings files from an older version, keeping the values you changed (admin) |
 
 | Permission | Default | Description |
 | --- | --- | --- |
@@ -176,11 +199,17 @@ A server updated from an older version does not get the `language` and `language
 - `vehicles.scale`: size of vehicles and aircraft (1.25 by default)
 - `vehicles.max-per-player`: how many vehicles each player can place
 
-Stats such as damage, speed, durability and crafting materials are in `weapons.yml`, `vehicles.yml`, `items.yml`, `guns.yml` (additional guns) and `attachments.yml`, created in the same folder. Run `/mw reload` after editing.
+Stats such as damage, speed, durability and crafting materials are in `weapons.yml`, `vehicles.yml`, `items.yml`, `guns.yml` (additional guns), `attachments.yml` and `vehicle_gear.yml` (vehicle equipment), created in the same folder. Run `/mw reload` after editing.
 
 Firing sounds are set by `sound`, `pitch` and `volume` in `weapons.yml`. They carry `volume` × 16 blocks.
 
-When you update from an older version, the existing `weapons.yml`, `vehicles.yml` and `items.yml` in `plugins/ModernWarfare/` are kept, so new vehicles and items are not loaded. If you have not edited them, delete these three files and restart to create them again.
+When you update from an older version, the old yml files in `plugins/ModernWarfare/` stay, so new guns and attachments are not loaded yet. When someone with the `modernwarfare.admin` permission (operators by default) joins, the plugin asks in chat whether to replace them.
+
+- **Replace, keep my values**: values you changed, entries you added and entries you removed are kept. Everything else is updated.
+- **Reset to defaults**: your changes are not kept.
+- **Leave as is**: it does not ask again for this version. You can still run `/mw update` at any time.
+
+The original files are saved in `backup/<date>/`. Comments you wrote in the files are not carried over. From the console, use `/mw update keep`, `reset` or `skip`. This covers `weapons.yml`, `guns.yml`, `attachments.yml`, `vehicles.yml`, `vehicle_gear.yml` and `items.yml`. `config.yml` is not replaced, because missing settings fall back to their defaults.
 
 ## Adding a translation
 

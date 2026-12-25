@@ -1209,6 +1209,8 @@ def m72(m, p):
 
 CUSTOM = dict(p90=p90, aa12=aa12, dbarrel=dbarrel, m79=m79, m320=m320, m32=m32, ksg=ksg,
               rpg7=rpg7, at4=at4, nlaw=nlaw, carlg=carlg, pzf3=pzf3, m72=m72)
+from models.guns_custom2 import CUSTOM as _MORE  # noqa: E402  (このファイルの Gun や部品を使うため、ここで読む)
+CUSTOM.update(_MORE)
 ARCH = dict(r=rifle, b=bullpup, p=pistol, v=revolver)
 
 

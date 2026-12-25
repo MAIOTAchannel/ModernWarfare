@@ -17,6 +17,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     private RobotDogs dogs;
     private PackServer packServer;
     private Gunsmith gunsmith;
+    private Upgrade upgrade;
     private Game game;
     private Stance stance;
     private Languages languages;
@@ -30,6 +31,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         content = new Content(this);
         Lang.load(this);
         modernize();
+        upgrade = new Upgrade(this);
         defs = new Defs(this);
         items = new Items(this);
         ballistics = new Ballistics(this);
@@ -44,7 +46,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         api = new ApiImpl(this);
         languages = new Languages(this);
         Lang.listen(this, languages);      // 入った人の言語を最初に決め直す
-        for (Listener l : new Listener[]{items, ballistics, guns, throwables, vehicles, vehicles.remote(), dogs, packServer, gunsmith, stance, game, api}) {
+        for (Listener l : new Listener[]{items, ballistics, guns, throwables, vehicles, vehicles.remote(), dogs, packServer, gunsmith, stance, game, upgrade, api}) {
             Lang.listen(this, l);
         }
         Armory armory = new Armory(this);
@@ -57,6 +59,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         throwables.adoptLoaded();
         packServer.start();
         getServer().getServicesManager().register(work.maiotanet.modernwarfare.api.ModernWarfareApi.class, api, this, org.bukkit.plugin.ServicePriority.Normal);
+        upgrade.start();
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             tick++;
             step("items", items::tick);
@@ -139,6 +142,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     public Vehicles vehicles() { return vehicles; }
     public RobotDogs dogs() { return dogs; }
     public Game game() { return game; }
+    Upgrade upgrade() { return upgrade; }
     public Gunsmith gunsmith() { return gunsmith; }
     public PackServer packServer() { return packServer; }
 }

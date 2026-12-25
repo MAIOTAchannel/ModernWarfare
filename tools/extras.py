@@ -329,7 +329,8 @@ def lock_image():
     return Image.fromarray(img, "RGBA")
 
 
-CHARTS = ("steppe", "zagros", "strait", "levant")                       # Maps.all() と同じ順
+CHARTS = ("steppe", "zagros", "strait", "levant", "tundra", "taiga", "alpine", "fjord", "dunes", "oasis", "canyon", "savanna",
+          "jungle", "paddy", "atoll", "volcano", "metro", "harbor", "airport", "dam")                       # Maps.all() と同じ順
 MARKS = 24                                                              # 印の種類の数。1つ 7×24 画素(上の7だけ使う)、4倍の解像度
 
 
@@ -345,7 +346,7 @@ def chart_glyphs(font):
         a[[0, 1, -1, -2]] = 24
         a[:, [0, 1, -1, -2]] = 24
         Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA").save(font / f"map_{id}.png")
-        for first, h, asc in ((0xEC00, 90, 7), (0xEC08, 108, -4)):
+        for first, h, asc in ((0xEC00, 90, 7), (0xEC40, 108, -4)):
             prov.append({"type": "bitmap", "file": f"{NS}:font/map_{id}.png", "height": h, "ascent": asc, "chars": [chr(first + i)]})
     sheet = Image.new("RGBA", (28 * MARKS, 96), (0, 0, 0, 0))
     ink, white = (16, 16, 16, 255), (255, 255, 255, 255)

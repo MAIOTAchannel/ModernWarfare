@@ -77,6 +77,7 @@ public final class Vehicles implements Listener {
     public Vehicle create(String type, Location at, UUID owner, Double health) {
         Defs.VehicleDef d = plugin.defs().vehicles.get(type);
         if (d == null || d.drive() == Defs.Drive.DOG) return null;
+        if (owner != null) d = plugin.defs().vehicle(type, plugin.game().loadouts().gear(owner, type));       // 持ち主が選んだ装備で出す
         Vehicle v = new Vehicle(plugin, d, UUID.randomUUID(), owner, at, health == null ? d.health() : Math.max(1, Math.min(d.health(), health)));
         all.put(v.id(), v);
         v.spawn();
@@ -147,6 +148,18 @@ public final class Vehicles implements Listener {
         if (plugin.now() % 1200 == 0 && (dirty || !active.isEmpty())) save();
     }
 
+    /** 待機ワールドに出してある本人の車両へ、選び直した装備をすぐ付ける。付けた台数を返す */
+    int refit(Player p, String type) {
+        int n = 0;
+        for (Vehicle v : active) {
+            if (!v.def().id().equals(type) || v.target || !p.getUniqueId().equals(v.owner()) || !plugin.game().lobby().in(v.root())) continue;
+            v.refit(plugin.game().loadouts().gear(p.getUniqueId(), type));
+            v.refill();
+            n++;
+        }
+        return n;
+    }
+
     // ------------------------------------------------------------ 搭乗
     boolean enter(Player p, Vehicle v) {
         if (v.def().fixed() && v.def().seats() == 0) return false;
@@ -164,6 +177,7 @@ public final class Vehicles implements Listener {
             if (was != null) p.sendMessage(ChatColor.GREEN + Lang.t("vehicle.captured", v.def().name()));
         }
         if (v.crew != null) v.crew.leaveVehicle();      // 味方の NPC は席を譲る
+        if (v.riders().isEmpty() && plugin.game().match() != null) plugin.game().match().outfit(p, v);
         plugin.guns().stopAim(p);
         riding.put(p.getUniqueId(), v);
         if (!v.mount(p)) { riding.remove(p.getUniqueId()); v.side = was; return false; }
@@ -179,7 +193,8 @@ public final class Vehicles implements Listener {
             case PLANE -> Lang.t("vehicle.help.plane");
             default -> Lang.t("vehicle.help.gun");
         };
-        p.sendMessage(ChatColor.GREEN + "[" + v.def().name() + "] " + ChatColor.GRAY + s + "  " + Lang.t("vehicle.help.exit"));
+        p.sendMessage(ChatColor.GREEN + "[" + v.def().name() + "] " + ChatColor.GRAY + s + "  " + Lang.t("vehicle.help.exit") + (plugin.game().lobby().in(p) ? "  " + Lang.t("vehicle.help.gear") : ""));
+        if (!v.def().gear().isEmpty()) p.sendMessage(ChatColor.GRAY + Lang.t("vehicle.gear", plugin.defs().gearNames(v.def().gear())));
     }
 
     void setHidden(Player p, boolean on) {
@@ -484,7 +499,7 @@ public final class Vehicles implements Listener {
             ConfigurationSection s = y.getConfigurationSection(k);
             if (s == null) continue;
             World w = Bukkit.getWorld(s.getString("world", ""));
-            Defs.VehicleDef d = plugin.defs().vehicles.get(s.getString("type", ""));
+            Defs.VehicleDef d = plugin.defs().vehicle(s.getString("type", ""), s.getString("gear", ""));
             if (w == null || d == null) {
                 unreadable.put(k, s.getValues(false));
                 continue;
@@ -514,6 +529,7 @@ public final class Vehicles implements Listener {
             s.set("health", v.health());
             if (v.owner() != null) s.set("owner", v.owner().toString());
             s.set("ammo", v.ammo());
+            if (!v.def().gear().isEmpty()) s.set("gear", v.def().gear());
         }
         try {
             File f = file();

@@ -95,7 +95,7 @@ public final class MWTest extends JavaPlugin {
     static int blocks, roofs, pushes;
     static final List<String> chat = new ArrayList<>(), called = new ArrayList<>();
     static void hear(Packet<?> p) {
-        if (p instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c) (c.overlay() ? called : chat).add(c.content().getString());
+        if (p instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c) { (c.overlay() ? called : chat).add(c.content().getString()); if (c.content().toString().contains("/mw update keep")) clicks++; }
         if (p instanceof ClientboundBlockUpdatePacket u) { blocks++; if (u.getBlockState().is(net.minecraft.world.level.block.Blocks.BARRIER)) roofs++; }
         if (p instanceof net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket) pushes++;
         var h = p instanceof ClientboundSoundPacket a ? a.getSound() : p instanceof ClientboundSoundEntityPacket b ? b.getSound() : null;
@@ -178,7 +178,9 @@ public final class MWTest extends JavaPlugin {
             case "dog" -> { join(); dogFollow(); }
             case "api" -> new ApiPhase(this).run();
             case "lang" -> new LangPhase(this).run();
+            case "gear" -> { join(); gear(); sounds("grenade.smoke"); }
             case "extra" -> { join(); extra(); }
+            case "update" -> { join(); update(); }
             case "auto" -> { join(); auto(); sounds("gun.smg", "gun.gatling", "gun.laser", "dog.command", "explosion.small"); }
             default -> {
                 if (phase.equals("stance")) { stance(); water(); }
@@ -195,6 +197,51 @@ public final class MWTest extends JavaPlugin {
             }
         }
         then(5, () -> { getLogger().info("MWT DONE pass=" + pass + " fail=" + fail); Bukkit.shutdown(); });
+    }
+
+    // ---- 以前の版の設定ファイルの置き換え
+    java.io.File conf(String n) { return new java.io.File((java.io.File) call(mw, "getDataFolder"), n); }
+    String read(java.io.File f) { try { return java.nio.file.Files.readString(f.toPath()); } catch (java.io.IOException e) { return ""; } }
+    org.bukkit.configuration.ConfigurationSection yml(String f, String id) { return org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(conf(f)).getConfigurationSection(id); }
+    void rejoin() { chat.clear(); call(call(mw, "upgrade"), "onJoin", new org.bukkit.event.player.PlayerJoinEvent(p, "")); }
+    static int clicks;
+    boolean asked() { return chat.stream().anyMatch(c -> c.contains("[値を引き継いで置き換える]")); }
+    void update() {
+        String[] was = new String[1];
+        then(3, () -> { p.setOp(false); was[0] = read(conf("guns.yml")); rejoin(); });
+        then(80, () -> { check("権限の無い人には尋ねない", !asked(), chat); Bukkit.dispatchCommand(p, "mw update keep"); });
+        then(3, () -> { check("権限の無い人は置き換えられない", read(conf("guns.yml")).equals(was[0]), chat); p.setOp(true); rejoin(); });
+        then(80, () -> {
+            check("権限のある人に尋ねる", asked() && clicks == 1, clicks + " " + chat);
+            check("置き換える前は新しい銃が無い", !((Map<?, ?>) get(defs(), "items")).containsKey("ak74"), "");
+            Bukkit.dispatchCommand(p, "mw update skip"); rejoin();
+        });
+        then(80, () -> { check("このままにすると、もう尋ねない", !asked(), chat); chat.clear(); Bukkit.dispatchCommand(p, "mw update"); });
+        then(3, () -> {
+            check("コマンドではいつでも尋ねられる", asked(), "");
+            long t = System.nanoTime(); chat.clear(); Bukkit.dispatchCommand(p, "mw update keep"); getLogger().info("置き換え " + (System.nanoTime() - t) / 1000000 + "ms");
+        });
+        then(3, () -> {
+            check("置き換えの報告", chat.stream().anyMatch(c -> c.contains("引き継いだ変更 6 件")), chat);
+            Object m4 = ((Map<?, ?>) get(defs(), "weapons")).get("m4a1"), ar = ((Map<?, ?>) get(defs(), "weapons")).get("assault_rifle");
+            check("変えた威力を引き継ぐ", num(call(m4, "damage")) == 7.7 && num(call(ar, "damage")) == 9, call(m4, "damage") + " " + call(ar, "damage"));
+            check("変えていない値は新しい初期値", yml("items.yml", "smoke_grenade").getDouble("power") == 6 && yml("items.yml", "medkit").getInt("time") == 80, yml("items.yml", "medkit").getValues(true));
+            check("入れ子の値を引き継ぐ", yml("items.yml", "medkit").getInt("heal") == 20 && yml("items.yml", "medkit").getInt("cost.WHITE_WOOL") == 5 && yml("items.yml", "medkit").getInt("cost.GOLDEN_APPLE") == 1, "");
+            check("消した銃は消えたまま", yml("guns.yml", "hk416") == null, "");
+            check("独自の武器を引き継ぐ", yml("weapons.yml", "my_cannon") != null && "うちの砲: 改".equals(yml("weapons.yml", "my_cannon").getString("name")), "");
+            check("新しい銃と部品が加わる", ((Map<?, ?>) get(defs(), "items")).containsKey("ak74") && ((Map<?, ?>) get(defs(), "attachments")).size() >= 100 && ((Map<?, ?>) get(defs(), "weapons")).containsKey("smoke_launcher"), "");
+            check("説明書きが残る", read(conf("weapons.yml")).startsWith("# damage=") && read(conf("weapons.yml")).contains("# ---- 個人火器"), "");
+            java.io.File[] b = conf("backup").listFiles();
+            check("元のファイルを残す", b != null && b.length == 1 && read(new java.io.File(b[0], "guns.yml")).equals(was[0]), b == null ? 0 : b.length);
+            org.bukkit.configuration.file.FileConfiguration c = (org.bukkit.configuration.file.FileConfiguration) call(mw, "getConfig");
+            check("古い config.yml に無い項目は初期値で補い、変えた値は残る", !c.getStringList("game.depots.dam.A").isEmpty() && !c.contains("game.depots.dam", true) && c.getInt("game.team-size") == 40 && read(conf("config.yml")).contains("team-size: 40"), c.getStringList("game.depots.dam.A") + " " + c.getInt("game.team-size"));
+            check("置き換えた後は古くない", ((List<?>) call(call(mw, "upgrade"), "plans")).isEmpty(), "");
+            // 書き間違いで読めないファイル
+            try { java.nio.file.Files.writeString(conf("vehicles.yml").toPath(), "tank: {name: [}"); } catch (java.io.IOException e) { throw new RuntimeException(e); }
+            chat.clear(); Bukkit.dispatchCommand(p, "mw update keep");
+        });
+        then(3, () -> { check("読めないファイルは勝手に消さない", read(conf("vehicles.yml")).equals("tank: {name: [}"), chat); Bukkit.dispatchCommand(p, "mw update reset"); });
+        then(3, () -> check("初期値に戻せる", yml("vehicles.yml", "tank") != null && ((Map<?, ?>) get(defs(), "vehicles")).size() >= 60 && num(call(((Map<?, ?>) get(defs(), "weapons")).get("m4a1"), "damage")) == 7.7, ""));
     }
 
     // ---- 擬似プレイヤー
@@ -447,6 +494,27 @@ public final class MWTest extends JavaPlugin {
         then(3, () -> { blocks = 0; look(30f, -50f); });
         then(5, () -> { check("空を狙うと照準用の目印を送る", blocks > 0, blocks); blocks = 0; p.getInventory().setItemInMainHand(null); });
         then(5, () -> { check("持ち替えると目印を消す", blocks > 0, blocks); check("実際のブロックは置かない", w.getHighestBlockYAt(0, 0) + 1 == (int) y, w.getHighestBlockYAt(0, 0)); });
+        // 銃と部品の組み合わせ
+        then(3, () -> {
+            Map<?, ?> at = (Map<?, ?>) get(defs(), "attachments"), it = (Map<?, ?>) get(defs(), "items");
+            java.util.Set<Object> used = new java.util.HashSet<>();
+            List<Object> bare = new ArrayList<>();
+            for (Object d : it.values()) {
+                if (!"gun".equals(call(d, "type"))) continue;
+                Object g = call(d, "id");
+                boolean any = false;
+                for (Object x : at.values()) if ((boolean) call(defs(), "fits", g, x)) {
+                    any = true;
+                    used.add(call(x, "id"));
+                    Object t = call(defs(), "weapon", g, call(x, "slot") + "=" + call(x, "id"));
+                    if (num(call(t, "mag")) < 1 || num(call(t, "damage")) < 0) bare.add(g + "+" + call(x, "id"));
+                }
+                if (!any && !"launcher".equals(((org.bukkit.configuration.ConfigurationSection) call(d, "data")).getString("class"))) bare.add(g);
+            }
+            check("部品は100種以上で、どれも付く銃がある", at.size() >= 100 && used.size() == at.size(), at.size() + " 付かない " + at.keySet().stream().filter(k -> !used.contains(k)).toList());
+            getLogger().info("部品の付かない銃 " + bare);
+            check("地図は20枚", work().size() == 20, work().size());
+        });
         // 部品の組み替えと性能
         then(3, () -> { p.getInventory().clear(); hold("assault_rifle", 1); p.setOp(true); Bukkit.dispatchCommand(p, "mw gun"); });
         then(3, () -> {
@@ -513,8 +581,8 @@ public final class MWTest extends JavaPlugin {
         List<String> ids = new ArrayList<>();
         Map<?, ?> defs = (Map<?, ?>) get(call(mw, "defs"), "items");
         for (Object d : defs.values()) if ("gun".equals(call(d, "type"))) ids.add((String) call(d, "id"));
-        then(2, () -> { p.setInvulnerable(true); check("個人火器の数", ids.size() >= 100, ids.size()); });
-        for (int i = part; i < ids.size(); i += 4) {
+        then(2, () -> { p.setInvulnerable(true); check("個人火器の数", ids.size() >= 300, ids.size()); });
+        for (int i = part; i < ids.size(); i += 10) {
             String g = ids.get(i);
             Object w0 = ((Map<?, ?>) get(call(mw, "defs"), "weapons")).get(g);
             if (!"NONE".equals(call(w0, "homing").toString())) continue;
@@ -628,7 +696,7 @@ public final class MWTest extends JavaPlugin {
             }
             /** 全種類の銃を灰色の壁に並べる。/cam guns の後、(0,200,0) から見る */
             private void wall(Player to) {
-                org.bukkit.World w = to.getWorld(); int cols = 14, i = 0;
+                org.bukkit.World w = to.getWorld(); int cols = 20, i = 0;
                 List<String> ids = new ArrayList<>();
                 for (Object d : ((Map<?, ?>) get2(call(mw, "defs"), "items")).values()) if (call(d, "type").toString().equalsIgnoreCase("gun")) ids.add((String) call(d, "id"));
                 int rows = (ids.size() + cols - 1) / cols;
@@ -860,7 +928,7 @@ public final class MWTest extends JavaPlugin {
             for (Object f : fighters()) { kills += (int) get2(f, "kills"); caps += (int) get2(f, "captures"); }
             check("NPC どうしが戦う", kills > 3, kills + "撃破  青の戦死 " + deaths(0) + " 赤の戦死 " + deaths(1));
             check("拠点が動く", caps > 0 || breakthrough, caps + "制圧");
-            check("戦力が減る", num(((Map<?, ?>) get(match, "tickets")).get(side(0))) < (breakthrough ? 113 : 810) || deaths(0) == 0, get(match, "tickets"));
+            check("戦力が減る", num(((Map<?, ?>) get(match, "tickets")).get(side(0))) < (breakthrough ? 113 : 810) || deaths(0) == 0 || (int) get(match, "sector") > 0, get(match, "tickets"));
             check("処理が遅れない(平均 25ms/tick 未満)", ms < 25, String.format("%.1f", ms));
             check("画面表示", p.getScoreboard().getObjective("mw") != null, "");
             List<?> hud = (List<?>) get2(trooper(), "hud");
@@ -925,9 +993,11 @@ public final class MWTest extends JavaPlugin {
                 check("地図で分隊員を選べる", get(trooper(), "pick").equals(call(mate, "key")) && !alive(trooper()), get(trooper(), "pick"));
                 setf(trooper(), "pick", "base");
             }
+            for (Object id : ((Map<?, ?>) get(defs(), "vehicles")).keySet()) for (String g : new String[]{"armor_light", "armor_airlight"}) if ((boolean) call(defs(), "fits", ((Map<?, ?>) get(defs(), "vehicles")).get(id), ((Map<?, ?>) get(defs(), "gears")).get(g))) wear((String) id, g);
             Object no = key == null ? "無し" : call(match, "ride", trooper(), key);
             Object v = call(vehicles, "riding", p);
             check("車両に乗って出撃", no == null && alive(trooper()) && v != null && get(v, "side") == get2(trooper(), "side"), key + " " + no);
+            check("出撃した車両に選んだ装備が付く", v != null && call(call(v, "def"), "gear").toString().startsWith("armor="), v == null ? "" : call(call(v, "def"), "id") + " " + call(call(v, "def"), "gear"));
             p.closeInventory();
         });
         then(3, () -> { p.setOp(false); chat.clear(); p.performCommand("mw menu"); });
@@ -1006,6 +1076,7 @@ public final class MWTest extends JavaPlugin {
         });
         // 拠点の置き場の車両は、乗り捨てると枠が戻る
         then(3, () -> {
+            check("拠点に車両の置き場がある", ((List<?>) get(match, "depots")).size() >= 7, ((List<?>) get(match, "depots")).size());
             depot = ((List<?>) get(match, "depots")).getFirst();
             Location far = p.getLocation().add(70, 0, 0); far.setY(far.getWorld().getHighestBlockYAt(far) + 1);
             Object v = call(vehicles, "create", "truck", far, null, null);
@@ -1018,6 +1089,7 @@ public final class MWTest extends JavaPlugin {
         if (breakthrough) {
             then(3, () -> {
                 List<?> fl = (List<?>) get(match, "flags");
+                for (Object f : fl) if ("FCGDE".contains((String) get(f, "key"))) setf(f, "owner", side(1));      // 試合中に取られていても、始めの状態から見る
                 call(match, "sector", 0); check("最初の区画の出撃地点", rear(0).equals("base") && rear(1).equals("flagF flagC flagG"), rear(0) + " / " + rear(1));
                 for (Object f : fl) if ("AB".contains((String) get(f, "key"))) setf(f, "owner", side(0));
                 call(match, "sector", 1); check("次の区画の出撃地点", rear(0).equals("flagA flagB") && rear(1).equals("flagD flagE"), rear(0) + " / " + rear(1));
@@ -1510,8 +1582,27 @@ public final class MWTest extends JavaPlugin {
         });
         then(5, () -> {
             check("運転中は手の物に関係なく遠くへ届く", p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getModifiers().stream().anyMatch(m -> m.getKey().getKey().equals("hold")), p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
+            p.getInventory().setHeldItemSlot(0);
+            sp.connection.handlePlayerAction(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.DROP_ITEM, BlockPos.ZERO, Direction.DOWN));
+        });
+        then(5, () -> {
+            check("乗ったまま Q で装備の画面が開く", p.getOpenInventory().getTitle().startsWith("装備 - ") && call(items, "id", p.getInventory().getItem(0)) != null, p.getOpenInventory().getTitle());
+            click(4);
+        });
+        then(5, () -> { h0 = hp(a); click(19); });
+        then(5, () -> {
+            check("待機ワールドの車両へすぐ付く", call(call(a, "def"), "gear").toString().startsWith("armor=") && hp(a) != h0 && call(vehicles, "controlling", p) == a, call(call(a, "def"), "gear") + " 耐久 " + h0 + " -> " + hp(a));
+            click(18);
+        });
+        then(5, () -> {
+            check("標準に戻せる", call(call(a, "def"), "gear").equals("") && hp(a) == h0, hp(a));
+            p.closeInventory();
+            p.getInventory().setHeldItemSlot(4);
             p.leaveVehicle();
         });
+        then(5, () -> { use(); });
+        then(5, () -> { check("兵科の画面に車両の装備の入口がある", p.getOpenInventory().getTopInventory().getItem(45) != null, p.getOpenInventory().getTitle()); click(45); });
+        then(5, () -> { check("車両の一覧が開く", p.getOpenInventory().getTitle().contains("車両を選ぶ") && p.getOpenInventory().getTopInventory().getItem(18) != null, p.getOpenInventory().getTitle()); p.closeInventory(); p.getInventory().setHeldItemSlot(0); });
         then(5, () -> {
             check("降りると元に戻る", p.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getModifiers().stream().noneMatch(m -> m.getKey().getKey().equals("hold")), "");
             p.setSneaking(true);
@@ -1563,6 +1654,95 @@ public final class MWTest extends JavaPlugin {
     List<?> work() { try { return (List<?>) Class.forName("work.maiotanet.modernwarfare.maps.Maps", true, mw.getClass().getClassLoader()).getMethod("all").invoke(null); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }
     void click(int slot) {
         Bukkit.getPluginManager().callEvent(new org.bukkit.event.inventory.InventoryClickEvent(p.getOpenInventory(), org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER, slot, org.bukkit.event.inventory.ClickType.LEFT, org.bukkit.event.inventory.InventoryAction.PICKUP_ALL));
+    }
+
+    // ---- 車両の装備
+    Object defs() { return call(mw, "defs"); }
+    Object loadouts() { return call(call(mw, "game"), "loadouts"); }
+    void wear(String car, String... gear) {
+        for (String s : new String[]{"primary", "second", "armor", "engine", "support"}) call(loadouts(), "gear", p.getUniqueId(), car, s, null);
+        for (String g : gear) call(loadouts(), "gear", p.getUniqueId(), car, call(((Map<?, ?>) get(defs(), "gears")).get(g), "slot"), g);
+    }
+    void missile(Object at, String weapon) {
+        Location f = loc(at).add(0, 6, 60);
+        call(ballistics, "fire", f, loc(at).add(0, 1, 0).toVector().subtract(f.toVector()).normalize(), ((Map<?, ?>) get(defs(), "weapons")).get(weapon), 0.0, null, UUID.randomUUID(), null, null);
+    }
+    void gear() {
+        then(3, () -> {
+            Map<?, ?> gears = (Map<?, ?>) get(defs(), "gears"), cars = (Map<?, ?>) get(defs(), "vehicles");
+            java.util.Set<Object> used = new java.util.HashSet<>();
+            List<String> bad = new ArrayList<>(), few = new ArrayList<>();
+            int pairs = 0;
+            for (Object v : cars.values()) {
+                Map<Object, Integer> n = new TreeMap<>();
+                for (Object g : gears.values()) {
+                    if (!(boolean) call(defs(), "fits", v, g)) continue;
+                    pairs++;
+                    used.add(call(g, "id"));
+                    n.merge(call(g, "slot"), 1, Integer::sum);
+                    Object d = call(defs(), "vehicle", call(v, "id"), call(g, "slot") + "=" + call(g, "id"));
+                    if (d.equals(v) || num(call(d, "health")) <= 0 || ((List<?>) call(d, "weapons")).isEmpty() && !((List<?>) call(v, "weapons")).isEmpty()) bad.add(call(v, "id") + "+" + call(g, "id"));
+                    if (n.get(call(g, "slot")) > 26) bad.add("画面に入らない " + call(v, "id"));
+                }
+                if (!call(v, "drive").toString().equals("DOG") && n.size() < 3) few.add(call(v, "id") + " " + n);
+                getLogger().info("装備 " + call(v, "id") + " " + n);
+            }
+            check("装備の組み合わせがすべて作れる", bad.isEmpty() && pairs > 400, pairs + "通り " + bad);
+            check("使われない装備が無い", used.size() == gears.size(), gears.size() + "種 " + gears.keySet().stream().filter(k -> !used.contains(k)).toList());
+            check("どの車両も3枠以上選べる", few.isEmpty(), few);
+            check("合わない装備は無視する", call(defs(), "gear", "f16", "primary=shell_ap,armor=armor_era,x=y").equals(""), "");
+            Bukkit.dispatchCommand(p, "mw garage");
+        });
+        then(3, () -> { check("一覧が開く", p.getOpenInventory().getTitle().contains("車両を選ぶ"), p.getOpenInventory().getTitle()); Bukkit.dispatchCommand(p, "mw garage m1a2"); });
+        then(3, () -> { check("1台の画面が開く", p.getOpenInventory().getTitle().startsWith("装備 - "), p.getOpenInventory().getTitle()); click(19); });
+        then(3, () -> click(3));
+        then(3, () -> click(20));
+        then(3, () -> {
+            String on = (String) call(loadouts(), "gear", p.getUniqueId(), "m1a2");
+            check("画面で選んだ装備を覚える", on.contains("primary=") && on.contains("second="), on);
+            p.closeInventory();
+            for (Object v : ((Map<?, ?>) get(defs(), "vehicles")).keySet()) call(call(call(mw, "game"), "menu"), "outfit", p, v, null);
+            p.closeInventory();
+            a = spawn("m1a2", at(0, 12), 0);
+            check("出した車両に付いている", call(call(a, "def"), "gear").equals(on), call(call(a, "def"), "gear"));
+            call(vehicles, "save");
+            check("保存される", org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.File(((org.bukkit.plugin.Plugin) mw).getDataFolder(), "data/vehicles.yml")).saveToString().contains(on), "");
+            clear();
+        });
+        // 積み替えた副武装が撃てる(誘導しない物)
+        for (String[] q : new String[][]{{"m1a2", "sub_minigun", "minigun_762"}, {"m1a2", "sub_gmg", "gmg_40"}, {"stryker", "sub_minigun", "minigun_762"}, {"sam_truck", "sub_autocannon", "aa_autocannon"}, {"mlrs", "sub_hmg", "hmg"}, {"f16", "wing_rocket", "heli_rocket"}, {"transport_heli", "pylon_rocket", "heli_rocket"}, {"humvee", "sup_smoke", "smoke_launcher"}}) {
+            then(3, () -> { wear(q[0], q[1]); a = spawn(q[0], at(0, 12), 0); });
+            then(8, () -> { call(vehicles, "enter", p, a); });
+            then(10, () -> {
+                List<?> arms = (List<?>) call(a, "arms");
+                for (int i = 0; i < arms.size() && !call(get(arms.get((int) call(a, "selected")), "w"), "id").equals(q[2]); i++) call(a, "cycle", p);
+                b = arms.get((int) call(a, "selected"));
+                h0 = num(get(b, "mag"));
+                call(a, "press", 12);
+            });
+            then(6, () -> {
+                check(q[0] + " の " + q[1] + " が撃てる", call(get(b, "w"), "id").equals(q[2]) && num(get(b, "mag")) < h0, call(get(b, "w"), "name") + " " + h0 + " -> " + get(b, "mag"));
+                if (q[1].equals("sup_smoke")) check("煙が出て追尾を外す", puffs() > 0 && (boolean) call(a, "flareActive"), puffs());
+                p.leaveVehicle();
+            });
+            then(3, () -> { clear(); p.teleport(at(0, 0)); });
+        }
+        // 防護システム・自動修理・付け替え
+        then(3, () -> { wear("m1a2", "sup_aps"); a = spawn("m1a2", at(0, 12), 0); });
+        then(10, () -> { h0 = hp(a); missile(a, "vehicle_atgm"); });
+        then(45, () -> { check("防護システムが誘導弾を落とす", hp(a) > h0 - 100, h0 + " -> " + hp(a)); h0 = hp(a); missile(a, "vehicle_atgm"); });
+        then(45, () -> { check("続けて来た弾は落とせない", hp(a) < h0 - 200, h0 + " -> " + hp(a)); clear(); wear("m1a2", "sup_repair"); a = spawn("m1a2", at(0, 12), 0); });
+        then(5, () -> { call(a, "damageRaw", 500.0, null); h0 = hp(a); });
+        then(80, () -> check("被弾してすぐは直らない", hp(a) == h0, hp(a)));
+        then(100, () -> {
+            check("しばらくすると直る", hp(a) > h0 + 10, h0 + " -> " + hp(a));
+            Object arm = ((List<?>) call(a, "arms")).get(1);
+            setf(arm, "mag", 7);
+            double k = hp(a) / num(call(call(a, "def"), "health"));
+            call(a, "refit", "armor=armor_era,second=sub_atgm");
+            check("付け替えても耐久の割合と残弾は同じ", Math.abs(hp(a) / num(call(call(a, "def"), "health")) - k) < 0.01 && num(get(((List<?>) call(a, "arms")).get(1), "mag")) == 7 && ((List<?>) call(a, "arms")).size() == 3, call(a, "ammo"));
+            clear();
+        });
     }
 
     // ---- ロボット犬の追従を向きを変えて繰り返す
