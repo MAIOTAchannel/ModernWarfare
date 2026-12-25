@@ -24,7 +24,7 @@ final class Metro extends Plan {
         java.util.List<MapDef.Flag> f = java.util.List.of(Maps.flag("A", "駅前広場", -145, 145, 22), Maps.flag("B", "立体駐車場", -145, -145, 22), Maps.flag("C", "中央公園", 0, 0, 24),
                 Maps.flag("D", "金融街", 145, -145, 22), Maps.flag("E", "建設現場", 145, 145, 22),
                 Maps.flag("F", "電波塔", 0, -207, 20), Maps.flag("G", "屋上市場", 0, 207, 20));
-        return Maps.def("metro", "摩天楼の夜", "灯りの消えない都心の碁盤目。ガラスの高層を駆け上がり、高架道路と地下道を使い分け、中央公園と立体駐車場を奪い合う夜の市街戦", f, Maps.Edge.WEST, Maps.Edge.EAST,
+        return Maps.def("metro", "摩天楼の夜", "灯りの消えない都心の碁盤目。ガラス張りの高層ビルを駆け上がり、高架道路と地下道を使い分け、中央公園と立体駐車場を奪い合う夜の市街戦", f, Maps.Edge.WEST, Maps.Edge.EAST,
                 new MapDef.Base(-84, -34, 90, 7), new MapDef.Base(-84, 80, -90, 7), new MapDef.Base(84, 34, 90, 7), new MapDef.Base(84, -80, -90, 7),
                 "西の街区", "公園通り", "東の金融街", 18000, false, "SEA_LANTERN");
     }

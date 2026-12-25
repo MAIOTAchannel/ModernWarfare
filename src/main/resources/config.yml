@@ -21,14 +21,14 @@ game:
   respawn-seconds: 6
   vehicle-respawn: 45       # 車両が壊れてから再配置されるまで(秒)
   vehicle-cooldown: 60      # 出撃画面で車両に乗った人が、次に要請できるまで(秒)。軽車両は対象外
-  vehicle-limit: {tank: 6, ifv: 6, heli: 4, jet: 2}      # 出撃画面から出せる、陣営ごとの同時の数。置いてある車両に歩いて乗る分は止めない。書かない車種は無制限
+  vehicle-limit: {tank: 6, ifv: 6, heli: 4, jet: 2}      # 出撃画面から陣営ごとに同時に出せる数の上限。置いてある車両に歩いて乗る分は止めない。書かない車種は無制限
   # 試合の長さは 15分〜1時間が目安。短くするなら戦力を減らすか、減り方・占領の速さを上げる
   conquest-drain: 0.12      # 拠点数の差1つにつき、負けている側の戦力が1秒に減る量
   conquest-capture-speed: 0.75      # 占領の速さ。1 で、4人多いとき約14秒
   breakthrough-capture-speed: 0.15  # 同上。0.15 なら 4人多いとき約1分35秒
   supply-repair: 0.04       # 補給地点に止めた車両が1秒ごとに直る割合。0.04 なら全損寸前から約25秒
   # 仮死: 倒れてから seconds 秒の間、同じ分隊の仲間か衛生兵がしゃがんで近づくと起こせる。体力は 2 でハート1個
-  # instant-death は、残り体力をこれ以上超えた被害なら即死(戦車砲の直撃など)
+  # instant-death は、残り体力を超えたダメージがこれ以上なら即死(戦車砲の直撃など)
   downed: {enabled: true, seconds: 30, mate-seconds: 5, medic-seconds: 2.5, mate-health: 6, medic-health: 10, instant-death: 30}
   kill-log: players         # チャットに出す戦死の記録。players=プレイヤーが関わるもの all=NPC どうしも含む
   # 拠点の車両置き場(コンクエスト)。その拠点を持つ側だけが、乗った状態で出撃できる。

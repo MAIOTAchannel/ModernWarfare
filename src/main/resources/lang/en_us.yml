@@ -2,7 +2,7 @@
 armory:
   craft: "Click to craft"
   diff-held: "▲▼ compared with your held {0}"
-  material-line: "・{0} ×{1}"
+  material-line: "- {0} x{1}"
   materials: "Materials needed:"
   page: "Page {0} / {1}"
   short: "Not enough materials: {0} ×{1}"
@@ -27,7 +27,7 @@ attachment:
     name: "Ball Grip"
   ballistic_unit:
     desc: "Faster bullets, but wild hip fire"
-    name: "Handheld Ballistic Computer"
+    name: "Ballistic Computer"
   barrel_extension:
     desc: "Fast, tight shots, but poor hip fire and movement"
     name: "Barrel Extension"
@@ -113,7 +113,7 @@ attachment:
     desc: "High damage, but more recoil and noise"
     name: "Heavy Load Rounds"
   heavy_bipod:
-    desc: "Very stable when low, but very heavy"
+    desc: "Very stable when crouched or prone, but very heavy"
     name: "Heavy Bipod"
   heavy_suppressor:
     desc: "Keeps damage, but very heavy"
@@ -149,7 +149,7 @@ attachment:
     desc: "Less spread, but slightly more recoil"
     name: "Linear Compensator"
   lmg_scope:
-    desc: "Tames automatic recoil, but slow movement"
+    desc: "Tames full-auto recoil, but slows movement"
     name: "MG Box Sight"
   long_suppressor:
     desc: "Nearly silent and less recoil, but heavy with slow bullets"
@@ -245,7 +245,7 @@ attachment:
     desc: "Very precise at long range. Heavy and slow"
     name: "10x Scope"
   scope_12x:
-    desc: "Reaches the farthest, but the worst handling"
+    desc: "Reaches the farthest, but has the worst handling"
     name: "12x Sunshade Scope"
   scope_6x:
     desc: "For medium to long range. Slower movement and worse hip fire"
@@ -257,7 +257,7 @@ attachment:
     desc: "Faster reload, but hard to move while aiming"
     name: "Shell Holder"
   short_bipod:
-    desc: "Light legs, stable when low. Slightly wilder hip fire"
+    desc: "Lightweight bipod, stable when crouched or prone. Slightly wilder hip fire"
     name: "Short Bipod"
   short_suppressor:
     desc: "Light but weak suppression, slightly less damage"
@@ -398,14 +398,14 @@ command:
   lang-pick: "Click to choose (/mw lang <code> / auto)"
   lang-server: "Server language: {0} / available: {1}. Use /mw lang export <code> to write a file to translate"
   lang-unknown: "No translation for {0} (available: {1})"
-  list-line: "・{0}  {1} {2},{3},{4}  HP {5}"
+  list-line: "- {0}  {1} {2},{3},{4}  HP {5}"
   list-total: "{0} vehicles / {1} robot dogs (loaded only)"
   lobby-failed: "Could not move to the lobby"
   lobby-in-match: "You are in a match. Leave with /mw leave"
   match-stopped: "Match ended"
   menu-in-match: "Unavailable during a match. Open the deploy screen with /mw play"
   need-coords: "Specify coordinates"
-  no-match: "No match is open"
+  no-match: "No match is running"
   no-world: "No such world: {0}"
   not-in-match-or-lobby: "You are not in a match or the lobby"
   not-joined: "You have not joined a match"
@@ -430,16 +430,16 @@ dog:
   status: "{0}  HP {1}"
   stay: "Stay: guarding this spot"
 game:
-  already: "A match is already open"
+  already: "A match is already in progress"
   cleaning: "Still cleaning up the last match; please wait"
-  joined: "{0}&f Joined {1} squad. &7Items return after the match. /mw squad: squads, /mw leave: quit"
+  joined: "{0}&f Joined {1} squad. &7Your items will be returned after the match. (/mw squad for squads, /mw leave to quit)"
   no-teleport: "You can't travel during a match. Use /mw leave to quit"
   none: "There is no match to join right now"
-  not-restored: "Items from your last match aren't restored. Rejoin; if it persists, tell an admin"
+  not-restored: "Your items from the last match haven't been restored yet. Rejoin; if the issue persists, tell an admin"
   running: "A match is running on {0}. &e/mw play to join"
   started: "{0} started {2} on {1}. &e/mw play to join"
   world-failed: "Could not create the world"
-  wrecked: "{0}&7 destroyed {1}{2} {3}"
+  wrecked: "{0}&7 destroyed a {1}{2} {3}"
   wrecked-reward: "Destroyed {0}"
 garage:
   back: "Back to vehicles"
@@ -522,7 +522,7 @@ gear:
     desc: "Changes direction quickly"
     name: "Reinforced Transmission"
   engine_thrust:
-    desc: "Higher top speed, but turns less"
+    desc: "Higher top speed, but sluggish turns"
     name: "Thrust Upgrade Engine"
   engine_track:
     desc: "Slightly tougher and turns better, but slower"
@@ -582,7 +582,7 @@ gear:
     name: "Extra Launch Tubes"
     tag: "Extra"
   missile_tandem:
-    desc: "More damage, but turns less"
+    desc: "More damage, but turns slower"
     name: "Tandem Warhead"
     tag: "Tandem"
   pylon_aam:
@@ -598,11 +598,11 @@ gear:
     desc: "Fires rockets in quick succession"
     name: "70mm Rocket Pod"
   rocket_guided:
-    desc: "Tighter impacts. Carries fewer"
+    desc: "Tighter grouping, fewer rockets"
     name: "Guided Rockets"
     tag: "Precision"
   rocket_heavy:
-    desc: "More damage, but slower and fewer"
+    desc: "More damage, but slower with fewer rockets"
     name: "Heavy Warhead"
     tag: "Heavy"
   rocket_quick:
@@ -614,7 +614,7 @@ gear:
     name: "APDS Shell"
     tag: "AP"
   shell_canister:
-    desc: "Sprays pellets at close range. Useless at distance and on vehicles"
+    desc: "Sprays pellets at close range. Useless at long range and against vehicles"
     name: "Canister Shot"
     tag: "Canister"
   shell_he:
@@ -737,7 +737,7 @@ gunsmith:
   hold-gun: "Hold a gun first"
   remove: "Remove {0}"
   title: "Gunsmith - {0}"
-  zoom: "Zoom about {0}x"
+  zoom: "Approx. {0}x zoom"
 item:
   aa12:
     desc: "Drum-fed full-auto shotgun"
@@ -889,7 +889,7 @@ item:
     desc: "High power with strong recoil"
     name: "Battle Rifle"
   bazooka:
-    desc: "Classic long tube. Reloads again and again"
+    desc: "Classic long tube. Fully reloadable"
     name: "M9A1 Bazooka"
   binoculars:
     name: "Binoculars"
@@ -1103,7 +1103,7 @@ item:
   heavy_mg:
     name: "Heavy Machine Gun"
   heavy_pistol:
-    desc: "Makes up for few rounds with power"
+    desc: "Trades magazine capacity for raw power"
     name: "Heavy Pistol"
   hecate2:
     desc: "Anti-materiel rifle with a skeleton body and monopod"
@@ -1171,10 +1171,10 @@ item:
     desc: "Destroys vehicles by ramming them"
     name: "Kamikaze Drone"
   kar98k:
-    desc: "Shortish classic bolt-action. Quick to handle"
+    desc: "Compact classic bolt-action. Quick to handle"
     name: "Kar98k"
   kedr:
-    desc: "Small, light police gun. Few rounds"
+    desc: "Small, light police gun with a small magazine"
     name: "PP-91 Kedr"
   kp31:
     desc: "Large drum and thick barrel jacket. High accuracy"
@@ -1599,7 +1599,7 @@ item:
     desc: "Stamped steel body with a top-folding stock"
     name: "PPS-43"
   ppsh41:
-    desc: "Old hand with a 71-round drum. Heavy and loud"
+    desc: "Classic warhorse with a 71-round drum. Heavy and loud"
     name: "PPSh-41"
   psg1:
     desc: "Police precision rifle with an adjustable stock and heavy barrel"
@@ -1691,13 +1691,13 @@ item:
     desc: "Classic machine gun with a round drum underneath"
     name: "RPD"
   rpg26:
-    desc: "Slim disposable. Light and quick to aim"
+    desc: "Slim disposable launcher. Light and quick to aim"
     name: "RPG-26"
   rpg29:
     desc: "Very long rear-loaded anti-armor launcher"
     name: "RPG-29"
   rpg7:
-    desc: "Tandem warhead. Great on armor but drops"
+    desc: "Tandem warhead. Great on armor, heavy drop"
     name: "RPG-7V2"
   rpk16:
     desc: "New squad weapon with black polymer and rails"
@@ -1717,7 +1717,7 @@ item:
   sam_launcher:
     name: "SAM Launcher"
   sam_truck:
-    desc: "Long-range 4-cell launcher. No close self-defense"
+    desc: "Long-range 4-cell launcher. No close-range self-defense"
     name: "SAM Launch Vehicle"
   sar21:
     desc: "Curvy bullpup with a tall sight mount"
@@ -1744,7 +1744,7 @@ item:
     desc: "Small-caliber precision rifle with bipod and adjustable stock"
     name: "SG 550 Sniper"
   sg552:
-    desc: "Special mission model with a palm-sized handguard"
+    desc: "Special-operations model with a stubby handguard"
     name: "SIG SG 552"
   sg553:
     desc: "Shortened model with a black railed handguard"
@@ -1780,7 +1780,7 @@ item:
     desc: "Guards low altitude with twin autocannons"
     name: "Self-Propelled AA Gun"
   spas12:
-    desc: "Combat shotgun with heat shield and top-fold stock"
+    desc: "Combat shotgun with a heat shield and top-folding stock"
     name: "SPAS-12"
   spas15:
     desc: "Dual-mode shotgun with a carry handle and box magazine"
@@ -1911,7 +1911,7 @@ item:
     desc: "New rifle made of polymer and light alloy"
     name: "Type 20 5.56mm Rifle"
   type62:
-    desc: "Lightish belt-fed general-purpose MG"
+    desc: "Fairly light belt-fed general-purpose MG"
     name: "Type 62 Machine Gun"
   type64:
     desc: "Heavy rifle with a bipod and tight grouping"
@@ -1952,7 +1952,7 @@ item:
     desc: "Polymer bullpup with two tube magazines on top"
     name: "UTS-15"
   uzi:
-    desc: "A classic masterpiece with the magazine in the grip"
+    desc: "A classic SMG with the magazine in the grip"
     name: "UZI"
   vector:
     desc: "Unique action that redirects recoil downward"
@@ -1967,7 +1967,7 @@ item:
     desc: "Bullpup marked by its tall sight bridge"
     name: "VHS-2"
   vityaz:
-    desc: "9mm with AK controls. Well-mannered"
+    desc: "9mm with AK controls. Easy to control"
     name: "PP-19-01 Vityaz"
   vks:
     desc: "Quiet large-bore rifle with a huge suppressor"
@@ -2025,7 +2025,7 @@ item-lore:
     fire: "Fire: {0}"
     homing: "Aim and hold on a target to lock on"
     mode-sep: ", "
-  medkit: "Right-click: treat yourself for a few seconds to heal"
+  medkit: "Right-click: heal yourself over a few seconds"
   melee: "Damage {0}  2x from behind"
   mine: "Right-click ground: place  Sneak on own mine: pick up"
   repair:
@@ -2041,7 +2041,7 @@ item-lore:
     place: "Right-click ground: place"
     remote: "Flown with the drone controller"
     seats: "  Seats {0}"
-    weapon: "・{0}"
+    weapon: "- {0}"
 kind:
   aa: "Anti-air vehicle"
   artillery: "Artillery"
@@ -2094,7 +2094,7 @@ lobby:
   use-leave: "Use /mw leave to exit the lobby"
   welcome: "Welcome to the lobby. Try guns on the range; right-click the star to start a match"
   welcome-playing: "Welcome to the lobby. &eA match is running; right-click the star to join"
-  yard-only: "Vehicles only in the vehicle yard: take the east exit and follow the path"
+  yard-only: "Vehicles can only be spawned in the vehicle yard: take the east exit and follow the path"
 lock:
   locked: "Locked: {0}"
   none: "No target"
@@ -2210,7 +2210,7 @@ map:
       2: "Lagoon Belt"
       3: "Western Islands"
   canyon:
-    desc: "A great canyon of sheer banded red rock. Fight across iron bridges and north and south cuttings for open-pit mines and wooden towns"
+    desc: "A great canyon of sheer banded red rock. Fight across iron bridges and north and south canyon passes for open-pit mines and wooden towns"
     flag:
       A: "Stagecoach Town"
       B: "Open-Pit Mine"
@@ -2225,7 +2225,7 @@ map:
       2: "Grand Canyon"
       3: "Western Plateau"
   dam:
-    desc: "A huge dam holds back the valley, with a suspension bridge, power plant, terraced village and pylon ridge. Fight between dam top and valley floor"
+    desc: "A huge dam spans the valley, with a suspension bridge, power plant, terraced village and pylon ridge. Fight between the dam crest and valley floor"
     flag:
       A: "Terraced Village"
       B: "Lakeside Landing"
@@ -2255,7 +2255,7 @@ map:
       2: "Tank Rows"
       3: "Eastern Terminal"
   fjord:
-    desc: "Cross a deep inlet by a great suspension bridge and two low bridges. Water and heights around wooden fishing ports, slipways and a cliff battery"
+    desc: "Cross a deep inlet by a great suspension bridge and two low bridges. Fight across water and high ground around wooden fishing ports, slipways and a cliff battery"
     flag:
       A: "South Red Town"
       B: "Fish Processing Plant"
@@ -2345,7 +2345,7 @@ map:
       2: "Spring and Walls"
       3: "Southern Market and Temple"
   paddy:
-    desc: "Shallow paddies and ridge paths in terraces. Fight for tiled-roof villages around a stone-bridge river, bamboo groves, a rock gate and a brickworks"
+    desc: "Terraced paddies and raised footpaths. Fight for tiled-roof villages around a stone-bridge river, bamboo groves, a rock gate and a brickworks"
     flag:
       A: "Tiled-Roof Village"
       B: "Brickworks"
@@ -2405,7 +2405,7 @@ map:
       2: "Downtown"
       3: "Hills and Airport"
   taiga:
-    desc: "Short-sightline combat in dense conifers and rivers, around a sawmill, log cabin village, covered wooden bridge and silo launch facility"
+    desc: "Close-quarters combat in dense conifers along a river, around a sawmill, log cabin village, covered wooden bridge and silo launch facility"
     flag:
       A: "Sawmill"
       B: "Log Yard"
@@ -2490,7 +2490,7 @@ match:
   kill-reward: "Killed {0}"
   moved-side: "Moved to {0}"
   next-sector: "Next: {0}  Blue reinforced"
-  order-kill: "Order kill"
+  order-kill: "Order followed"
   out-of-bounds: "Out of bounds"
   preparing: "Preparing {0}. You will be moved automatically"
   preparing-bar: "Preparing {0}"
@@ -2516,7 +2516,7 @@ match:
   sector: "Sector {0}/{1}"
   side-cooldown: "You cannot switch sides for {0}s"
   side-locked: "You just switched sides, so you are back on {0}"
-  squad-number: "No. {0}"
+  squad-number: "#{0}"
   squadmate: "Squadmate {0}"
   stats: "{0} pts  {1} kills / {2} deaths / {3} captures"
   stop-both: "Stop to repair and rearm"
@@ -2555,7 +2555,7 @@ menu:
     change: "Click to change"
     flag: "Point {0} {1}"
     flag-blocked: "Can't deploy from a contested point"
-    flag-closed: "Not in play right now"
+    flag-closed: "Not active right now"
     flag-contested: "Contested: can't deploy here"
     flag-enemy: "Held by the enemy"
     flag-neutral: "Neither army holds it"
@@ -2579,14 +2579,14 @@ menu:
     title-main: "{0} primary  {1}/{2}"
   help:
     line1: "Pick a map marker to see"
-    line2: "ways out (foot, vehicle) on the right"
+    line2: "deploy options (foot, vehicle) on the right"
     line3: "Flag=point  Head=squad  Bed=base"
     name: "How to use"
   host:
     denied: "You can't host matches"
     fewer: "Fewer players"
     more: "More players"
-    npc-fill: "NPCs fill in when players are few"
+    npc-fill: "NPCs fill empty slots when there aren't enough players"
     size: "{0} per team"
     size-npc: "{0} per team (NPCs fill the rest)"
     start: "Click to start {0}"
@@ -2612,7 +2612,7 @@ menu:
     title: "Vehicles (depots within 60m)"
   open:
     desc: "Host or join"
-    name: "To the match menu"
+    name: "Match menu"
   radio:
     squads: "Squad screen"
     title: "Radio"
@@ -2669,9 +2669,9 @@ party:
   filling: "NPCs will fill empty slots"
   full: "That squad is full"
   help:
-    fill: "Fill: NPCs take empty seats up to 4"
+    fill: "Fill: NPCs fill empty slots up to 4"
     no-fill: "No fill: members only in this squad"
-    scope: "Only this squad goes without NPCs."
+    scope: "Only this squad excludes NPCs."
     team: "Team size is unchanged; NPCs form other squads"
   joined: "{0} joined the squad"
   kick: "Click to remove from squad"
@@ -2744,7 +2744,7 @@ radio:
     southwest: "SW"
     west: "W"
   near: "(near point {0})"
-  no-flag: "No point to contest"
+  no-flag: "No active point right now"
   tag-side: "[Radio]"
   tag-squad: "[{0} squad]"
   wait: "Wait a moment before sending"
@@ -2843,7 +2843,7 @@ throwable:
   detonate: "Detonating ({0})"
   no-c4: "No C4 planted"
 upgrade:
-  ask: "Some settings files are from an older version, so new guns, attachments and so on are not loaded. Replace them?"
+  ask: "Some config files are from an older version, so new guns and attachments aren't loaded yet. Replace them?"
   backup-at: "Original files: {0}"
   backup-note: "The original files are kept in the backup folder"
   console: "/mw update keep = replace, keeping your changes   reset = replace with the defaults   skip = leave as is"
@@ -2853,7 +2853,7 @@ upgrade:
   kept-count: "{0} changes kept"
   kept-own: "{0} (your own entry)"
   kept-removed: "{0} removed"
-  left-unreadable: "{0} cannot be read and was left as is. Fix the typos, or use /mw update reset to go back to the defaults"
+  left-unreadable: "{0} cannot be read and was left as is. Fix the syntax errors, or use /mw update reset to go back to the defaults"
   list: "[List]"
   more: "and {0} more"
   replace-failed: "Could not replace the files. See the server log"
@@ -2865,7 +2865,7 @@ upgrade:
   skip-failed: "Could not save your choice. See the server log"
   skipped: "Left as is for this version. You can replace them at any time with /mw update"
   summary: "{0} new entries / {1} of your changes kept"
-  unreadable: "cannot be read (check for typos), so its values cannot be kept"
+  unreadable: "cannot be read (check for syntax errors), so its values cannot be kept"
 vehicle:
   ammo-infantry: "Ammo boxes are for infantry"
   ammo-infantry-arena: "Ammo boxes are for infantry. Park at a supply point to rearm"
@@ -2881,7 +2881,7 @@ vehicle:
     gear: "Q: choose equipment"
     ground: "W/S: drive  A/D: turn  Look: turret  LMB/Space: fire  RMB: sight  F: weapon"
     gun: "Look: aim  LMB/Space: fire  RMB: sight"
-    plane: "W/S: throttle  Look: steer  Look up at speed to take off  LMB/Space: fire  RMB: sight  F: weapon"
+    plane: "W/S: throttle  Look: steer  Pitch up once up to speed to take off  LMB/Space: fire  RMB: sight  F: weapon"
     rotor: "W/S/A/D: move  Look: turn  Space: up  Ctrl (sprint): down  LMB: fire  RMB: sight  F: weapon"
   hud:
     altitude: "Alt {0}"

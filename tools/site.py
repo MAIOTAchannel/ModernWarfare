@@ -26,12 +26,12 @@ T = {
         head="64 vs 64 on your Spigot server", lead="Tanks, jets, 342 guns and seven flags to fight over. Players join with an unmodified client, and NPC soldiers fill the empty slots, so you can start a match alone.",
         get=f"Download {VERSION}", start="Read the install guide", need="Spigot 26.3, Java 25. Free and open source (MIT).",
         pick="Choose a map", flags="Flags", blue="Blue base", red="Red base",
-        trailer="Watch it in play", trailer_text="77 seconds, recorded in the game. The guns, vehicles, sounds and maps are original work, sent to players as a server resource pack.", video="ModernWarfare.mp4", video_link="Download the 1080p trailer",
+        trailer="Watch it in action", trailer_text="77 seconds, recorded in the game. The guns, vehicles, sounds and maps are original work, sent to players as a server resource pack.", video="ModernWarfare.mp4", video_link="Download the 1080p trailer",
         play_head="How a match plays out", play=[
             ("Pick where you deploy", "The deploy screen shows the map. Spawn at a flag your team holds, next to a squadmate, or straight into a seat in a vehicle."),
             ("Take ground", "In Conquest, holding more of the seven flags drains the other team's tickets. In Breakthrough, Blue pushes through three sectors while Red holds them."),
-            ("Fight as a squad", "Form a squad of up to four in the lobby. Revive each other, mark targets over the radio, and choose whether NPCs fill the empty places."),
-            ("Bring your own loadout", "Fit 111 attachments to your guns, and set ammunition, armor and support equipment for each vehicle.")],
+            ("Fight as a squad", "Form a squad of up to four in the lobby. Revive each other, mark targets over the radio, and choose whether NPCs fill the empty slots."),
+            ("Bring your own loadout", "Customize your guns with 111 attachments, and set ammunition, armor and support equipment for each vehicle.")],
         shot1="Apartment blocks and trenches on Black Earth Steppe", shot2="The harbor market on Mediterranean Shore",
         run_head="Run it on your server", run=[
             ("Put the jar in <code>plugins/</code>", f'<a href="{JAR}">ModernWarfare-{VERSION}.jar</a> includes the resource pack and all 20 maps.'),
@@ -61,7 +61,7 @@ T = {
             ("<code>/mw play</code> を実行する", "マップとモードを選びます。待機ワールドにいる全員が参加します。")],
         run_more='生活用のワールドも動かしているサーバーでは、<a href="docs/">先に導入の説明を読んでください</a>。既定では、参加した全員が待機ワールドへ移ります。',
         dev_head="銃や車両を足す", dev="ほかのプラグインから API を使って、試合を開く、アイテムを渡す、撃破の知らせを受け取る、新しい銃や車両を登録する、といったことができます。JitPack を通して Maven と Gradle から使えます。", dev_link="API の説明を読む",
-        lang_head="それぞれの言語で読める", lang="文は、各自の Minecraft の言語に合わせて出ます。<code>/mw lang</code> で変えることもできます。英語と日本語が入っていて、ファイルを1つ書き出して訳せば、ほかの言語も足せます。", lang_link="翻訳を足す",
+        lang_head="それぞれの言語で読める", lang="ゲーム内の表示は、各自の Minecraft の言語に合わせて出ます。<code>/mw lang</code> で変えることもできます。英語と日本語が入っていて、ファイルを1つ書き出して訳せば、ほかの言語も足せます。", lang_link="翻訳を足す",
         foot="非公式のプラグインです。Mojang Studios、Microsoft とは関係ありません。実在する兵器の名前は、説明のためだけに使っています。"),
 }
 

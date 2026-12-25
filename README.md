@@ -14,7 +14,7 @@ A Spigot plugin for large **64 vs 64** battles that players can join with an unm
 - A deploy screen where you pick your spawn on the map (a flag, a squadmate or a seat in a vehicle), and a minimap showing allies, squad and flags
 - Going prone, sliding, being downed and revived, squads and radio calls
 
-> **The in-game text follows each player's Minecraft language. English and Japanese are included.** Text that everyone reads at once, such as NPC name tags, is Japanese by default. For an English server, set `language: en_us` in `config.yml` and run `/mw reload`.
+> **The in-game text follows each player's Minecraft language. English and Japanese are included.** Shared text that everyone sees, such as NPC name tags, is Japanese by default. For an English server, set `language: en_us` in `config.yml` and run `/mw reload`.
 
 | Black Earth Steppe | Arid Gorge |
 | --- | --- |
@@ -29,7 +29,7 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 
 ## Installation
 
-1. Put `ModernWarfare-1.1.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
+1. Put `ModernWarfare-1.1.1.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
 2. Players are sent the resource pack automatically when they join. The built-in pack server uses **TCP 8163**, so open that port too on a public server.
 3. If you cannot open the port, host the pack elsewhere and set its URL as `resource-pack.url` in `plugins/ModernWarfare/config.yml`.
    The pack itself is `ModernWarfare-ResourcePack.zip` in Releases.
@@ -138,7 +138,7 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 - When your health runs out you are **downed** instead of dying at once. For 30 seconds, a squadmate or a medic can revive you by staying close while sneaking or prone. A squadmate takes 5 seconds and restores 3 hearts, and a medic takes 2.5 seconds and restores half your health. Direct hits from tank guns, and damage taken inside a vehicle, kill outright. You can give up while downed to go to the deploy screen. NPCs revive each other, and players too.
 - Press **Q** in a match to open the radio (quick chat): attack or defend a flag, regroup, enemy spotted, need a medic and more. NPC squadmates follow their leader's orders, and "enemy spotted" marks the enemy you are looking at for your team only.
 - Squads have up to 4 members. You can deploy on a squadmate, and the leader can set a target flag with `/mw squad`.
-- NPCs advance while firing and run to nearby cover when they are in danger. After firing from cover they push forward again. They throw grenades at hidden enemies, attack and defend flags, use anti-tank rockets and drive combat vehicles. Right click a vehicle driven by an allied NPC to take over its seat.
+- NPCs advance while firing and run to nearby cover when they are in danger. After firing from cover they push forward again. They throw grenades at hidden enemies, attack and defend flags, use anti-tank rockets and drive combat vehicles. Right click a vehicle driven by an allied NPC to take the driver's seat.
 - Large vehicles climb steps of up to 2 blocks, small ones 1.5. When only one corner catches on something, they steer around it. In a match they also crush leaves, fences, glass panes and similar light objects.
 - Moving ground vehicles run over enemies in their path and push allies aside. Direct hits from tank guns kill infantry outright, and the blast is dangerous several blocks away.
 - Smoke grenades form a dense cloud that you cannot see through, about 6 blocks in radius.
@@ -215,13 +215,13 @@ The original files are saved in `backup/<date>/`. Comments you wrote in the file
 
 Each player sees the game in their own language. It is chosen in this order: the language they picked with `/mw lang <code>`, their client's language, then `language` in `config.yml`. A regional variant without its own translation uses the same language (`en_gb` uses `en_us`). With `language-per-player: false`, everyone sees `language`. Japanese and English are included.
 
-Text that everyone reads at once, such as NPC name tags, and names returned by the API are in the server language. **For an English server, set `language: en_us` in `config.yml` and run `/mw reload`.**
+Shared text that everyone sees, such as NPC name tags, and names returned by the API are in the server language. **For an English server, set `language: en_us` in `config.yml` and run `/mw reload`.**
 
 1. Run a command such as `/mw lang export fr_fr`. It writes every line in English to `plugins/ModernWarfare/lang/fr_fr.yml`.
 2. Translate the text on the right. `{0}` and `{1}` are replaced with values, and `&a` and `&7` are colors. Lines you leave out appear in English.
 3. Run `/mw reload`. Players whose client is in that language now see it (for the server language, also set `language: fr_fr` in `config.yml`). Item names in players' inventories are updated; items lying on the ground or in containers are updated when a player picks them up or closes the container.
 
-In any language other than Japanese, names and descriptions of guns, vehicles and items come from the language file. To change one, edit `lang/<code>.yml` instead of `guns.yml` and the like.
+In any language other than Japanese, names and descriptions of guns, vehicles and items come from the language file. To change one, edit `lang/<code>.yml` instead of `guns.yml` or the other item config files.
 
 When a new version adds text, run the same command again. It keeps your translations and adds only the missing lines. You can also change the included text: write it out with `/mw lang export en_us` and edit it.
 

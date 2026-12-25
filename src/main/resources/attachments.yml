@@ -50,7 +50,7 @@ scope_6x:           {name: 6倍スコープ, slot: optic, desc: 中長距離向�
 scope_10x:          {name: 10倍スコープ, slot: optic, desc: 遠距離で非常に精密。重くて遅い, classes: [sniper, marksman], zoom: 0.94, scope: optic, aim: 0.42, hip: 1.25, move: 0.75, slow: 0.02}
 scope_12x:          {name: 12倍遮光筒スコープ, slot: optic, desc: 最も遠くを狙えるが取り回しが最悪, classes: [sniper], zoom: 0.95, scope: optic, aim: 0.4, hip: 1.4, move: 0.75, slow: 0.04}
 variable_scope:     {name: 可変倍率スコープ, slot: optic, desc: 倍率の割に動けるが重くなる, classes: [assault, battle, marksman, sniper], zoom: 0.75, scope: optic, aim: 0.7, move: 1.05, slow: 0.02}
-scout_scope:        {name: 長瞳距離スコープ, slot: optic, desc: 素早く覗けて動きやすいが精度は控えめ, classes: [battle, marksman, sniper], zoom: 0.6, scope: optic, aim: 0.9, move: 1.2, hip: 0.95}
+scout_scope:        {name: 長アイレリーフ・スコープ, slot: optic, desc: 素早く覗けて動きやすいが精度は控えめ, classes: [battle, marksman, sniper], zoom: 0.6, scope: optic, aim: 0.9, move: 1.2, hip: 0.95}
 wide_scope:         {name: 広角集光スコープ, slot: optic, desc: 視界が広く反動を見やすいが腰だめが荒い, zoom: 0.65, scope: optic, aim: 0.75, recoil: 0.92, hip: 1.18, move: 0.9}
 compact_thermal:    {name: 小型熱源照準器, slot: optic, desc: 軽めの熱源表示。倍率と精度は低い, zoom: 0.5, scope: ir, aim: 0.95, move: 0.9, slow: 0.01}
 long_thermal:       {name: 長距離熱源スコープ, slot: optic, desc: 高倍率の熱源表示。非常に重い, classes: [sniper, marksman], zoom: 0.9, scope: ir, aim: 0.55, hip: 1.25, move: 0.75, slow: 0.05}

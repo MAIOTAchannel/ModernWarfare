@@ -1,7 +1,7 @@
 plugins { java }
 
 val mwGroup = providers.gradleProperty("mwGroup").getOrElse("com.github.MAIOTAchannel")
-val mwVersion = providers.gradleProperty("mwVersion").getOrElse("v1.1.0")
+val mwVersion = providers.gradleProperty("mwVersion").getOrElse("v1.1.1")
 
 repositories {
     if (mwGroup == "work.maiotanet") mavenLocal()       // ModernWarfare を自分で mvn install した場合 / after a local mvn install

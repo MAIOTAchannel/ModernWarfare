@@ -14,8 +14,8 @@ Contributions are released under the [MIT License](LICENSE).
 Issue と Pull Request は、日本語でも英語でも歓迎します。**Pull Request は `develop` に向けてください。** `main` は公開中の版で、マージするとリリースされます（[リリースの手順](docs/RELEASING.md)）。
 
 - **翻訳**: [翻訳を足す](https://maiotachannel.github.io/ModernWarfare/ja/docs/translation.html)の手順で作り、`src/main/resources/lang/<言語>.yml` として送ってください。
-- **コード**: 組み立て方は[開発](https://maiotachannel.github.io/ModernWarfare/ja/docs/development.html)にあります。ゲームに出る文は `ja_jp.yml` と `en_us.yml` の両方へ入れ、`python tools/lang.py check` を実行してください。
-- **説明**: サイトは `README.md`・`README.ja.md`・`docs/API*.md` から作ります。両方の言語を直してください。`pip install markdown` のあと `python tools/site.py` を実行すると、`build/site` で確かめられます。
+- **コード**: ビルド手順は[開発](https://maiotachannel.github.io/ModernWarfare/ja/docs/development.html)にあります。ゲームに出る文は `ja_jp.yml` と `en_us.yml` の両方へ入れ、`python tools/lang.py check` を実行してください。
+- **ドキュメント**: サイトは `README.md`・`README.ja.md`・`docs/API*.md` から作ります。両方の言語を直してください。`pip install markdown` のあと `python tools/site.py` を実行すると、`build/site` で確かめられます。
 - **モデル・音・マップ**はすべて自作です。ほかのゲームやリソースパックのファイルは加えないでください。
 
 送られたものは [MIT License](LICENSE) で公開されます。
