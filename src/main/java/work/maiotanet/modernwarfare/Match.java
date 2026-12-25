@@ -61,8 +61,8 @@ final class Match {
         CONQUEST,
         BREAKTHROUGH;
 
-        String label() { return Lang.t("mode." + name().toLowerCase() + ".name"); }
-        String desc() { return Lang.t("mode." + name().toLowerCase() + ".desc"); }
+        String label() { return Lang.t("mode." + name().toLowerCase(java.util.Locale.ROOT) + ".name"); }
+        String desc() { return Lang.t("mode." + name().toLowerCase(java.util.Locale.ROOT) + ".desc"); }
     }
 
     enum Phase { LOADING, PLAYING, ENDED }
@@ -230,7 +230,7 @@ final class Match {
         fill();
         for (Trooper t : troopers()) stage(t, 0);
         announce(ChatColor.GOLD + mode.label(), ChatColor.WHITE + Lang.map(map), "modernwarfare:game.start");
-        ApiImpl.call(new MatchStartEvent(view()));
+        ApiImpl.later(new MatchStartEvent(view()));
     }
 
     ApiImpl.MatchView view() { return new ApiImpl.MatchView(this); }
@@ -355,8 +355,7 @@ final class Match {
                 say(by, ChatColor.GREEN + Lang.t("match.flag-taken", g.key, g.name), "modernwarfare:game.captured");
                 say(by.other(), ChatColor.RED + Lang.t("match.enemy-took", g.key, g.name), "modernwarfare:game.lost");
                 squads.values().forEach(l -> l.forEach(q -> { if (q.goal == g) q.rethink = 0; }));
-                ApiImpl.call(new FlagCaptureEvent(view(), new ApiImpl.FlagView(g), ApiImpl.team(by)));
-                if (phase != Phase.PLAYING || game.match() != this) return;        // 受け取った側が試合を閉じた
+                ApiImpl.later(new FlagCaptureEvent(view(), new ApiImpl.FlagView(g), ApiImpl.team(by)));
             }
         }
         if (mode == Mode.CONQUEST) {
@@ -402,7 +401,7 @@ final class Match {
             p.sendMessage(ChatColor.GRAY + Lang.t("match.result-own", t.score, t.kills, t.deaths, t.captures));
         }
         for (Fighter f : List.copyOf(fighters.values())) if (f instanceof Bot b) { rescue.drop(b); b.remove(); }
-        ApiImpl.call(new MatchEndEvent(view(), ApiImpl.team(win)));
+        ApiImpl.later(new MatchEndEvent(view(), ApiImpl.team(win)));
     }
 
     // ------------------------------------------------------------ NPC への指示と経路
@@ -715,7 +714,7 @@ final class Match {
         if (team != null) team.removeEntry(t.name);
         t.alive = false;
         if (down) abandon(t);
-        ApiImpl.call(new MatchLeaveEvent(view(), t.player(), new ApiImpl.FighterView(t)));
+        if (t.joined) ApiImpl.later(new MatchLeaveEvent(view(), t.player(), new ApiImpl.FighterView(t)));
     }
 
     /** 出撃待ち: 上空から見下ろし、出撃メニューを開く */
@@ -920,7 +919,7 @@ final class Match {
         f.deaths++;
         fall(f, by);
         lose(f.side, 1);
-        ApiImpl.call(new FighterDeathEvent(view(), new ApiImpl.FighterView(f)));
+        ApiImpl.later(new FighterDeathEvent(view(), new ApiImpl.FighterView(f)));
     }
 
     /** 撃破の得点と記録 */
@@ -931,7 +930,7 @@ final class Match {
             if (by.squad != null && by.squad.order != null && by.squad.order.inside(f.location())) reward(by, 25, Lang.t("match.order-kill"));
         }
         obituary(f, by);
-        if (by != null && by != f && by.side != f.side) ApiImpl.call(new FighterKillEvent(view(), new ApiImpl.FighterView(f), new ApiImpl.FighterView(by)));
+        if (by != null && by != f && by.side != f.side) ApiImpl.later(new FighterKillEvent(view(), new ApiImpl.FighterView(f), new ApiImpl.FighterView(by)));
     }
 
     private void fall(Fighter f, Fighter by) {

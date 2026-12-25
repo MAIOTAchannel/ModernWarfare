@@ -109,12 +109,13 @@ final class Content {
             Defs d = plugin.defs();
             java.util.Set<String> seen = new java.util.HashSet<>();
             for (Entry e : entries) {
-                if (!seen.add(e.id) || d.weapons.containsKey(e.id) || d.items.containsKey(e.id) || d.attachments.containsKey(e.id)) throw new IllegalArgumentException("duplicate id: " + e.id);
+                if (!seen.add(e.id) || d.weapons.containsKey(e.id) || d.items.containsKey(e.id) || d.attachments.containsKey(e.id) || d.models.containsKey(e.id)) throw new IllegalArgumentException("duplicate id: " + e.id);
                 Object base = e.data.get("base-model");
                 boolean gun = e.file.equals("guns.yml"), car = e.file.equals("vehicles.yml");
                 Defs.ModelInfo m = base == null ? null : d.models.get(base.toString());
                 if (base == null && (gun || car)) throw new IllegalArgumentException(e.id + ": base-model is required");
                 if ((gun || car) && (m == null || !m.kind().equals(gun ? "gun" : "vehicle"))) throw new IllegalArgumentException(e.id + ": unknown base-model " + base);
+                if (base != null && !d.base(base.toString()).equals(base.toString())) throw new IllegalArgumentException(e.id + ": base-model must be a built-in id, not " + base);
                 if (e.file.equals("items.yml") && "gun".equals(e.data.get("type"))) throw new IllegalArgumentException(e.id + ": register guns with gun()");
                 if (car && "dog".equalsIgnoreCase(String.valueOf(e.data.get("type")))) throw new IllegalArgumentException(e.id + ": type dog cannot be registered");
                 Object im = e.data.get("item-model");

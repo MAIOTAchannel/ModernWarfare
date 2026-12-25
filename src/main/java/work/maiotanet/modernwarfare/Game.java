@@ -162,7 +162,8 @@ public final class Game implements Listener {
         if (match == null || match.fighter(p.getUniqueId()) != t) return;        // 試合場へ移れず取りやめた
         if (!t.entered && lobby.enabled() && !lobby.holds(p)) lobby.enter(p);       // 準備の間は待機ワールドで待つ
         p.sendMessage(Lang.t("game.joined", t.side.text(), t.squad.name));
-        ApiImpl.call(new work.maiotanet.modernwarfare.api.event.MatchJoinEvent(match.view(), p, ApiImpl.team(t.side)));
+        t.joined = true;
+        ApiImpl.later(new work.maiotanet.modernwarfare.api.event.MatchJoinEvent(match.view(), p, ApiImpl.team(t.side)));
     }
 
     /** 持ち物を退避して試合場へ移す。準備中は元のワールドで普段どおり動けるので、移る直前に行う */
@@ -207,7 +208,7 @@ public final class Game implements Listener {
     void close() {
         if (match == null) return;
         Match m = match;
-        if (closing) return;            // 退出のイベントの中から、もう一度閉じようとした
+        if (closing) return;            // 片付けの途中で、もう一度閉じようとした
         closing = true;
         try { shut(m); } finally { closing = false; }
     }
@@ -215,7 +216,7 @@ public final class Game implements Listener {
     private boolean closing;
 
     private void shut(Match m) {
-        if (m.phase == Match.Phase.PLAYING) ApiImpl.call(new work.maiotanet.modernwarfare.api.event.MatchEndEvent(m.view(), null));
+        if (m.phase == Match.Phase.PLAYING) ApiImpl.later(new work.maiotanet.modernwarfare.api.event.MatchEndEvent(m.view(), null));
         for (Trooper t : m.troopers()) {
             Player p = t.player();
             if (p != null) out(t, p); else m.leave(t);
@@ -225,6 +226,7 @@ public final class Game implements Listener {
         m.dispose();
         plugin.throwables().clearWorld(m.world);
         match = null;
+        m.phase = Match.Phase.ENDED;        // 後から届くイベントで、終わった試合だと分かるように
         loadouts.save();
         if (!Bukkit.unloadWorld(m.world, false)) plugin.getLogger().warning(Lang.t("log.game.world-close", m.world.getName()));
     }

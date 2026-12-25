@@ -42,6 +42,27 @@ final class ApiImpl implements ModernWarfareApi, Listener {
         return e;
     }
 
+    private static final java.util.ArrayDeque<Event> waiting = new java.util.ArrayDeque<>();
+    private static boolean booked;
+
+    /** 起きたことの知らせ。受け取った側が試合や車両を片付けても途中の処理が壊れないよう、次の tick に起きた順で届ける */
+    static void later(Event e) {
+        waiting.add(e);
+        book();
+    }
+
+    private static void book() {
+        ModernWarfarePlugin p = org.bukkit.plugin.java.JavaPlugin.getPlugin(ModernWarfarePlugin.class);
+        if (booked || waiting.isEmpty() || !p.isEnabled()) return;       // 停止中の分は onDisable の最後に届ける
+        booked = true;
+        Bukkit.getScheduler().runTask(p, () -> { booked = false; deliver(); book(); });
+    }
+
+    /** いま待っている分だけを届ける(届けている間に増えた分は次の tick) */
+    static void deliver() {
+        for (int n = waiting.size(); n > 0; n--) call(waiting.poll());
+    }
+
     static MwTeam team(Side s) { return s == null ? null : s == Side.BLUE ? MwTeam.BLUE : MwTeam.RED; }
     private static Side side(MwTeam t) { return t == null ? null : t == MwTeam.BLUE ? Side.BLUE : Side.RED; }
     private static MwMap map(MapDef d) { return new MwMap(d.id(), Lang.map(d), Lang.desc(d)); }

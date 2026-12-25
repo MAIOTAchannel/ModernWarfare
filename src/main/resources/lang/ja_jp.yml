@@ -683,5 +683,6 @@ vehicle:
   repaired: "修理: 耐久 {0} / {1}"
   target: "射撃用の標的です"
   too-tight: "置く場所が狭すぎます"
+  type-gone: "この車両を加えたプラグインが止まっているため、収納できません"
   undamaged: "損傷はありません"
   use-controller: "無人機コントローラーで右クリックすると接続できます"

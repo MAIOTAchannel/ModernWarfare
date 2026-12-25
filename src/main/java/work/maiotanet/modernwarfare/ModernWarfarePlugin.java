@@ -100,6 +100,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         if (dogs != null) close(dogs::shutdown);
         if (throwables != null) close(throwables::shutdown);
         if (ballistics != null) close(ballistics::shutdown);
+        close(ApiImpl::deliver);
     }
 
     /** 1つが失敗しても、残りの保存と片付けは続ける */

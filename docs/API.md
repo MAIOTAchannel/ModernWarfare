@@ -99,8 +99,10 @@ They are in `work.maiotanet.modernwarfare.api.event`. Listen with Bukkit's `@Eve
 | `FighterKillEvent` | An enemy is taken down (once, when downed) | |
 | `FighterDeathEvent` | A fighter dies, NPCs included | |
 | `VehicleBoardEvent` | A player is about to board a vehicle | Yes |
-| `VehicleDestroyEvent` | A vehicle is destroyed | |
+| `VehicleDestroyEvent` | A vehicle is destroyed (it is already gone: `valid()` is false and it has no riders) | |
 | `GunFireEvent` | A handheld gun is about to fire one shot | Yes |
+
+Cancellable events fire immediately. **All others arrive on the next tick**, after the game has finished processing, so you can safely call `stopMatch()`, give items or damage vehicles in the handler. Do not remove players from the match or remove vehicles inside a cancellable event; schedule that for the next tick.
 
 ## Add guns, vehicles and more
 
@@ -116,10 +118,10 @@ ModernWarfareApi.get().register(this, c -> {
 });
 ```
 
-- `base-model` (required for guns and vehicles): the id of a built-in weapon whose look, size and attachment points are reused.
+- `base-model` (required for guns and vehicles): the id of a built-in weapon whose look, size and attachment points are reused. Ids added by add-ons cannot be used.
 - `item-model` (optional): the model shown in the inventory and hand, such as `myaddon:my_gun` from your own resource pack. Your model must react to `custom_model_data` itself to show aiming poses and attachments.
 - To give a vehicle a new weapon, add it first with `c.weapon(...)`. There are also `c.item(...)` and `c.attachment(...)`.
 - If any entry is invalid, `IllegalArgumentException` is thrown and nothing is registered.
-- Content is removed when your plugin is disabled. Placed vehicles stay in the save data and return the next time the type is registered.
+- Content is removed when your plugin is disabled. Vehicles already placed keep working until the server stops but cannot be packed up. They stay in the save data and return the next time the type is registered.
 
 **Not supported**: new 3D models for vehicles (they reuse a built-in shape), new maps, new match rules, and new types of the robot dog.

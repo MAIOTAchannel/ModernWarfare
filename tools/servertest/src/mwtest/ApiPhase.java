@@ -27,6 +27,7 @@ final class ApiPhase implements Listener {
     private MwFighter victim;
     private boolean deny;
     private Object winner = "未";
+    private boolean stopOnKill;
 
     ApiPhase(MWTest t) { this.t = t; }
 
@@ -44,11 +45,11 @@ final class ApiPhase implements Listener {
     @EventHandler public void on(MatchStartEvent e) { count(e); }
     @EventHandler public void on(MatchEndEvent e) { count(e); winner = e.getWinner(); }
     @EventHandler public void on(MatchJoinEvent e) { count(e); }
-    @EventHandler public void on(MatchLeaveEvent e) { count(e); }
+    @EventHandler public void on(MatchLeaveEvent e) { count(e); if (stopOnKill) e.getPlayer().orElseThrow().getInventory().addItem(new ItemStack(Material.EMERALD)); }
     @EventHandler public void on(FlagCaptureEvent e) { count(e); }
     @EventHandler public void on(FighterDeathEvent e) { count(e); }
-    @EventHandler public void on(FighterKillEvent e) { if (e.getVictim().equals(victim)) count(e); }
-    @EventHandler public void on(VehicleDestroyEvent e) { if (e.getVehicle().equals(tank)) count(e); }
+    @EventHandler public void on(FighterKillEvent e) { if (stopOnKill) api.stopMatch(); if (e.getVictim().equals(victim)) count(e); }
+    @EventHandler public void on(VehicleDestroyEvent e) { if (e.getVehicle().equals(tank)) { count(e); e.getVehicle().damage(99999, null); } }
     @EventHandler public void on(VehicleBoardEvent e) { count(e); e.setCancelled(deny); }
     @EventHandler public void on(GunFireEvent e) { count(e); e.setCancelled(deny); }
     private int n(Class<?> c) { return seen.getOrDefault(c.getSimpleName(), 0); }
@@ -141,7 +142,8 @@ final class ApiPhase implements Listener {
             t.check("被害と修理", armor && hurt < 1800 && tank.health() == hurt + 100, hurt + " " + tank.health());
             t.p.leaveVehicle();
         });
-        t.then(10, () -> { t.p.teleport(t.at(-60, 0)); tank.damage(99999, null); t.check("破壊のイベント", n(VehicleDestroyEvent.class) == 1 && !tank.valid(), seen); });
+        t.then(10, () -> { t.p.teleport(t.at(-60, 0)); tank.damage(99999, null); });
+        t.then(3, () -> t.check("破壊のイベント(受け取った側が同じ車両を攻撃しても1回)", n(VehicleDestroyEvent.class) == 1 && !tank.valid() && tank.location().getWorld() != null, seen));
         for (String c : new String[]{"menu", "gun", "play", "squad"}) {
             t.then(3, () -> { if (c.equals("gun")) t.hold("m4a1", 1); t.p.performCommand("mw " + c); });
             t.then(3, () -> { screen("/mw " + c); t.p.closeInventory(); });
@@ -150,12 +152,12 @@ final class ApiPhase implements Listener {
         t.then(3, () -> {
             MWTest.chat.clear();
             MWTest.called.clear();
-            t.check("試合を開く", api.startMatch(t.p, "steppe", MwMode.CONQUEST, 8) && api.match().get().phase() == MwMatch.Phase.LOADING && n(MatchJoinEvent.class) == 1, seen);
+            t.check("試合を開く", api.startMatch(t.p, "steppe", MwMode.CONQUEST, 8) && api.match().get().phase() == MwMatch.Phase.LOADING, seen);
         });
         t.then(1, () -> t.await(() -> api.match().isEmpty() || api.match().get().phase() == MwMatch.Phase.PLAYING));
         t.then(5, () -> {
             MwMatch m = api.match().orElseThrow();
-            t.check("試合の中身", n(MatchStartEvent.class) == 1 && m.flags().size() == 7 && m.fighters().size() == 16 && m.teamSize() == 8 && m.tickets(MwTeam.BLUE) > 0 && m.secondsLeft() > 0 && m.fighter(t.p.getUniqueId()).isPresent(), m.fighters().size() + " " + m.flags().size() + " " + seen);
+            t.check("試合の中身", n(MatchJoinEvent.class) == 1 && n(MatchStartEvent.class) == 1 && m.flags().size() == 7 && m.fighters().size() == 16 && m.teamSize() == 8 && m.tickets(MwTeam.BLUE) > 0 && m.secondsLeft() > 0 && m.fighter(t.p.getUniqueId()).isPresent(), m.fighters().size() + " " + m.flags().size() + " " + seen);
             screen("出撃");
         });
         t.then(150, () -> t.p.performCommand("mw radio"));
@@ -166,8 +168,10 @@ final class ApiPhase implements Listener {
             LivingEntity e = victim.entity().get();
             Object game = MWTest.call(t.mw, "game"), match = MWTest.call(game, "match");
             MWTest.call(match, "kill", MWTest.call(match, "fighter", e.getUniqueId()), MWTest.call(match, "fighter", t.p.getUniqueId()));
+        });
+        t.then(2, () -> {
+            MwMatch m = api.match().orElseThrow();
             t.check("撃破と戦死のイベント", n(FighterKillEvent.class) == 1 && n(FighterDeathEvent.class) >= 1 && m.fighter(t.p.getUniqueId()).get().kills() == 1, seen);
-            Object g = ((List<?>) MWTest.get(match, "flags")).getFirst();
             for (String c : new String[]{"menu", "squad"}) { t.p.performCommand("mw " + c); screen("試合中 /mw " + c); }
             t.p.closeInventory();
         });
@@ -179,12 +183,36 @@ final class ApiPhase implements Listener {
             for (var o : t.p.getScoreboard().getObjectives()) side.add(o.getDisplayName());
             for (var o : t.p.getScoreboard().getTeams()) { side.add(o.getPrefix()); side.add(o.getSuffix()); }
             t.check("右の情報欄に日本語が残らない", side.stream().noneMatch(ApiPhase::jp), side.stream().filter(ApiPhase::jp).limit(5).toList());
-            t.check("試合を閉じる", api.stopMatch() && api.match().isEmpty() && n(MatchEndEvent.class) == 1 && winner.equals(Optional.empty()) && n(MatchLeaveEvent.class) == 1, seen + " " + winner);
+            t.check("試合を閉じる", api.stopMatch() && api.match().isEmpty(), seen);
+        });
+        t.then(3, () -> {
+            t.check("終了と退出のイベント", n(MatchEndEvent.class) == 1 && winner.equals(Optional.empty()) && n(MatchLeaveEvent.class) == 1, seen + " " + winner);
         });
         t.then(5, () -> {
             Set<String> l = new LinkedHashSet<>();
             for (List<String> x : List.of(MWTest.chat, MWTest.called)) for (String s : x) if (jp(s)) l.add(s);
             t.check("チャットと知らせに日本語が残らない", l.isEmpty() && !MWTest.chat.isEmpty(), l.stream().limit(10).toList());
+            // 倒された知らせの中で試合を閉じられても、本来の持ち物が戻る
+            t.p.getInventory().clear();
+            t.p.getInventory().addItem(new ItemStack(Material.DIAMOND, 7));
+            t.check("もう一度開く", api.startMatch(t.p, "steppe", MwMode.CONQUEST, 8), "");
+        });
+        t.then(1, () -> { t.waiting = 0; t.await(() -> api.match().isEmpty() || api.match().get().phase() == MwMatch.Phase.PLAYING); });
+        t.then(5, () -> {
+            Object match = MWTest.call(MWTest.call(t.mw, "game"), "match"), me = MWTest.call(match, "fighter", t.p.getUniqueId());
+            MWTest.call(match, "deploy", me, ((List<?>) MWTest.call(match, "spawns", me)).getFirst());
+        });
+        t.then(20, () -> {
+            stopOnKill = true;
+            MwMatch m = api.match().orElseThrow();
+            MwFighter me = m.fighter(t.p.getUniqueId()).orElseThrow(), foe = m.fighters().stream().filter(x -> x.bot() && x.team() != me.team() && x.entity().isPresent()).findFirst().orElseThrow();
+            t.check("出撃して自分の持ち物は退避中", me.alive() && !t.p.getInventory().contains(Material.DIAMOND), me.alive());
+            Object match = MWTest.call(MWTest.call(t.mw, "game"), "match");
+            MWTest.call(MWTest.get(match, "rescue"), "down", MWTest.call(match, "fighter", t.p.getUniqueId()), MWTest.call(match, "fighter", foe.entity().get().getUniqueId()));
+        });
+        t.then(5, () -> {
+            t.check("撃破の知らせの中で試合を閉じても持ち物が戻る", api.match().isEmpty() && t.p.getInventory().contains(Material.DIAMOND, 7) && !t.p.getInventory().contains(Material.BELL), Arrays.toString(t.p.getInventory().getContents()));
+            t.check("退出の知らせで渡した物が残る", t.p.getInventory().contains(Material.EMERALD), seen);
             Plugin a = Bukkit.getPluginManager().getPlugin("ExampleAddon");
             Bukkit.getPluginManager().disablePlugin(a);
             t.check("アドオンが止まると外れる", api.item("example_rifle").isEmpty() && !api.vehicleTypes().contains("example_tank"), "");

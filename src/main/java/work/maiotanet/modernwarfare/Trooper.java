@@ -17,6 +17,7 @@ final class Trooper extends Fighter {
     int load;                   // 車両の補給の進み(秒)
     org.bukkit.Location parked;
     org.bukkit.inventory.ItemStack[] bag;       // 仮死の間あずかる持ち物
+    boolean joined;             // 参加のイベントを出したか
     boolean entered;            // 持ち物を退避して試合場へ移ったか
     final World arena;
 

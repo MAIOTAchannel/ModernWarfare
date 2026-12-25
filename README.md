@@ -185,6 +185,8 @@ The language is set per server. Japanese and English are included. **For English
 2. Translate the text on the right. `{0}` and `{1}` are replaced with values, and `&a` and `&7` are colors. Lines you leave out appear in English.
 3. Set `language: fr_fr` in `config.yml` and run `/mw reload`. Items already handed out keep their old names.
 
+In any language other than Japanese, names and descriptions of guns, vehicles and items come from the language file. To change one, edit `lang/<code>.yml` instead of `guns.yml` and the like.
+
 When a new version adds text, run the same command again. It keeps your translations and adds only the missing lines. You can also change the included text: write it out with `/mw lang en_us` and edit it.
 
 To have your translation included in the next version, send a pull request that adds it to `src/main/resources/lang/`.

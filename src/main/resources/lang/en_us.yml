@@ -1436,6 +1436,7 @@ vehicle:
   repaired: "Repair: HP {0} / {1}"
   target: "This is a practice target"
   too-tight: "Not enough space here"
+  type-gone: "The plugin that added this vehicle is not running, so it cannot be packed up"
   undamaged: "No damage"
   use-controller: "Right-click with a drone controller to connect"
 weapon:

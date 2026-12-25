@@ -323,6 +323,7 @@ public final class Vehicles implements Listener {
         if (!v.riders().isEmpty()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.occupied")); return; }
         if (v.airborne()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.land-first")); return; }
         ItemStack st = plugin.items().packed(v.def().id(), v.health(), v.def().health(), v.needsAmmo() ? v.ammo() : null);
+        if (st == null) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.type-gone")); return; }        // 登録したアドオンが止まっている
         discard(v);
         Items.giveOrDrop(p, st);
         p.playSound(p, "modernwarfare:vehicle.pack", SoundCategory.PLAYERS, 1, 1);

@@ -5,7 +5,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.event.HandlerList;
 import work.maiotanet.modernwarfare.api.MwVehicle;
 
-/** 車両が壊された。 / A vehicle is being destroyed. */
+/** 車両が壊された。届いたときには車両はもう無い(valid() は false、乗員は空)。 / A vehicle was destroyed; it is already gone (valid() is false, no riders). */
 public final class VehicleDestroyEvent extends MwEvent {
     private static final HandlerList HANDLERS = new HandlerList();
     private final MwVehicle vehicle;

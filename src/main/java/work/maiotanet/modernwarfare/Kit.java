@@ -21,8 +21,8 @@ enum Kit {
         this.items = items;
     }
 
-    String label() { return Lang.t("kit." + name().toLowerCase() + ".name"); }
-    String desc() { return Lang.t("kit." + name().toLowerCase() + ".desc"); }
+    String label() { return Lang.t("kit." + name().toLowerCase(java.util.Locale.ROOT) + ".name"); }
+    String desc() { return Lang.t("kit." + name().toLowerCase(java.util.Locale.ROOT) + ".desc"); }
 
     /** 初期の主武器。該当 ID が無い構成でも必ず持てるようにする */
     String gun(Defs defs) { return defs.items.containsKey(first) ? first : fallback; }

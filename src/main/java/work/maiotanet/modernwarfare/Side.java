@@ -20,6 +20,6 @@ enum Side {
     }
 
     Side other() { return this == BLUE ? RED : BLUE; }
-    String label() { return Lang.t("side." + name().toLowerCase()); }
+    String label() { return Lang.t("side." + name().toLowerCase(java.util.Locale.ROOT)); }
     String text() { return chat + label(); }
 }

@@ -98,7 +98,7 @@ public final class Lang {
     static String or(String key, String def) {
         if (def != null && !def.isEmpty()) data.put(key, def);
         String s = text.get(key);
-        return s == null ? def : s;
+        return s == null ? def : ChatColor.translateAlternateColorCodes('&', s);
     }
 
     /** 値の中の {1} や &amp;a は文字のまま残す(プレイヤーの発言などが入るため) */
