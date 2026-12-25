@@ -162,8 +162,8 @@ public final class Ballistics implements Listener {
         }
 
         private void impact(Vector at, LivingEntity e, Vehicle v) {
-            String before = cause;
-            cause = w.name();
+            java.util.function.Supplier<String> before = cause;
+            cause = w::name;
             try { strike(at, e, v); } finally { cause = before; }
         }
 
@@ -322,8 +322,8 @@ public final class Ballistics implements Listener {
     }
 
     /** 車両で轢いた被害。戦闘記録には車両の名前が出る */
-    static void crush(LivingEntity e, double dmg, Entity by, String name) {
-        String before = cause;
+    static void crush(LivingEntity e, double dmg, Entity by, java.util.function.Supplier<String> name) {
+        java.util.function.Supplier<String> before = cause;
         cause = name;
         try { damage(e, dmg, by); } finally { cause = before; }
     }
@@ -352,9 +352,9 @@ public final class Ballistics implements Listener {
     /** 処理中のダメージを与えた者。撃った後に倒れていると DamageSource には載らないため別に持つ */
     static Entity culprit() { return culprit; }
 
-    private static String cause;
+    private static java.util.function.Supplier<String> cause;
     /** 処理中のダメージを与えた弾の武器名。弾以外なら null */
-    static String cause() { return cause; }
+    static java.util.function.Supplier<String> cause() { return cause; }
 
     /** 爆発。vehicleDamage は中心での車両への威力、direct は直撃済みで除外する車両 */
     public void explode(Location l, double power, Entity source, double vehicleDamage, Vehicle direct) {

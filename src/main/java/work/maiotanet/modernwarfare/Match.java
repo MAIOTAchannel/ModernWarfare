@@ -54,6 +54,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 /** 1試合。準備(地形の読み込み)→ 戦闘 → 結果発表 */
 final class Match {
@@ -161,7 +162,7 @@ final class Match {
         }
         chunks = load.size();
         board = Bukkit.getScoreboardManager().getNewScoreboard();
-        side = board.registerNewObjective("mw", Criteria.DUMMY, ChatColor.GOLD + "" + ChatColor.BOLD + mode.label() + ChatColor.RESET + ChatColor.WHITE + "  " + Lang.map(map));
+        side = board.registerNewObjective("mw", Criteria.DUMMY, Lang.server(this::title));
         side.setDisplaySlot(DisplaySlot.SIDEBAR);
         for (Side s : Side.values()) {
             Team t = board.registerNewTeam(s.name());
@@ -172,9 +173,20 @@ final class Match {
             t.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.FOR_OTHER_TEAMS);
             t.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
             List<Squad> l = new ArrayList<>();
-            for (int i = 0; i < Math.min(Squad.CODES.size(), (perSide + 3) / 4); i++) l.add(new Squad(Squad.name(i), s));
+            for (int i = 0; i < Math.min(Squad.CODES.size(), (perSide + 3) / 4); i++) l.add(new Squad(i, s));
             squads.put(s, l);
         }
+    }
+
+    /** 右の情報欄の題。共有のスコアボードにはサーバーの言語で持たせ、別の言語の人には送り直す */
+    private String title() { return ChatColor.GOLD + "" + ChatColor.BOLD + mode.label() + ChatColor.RESET + ChatColor.WHITE + "  " + Lang.map(map); }
+
+    /** 言語が変わった人の右の情報欄を作り直す */
+    void retitle(Trooper t) {
+        Player p = t.player();
+        if (p == null) return;
+        Lang.as(p, () -> Nms.sidebarTitle(p, "mw", title()));
+        t.hud = List.of();
     }
 
     // ------------------------------------------------------------ 進行
@@ -188,10 +200,10 @@ final class Match {
                     k.addPluginChunkTicket(plugin);
                     nav.scan(k, generator);
                 }
-                if (now % 5 == 0) troopers().forEach(t -> {
+                if (now % 5 == 0) troopers().forEach(t -> Lang.as(t.player(), () -> {
                     t.bar.setTitle(ChatColor.YELLOW + Lang.t("match.preparing-bar", Lang.map(map)));
                     t.bar.setProgress(1 - load.size() / (double) chunks);
-                });
+                }));
                 if (load.isEmpty()) begin(now);
             }
             case PLAYING -> play(now);
@@ -229,17 +241,16 @@ final class Match {
         depots();
         fill();
         for (Trooper t : troopers()) stage(t, 0);
-        announce(ChatColor.GOLD + mode.label(), ChatColor.WHITE + Lang.map(map), "modernwarfare:game.start");
+        announce(() -> ChatColor.GOLD + mode.label(), () -> ChatColor.WHITE + Lang.map(map), "modernwarfare:game.start");
         ApiImpl.later(new MatchStartEvent(view()));
     }
 
     ApiImpl.MatchView view() { return new ApiImpl.MatchView(this); }
 
     private Flag add(MapDef.Flag f) {
-        Flag g = new Flag(f.key(), Lang.flag(map, f), ground(f.x(), f.z()), f.radius());
+        Flag g = new Flag(f.key(), () -> Lang.flag(map, f), ground(f.x(), f.z()), f.radius());
         flags.add(g);
-        g.label = world.spawn(g.at.clone().add(0, 9.5, 0), TextDisplay.class, t -> {
-            t.setPersistent(false);
+        g.label = Sign.spawn(plugin, g.at.clone().add(0, 9.5, 0), t -> {
             t.setBillboard(Display.Billboard.CENTER);
             t.setSeeThrough(true);
             t.setShadowed(true);
@@ -247,7 +258,7 @@ final class Match {
             t.setBrightness(new Display.Brightness(15, 15));
             t.setViewRange(8);
             t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(5), new Quaternionf()));
-        });
+        }, () -> !g.open ? "" : g.chat() + "" + ChatColor.BOLD + g.key + "\n" + ChatColor.RESET + ChatColor.WHITE + g.name(), null);
         g.pole = block(g.at.clone().add(-0.08, 0, -0.08), Material.IRON_BLOCK, new Vector3f(0.16f, 8.5f, 0.16f));
         g.cloth = block(g.at.clone().add(0.08, 6.6, -0.03), Material.WHITE_WOOL, new Vector3f(2.6f, 1.6f, 0.06f));
         return g;
@@ -307,16 +318,16 @@ final class Match {
                 if (b.present()) b.tick(now);
                 else if (b.alive) kill(b, null);                // 実体が消えた
                 else if (now >= b.respawnAt && phase == Phase.PLAYING) b.spawn(botSpawn(b));
-            } else if (f instanceof Trooper t) trooper(t, now);
+            } else if (f instanceof Trooper t) Lang.as(t.player(), () -> trooper(t, now));
             if (phase != Phase.PLAYING) return;
         }
-        if (now % 5 == 0) for (Trooper t : troopers()) hud(t, now);
+        if (now % 5 == 0) for (Trooper t : troopers()) Lang.as(t.player(), () -> hud(t, now));
         if (now % 10 == 0) {
-            for (Trooper t : troopers()) if (!t.alive && !t.down && t.player() != null) game.menu().refresh(t.player());
+            for (Trooper t : troopers()) if (!t.alive && !t.down && t.player() != null) Lang.as(t.player(), () -> game.menu().refresh(t.player()));
             capture();
             command(now);
             if (phase == Phase.PLAYING) { garage(now); resupply(now); wild(now); }
-            if (now % 20 == 0) for (Trooper t : troopers()) if (t.present()) load(t, now);
+            if (now % 20 == 0) for (Trooper t : troopers()) if (t.present()) Lang.as(t.player(), () -> load(t, now));
         }
         if (now % 20 == 0) {
             fill();
@@ -343,17 +354,17 @@ final class Match {
             if (d == 0 || d > 0 && g.progress >= 100 || d < 0 && g.progress <= -100) continue;
             double before = g.progress;
             g.progress = Math.max(-100, Math.min(100, g.progress + Math.signum(d) * (2.6 + Math.abs(d) * 1.1) * speed * (mode == Mode.BREAKTHROUGH && d < 0 ? 0.4 : 1)));
-            if (plugin.now() % 100 == 0) for (Fighter f : fighters.values()) if (f.side == (d > 0 ? Side.BLUE : Side.RED) && f.present() && g.inside(f.location())) reward(f, 20, Lang.t("match.capturing-reward", g.key));
+            if (plugin.now() % 100 == 0) for (Fighter f : fighters.values()) if (f.side == (d > 0 ? Side.BLUE : Side.RED) && f.present() && g.inside(f.location())) reward(f, 20, () -> Lang.t("match.capturing-reward", g.key));
             Side by = d > 0 ? Side.BLUE : Side.RED;
             if (g.owner != null && g.owner != by && before * g.progress <= 0) {
                 g.owner = null;
-                say(by.other(), ChatColor.YELLOW + Lang.t("match.flag-lost", g.key, g.name), "modernwarfare:game.lost");
+                say(by.other(), () -> ChatColor.YELLOW + Lang.t("match.flag-lost", g.key, g.name()), "modernwarfare:game.lost");
             }
             if (Math.abs(g.progress) >= 100 && g.owner != by) {
                 g.owner = by;
-                for (Fighter f : fighters.values()) if (f.side == by && f.present() && g.inside(f.location())) { f.captures++; reward(f, 200, Lang.t("match.capture-reward", g.key)); }
-                say(by, ChatColor.GREEN + Lang.t("match.flag-taken", g.key, g.name), "modernwarfare:game.captured");
-                say(by.other(), ChatColor.RED + Lang.t("match.enemy-took", g.key, g.name), "modernwarfare:game.lost");
+                for (Fighter f : fighters.values()) if (f.side == by && f.present() && g.inside(f.location())) { f.captures++; reward(f, 200, () -> Lang.t("match.capture-reward", g.key)); }
+                say(by, () -> ChatColor.GREEN + Lang.t("match.flag-taken", g.key, g.name()), "modernwarfare:game.captured");
+                say(by.other(), () -> ChatColor.RED + Lang.t("match.enemy-took", g.key, g.name()), "modernwarfare:game.lost");
                 squads.values().forEach(l -> l.forEach(q -> { if (q.goal == g) q.rethink = 0; }));
                 ApiImpl.later(new FlagCaptureEvent(view(), new ApiImpl.FlagView(g), ApiImpl.team(by)));
             }
@@ -366,7 +377,7 @@ final class Match {
             if (sector + 1 >= map.sectors().size()) { finish(Side.BLUE); return; }
             tickets.merge(Side.BLUE, (double) Math.round(conf("sector-bonus", 200) * Math.max(0.15, perSide / 64.0)), Double::sum);
             sector(sector + 1);
-            announce(ChatColor.GOLD + Lang.t("match.breakthrough"), ChatColor.WHITE + Lang.t("match.next-sector", Lang.sector(map, sector)), "modernwarfare:game.start");
+            announce(() -> ChatColor.GOLD + Lang.t("match.breakthrough"), () -> ChatColor.WHITE + Lang.t("match.next-sector", Lang.sector(map, sector)), "modernwarfare:game.start");
         }
     }
 
@@ -386,6 +397,7 @@ final class Match {
         for (Trooper t : troopers()) {
             Player p = t.player();
             if (p == null) continue;
+            Lang.as(p, () -> {
             p.closeInventory();
             rescue.drop(t);
             plugin.stance().stand(p);
@@ -399,6 +411,7 @@ final class Match {
                 p.sendMessage(ChatColor.YELLOW + "" + (i + 1) + ". " + f.side.chat + f.name + ChatColor.WHITE + "  " + Lang.t("match.stats", f.score, f.kills, f.deaths, f.captures));
             }
             p.sendMessage(ChatColor.GRAY + Lang.t("match.result-own", t.score, t.kills, t.deaths, t.captures));
+            });
         }
         for (Fighter f : List.copyOf(fighters.values())) if (f instanceof Bot b) { rescue.drop(b); b.remove(); }
         ApiImpl.later(new MatchEndEvent(view(), ApiImpl.team(win)));
@@ -473,7 +486,7 @@ final class Match {
 
     /** 分隊長のプレイヤーについて行くための距離表(2秒ごとに作り直す) */
     int[] follow(Squad q, Fighter lead) {
-        String k = "follow" + q.side + q.name;
+        String k = "follow" + q.side + q.index;
         CompletableFuture<int[]> f = pending.get(k);
         if (f != null && f.isDone()) { chase.put(q, f.join()); pending.remove(k); f = null; }
         if (f == null && plugin.now() - chaseAt.getOrDefault(q, -100) > 40) {
@@ -494,7 +507,7 @@ final class Match {
     List<Spawn> spawns(Fighter f) {
         List<Spawn> out = new ArrayList<>();
         if (rear(f.side).isEmpty()) out.add(new Spawn("base", Lang.t("match.base"), bases.get(f.side), null));
-        for (Flag g : mode == Mode.CONQUEST ? flags : rear(f.side)) if (g.owner == f.side && (mode == Mode.BREAKTHROUGH || !g.contested())) out.add(new Spawn("flag" + g.key, Lang.t("match.flag", g.key, g.name), g.at, null));
+        for (Flag g : mode == Mode.CONQUEST ? flags : rear(f.side)) if (g.owner == f.side && (mode == Mode.BREAKTHROUGH || !g.contested())) out.add(new Spawn("flag" + g.key, Lang.t("match.flag", g.key, g.name()), g.at, null));
         if (f.squad != null) for (Fighter m : f.squad.members) {
             if (m == f || !m.present() || plugin.now() - m.hurtAt < 100) continue;
             Location l = m.location();
@@ -619,7 +632,7 @@ final class Match {
 
     private Squad squad(Side s) {
         int n = squads.get(s).size();
-        return new Squad(n < Squad.CODES.size() ? Squad.name(n) : Lang.t("match.squad-number", n + 1), s);
+        return new Squad(n, s);
     }
 
     /** ロビーの分隊の仲間で、この試合にいる人 */
@@ -661,7 +674,9 @@ final class Match {
     }
 
     // ------------------------------------------------------------ プレイヤー
-    Trooper join(Player p, Side want) {
+    Trooper join(Player p, Side want) { return Lang.as(p, () -> enroll(p, want)); }
+
+    private Trooper enroll(Player p, Side want) {
         long b = troopers().stream().filter(t -> t.side == Side.BLUE).count(), r = troopers().size() - b;
         Trooper mate = mate(game.party(p.getUniqueId()), p.getUniqueId());
         Side s = want != null ? want : mate != null ? mate.side : b <= r ? Side.BLUE : Side.RED;
@@ -676,6 +691,7 @@ final class Match {
         enlist(t, p);
         seat(t);
         p.setScoreboard(board);
+        Nms.sidebarTitle(p, "mw", title());
         t.hud = List.of();
         if (phase == Phase.PLAYING) stage(t, Math.max(0, backAt.getOrDefault(t.id, 0) - plugin.now()));
         else p.sendMessage(ChatColor.YELLOW + Lang.t("match.preparing", Lang.map(map)));
@@ -683,7 +699,9 @@ final class Match {
         return t;
     }
 
-    void switchSide(Trooper t) {
+    void switchSide(Trooper t) { Lang.as(t.player(), () -> change(t)); }
+
+    private void change(Trooper t) {
         Player p = t.player();
         if (p == null || fighters.get(t.id) != t || phase != Phase.PLAYING) return;
         int left = sideAt.getOrDefault(t.id, 0) - plugin.now();
@@ -718,7 +736,9 @@ final class Match {
     }
 
     /** 出撃待ち: 上空から見下ろし、出撃メニューを開く */
-    void stage(Trooper t, int wait) {
+    void stage(Trooper t, int wait) { Lang.as(t.player(), () -> standby(t, wait)); }
+
+    private void standby(Trooper t, int wait) {
         Player p = t.player();
         rescue.drop(t);
         plugin.stance().stand(p);
@@ -746,7 +766,7 @@ final class Match {
 
     void deploy(Trooper t, Spawn s) {
         if (!ready(t)) return;
-        land(t, scatter(s));
+        Lang.as(t.player(), () -> land(t, scatter(s)));
     }
 
     private boolean ready(Trooper t) {
@@ -905,7 +925,7 @@ final class Match {
         }
         String st = g.contested() ? ChatColor.YELLOW + " " + Lang.t("match.contested") + " " + Side.BLUE.chat + g.blue + ChatColor.WHITE + ":" + Side.RED.chat + g.red
                 : Math.abs(g.progress) < 100 && g.progress != 0 ? ChatColor.WHITE + (g.inside(l) ? " " + Lang.t("match.capturing") + " " : " ") + Math.round(Math.abs(g.progress)) + "%" : "";
-        t.bar.setTitle(ChatColor.WHITE + arrow + " " + g.chat() + ChatColor.BOLD + g.key + ChatColor.RESET + g.chat() + " " + g.name + ChatColor.WHITE + "  " + Math.round(g.at.distance(l)) + "m" + st);
+        t.bar.setTitle(ChatColor.WHITE + arrow + " " + g.chat() + ChatColor.BOLD + g.key + ChatColor.RESET + g.chat() + " " + g.name() + ChatColor.WHITE + "  " + Math.round(g.at.distance(l)) + "m" + st);
         t.bar.setProgress(Math.min(1, Math.abs(g.progress) / 100));
         t.bar.setColor(g.progress > 0 ? BarColor.BLUE : g.progress < 0 ? BarColor.RED : BarColor.WHITE);
     }
@@ -926,8 +946,8 @@ final class Match {
     void credit(Fighter f, Fighter by) {
         if (by != null && by != f && by.side != f.side) {
             by.kills++;
-            reward(by, 100, Lang.t("match.kill-reward", f.name));
-            if (by.squad != null && by.squad.order != null && by.squad.order.inside(f.location())) reward(by, 25, Lang.t("match.order-kill"));
+            reward(by, 100, () -> Lang.t("match.kill-reward", f.name));
+            if (by.squad != null && by.squad.order != null && by.squad.order.inside(f.location())) reward(by, 25, () -> Lang.t("match.order-kill"));
         }
         obituary(f, by);
         if (by != null && by != f && by.side != f.side) ApiImpl.later(new FighterKillEvent(view(), new ApiImpl.FighterView(f), new ApiImpl.FighterView(by)));
@@ -964,8 +984,10 @@ final class Match {
                     }));
                 }
                 p.playSound(p, "modernwarfare:game.death", SoundCategory.MASTER, 1, 1);
-                String how = by == null || by == f ? "" : by.side.chat + Lang.t("match.downed-by", by.name) + (by.present() && p.getWorld() == world ? " (" + Math.round(by.location().distance(p.getLocation())) + "m)" : "");
-                p.sendTitle("", ChatColor.RED + Lang.t("match.dead", how), 0, 40, 10);
+                Lang.as(p, () -> {
+                    String how = by == null || by == f ? "" : by.side.chat + Lang.t("match.downed-by", by.name) + (by.present() && p.getWorld() == world ? " (" + Math.round(by.location().distance(p.getLocation())) + "m)" : "");
+                    p.sendTitle("", ChatColor.RED + Lang.t("match.dead", how), 0, 40, 10);
+                });
                 p.setHealth(p.getAttribute(Attribute.MAX_HEALTH).getValue());
                 p.setFireTicks(0);
                 p.getInventory().clear();
@@ -990,25 +1012,27 @@ final class Match {
         Bukkit.getScheduler().runTaskLater(plugin, body::remove, 80);
     }
 
-    void reward(Fighter f, int n, String why) {
+    void reward(Fighter f, int n, Supplier<String> why) {
         f.score += n;
-        if (f instanceof Trooper t && t.player() != null) Items.notice(t.player(), ChatColor.GOLD + "+" + n + " " + ChatColor.WHITE + why);
+        if (f instanceof Trooper t && t.player() != null) Lang.as(t.player(), () -> Items.notice(t.player(), ChatColor.GOLD + "+" + n + " " + ChatColor.WHITE + why.get()));
     }
 
     /** 戦死の記録をチャットへ。NPC どうしの分は数が多いので、設定 game.kill-log が all のときだけ */
     private void obituary(Fighter f, Fighter by) {
         if (!(f instanceof Trooper) && !(by instanceof Trooper) && !"all".equals(plugin.getConfig().getString("game.kill-log", "players"))) return;
-        if (by == null || by == f) { log(f.side.chat + Lang.t("match.died", f.name)); return; }
-        String with = Ballistics.cause();
-        if (with == null) {
+        if (by == null || by == f) { log(() -> f.side.chat + Lang.t("match.died", f.name)); return; }
+        Supplier<String> weapon = Ballistics.cause();
+        if (weapon == null) {
             Defs.ItemDef d = by instanceof Trooper t && t.player() != null ? plugin.items().held(t.player()) : null;
-            with = d != null && d.type().equals("melee") ? d.name() : Lang.t("match.explosive");
+            weapon = d != null && d.type().equals("melee") ? d::name : () -> Lang.t("match.explosive");
         }
+        Supplier<String> with = weapon;
         String far = f.entity() != null && by.present() ? "  " + Math.round(by.location().distance(f.location())) + "m" : "";
-        log(by.side.chat + by.name + ChatColor.GRAY + " [" + with + "] " + ChatColor.WHITE + "» " + f.side.chat + f.name + ChatColor.GRAY + far);
+        Side a = by.side, b = f.side;
+        log(() -> a.chat + by.name + ChatColor.GRAY + " [" + with.get() + "] " + ChatColor.WHITE + "» " + b.chat + f.name + ChatColor.GRAY + far);
     }
 
-    void log(String s) { say(null, s, null); }
+    void log(Supplier<String> s) { say(null, s, null); }
 
     // ------------------------------------------------------------ 車両
     private void garage(int now) {
@@ -1100,14 +1124,12 @@ final class Match {
         block(l.clone().add(-1.1, 0, -0.5), Material.GREEN_TERRACOTTA, new Vector3f(1, 0.8f, 1));
         block(l.clone().add(0.1, 0, -0.5), Material.BARREL, new Vector3f(0.9f, 0.9f, 0.9f));
         block(l.clone().add(-0.6, 0.8, -0.4), Material.SPRUCE_PLANKS, new Vector3f(0.9f, 0.5f, 0.7f));
-        world.spawn(l.clone().add(0, 2.4, 0), TextDisplay.class, t -> {
-            t.setPersistent(false);
-            t.setText(ChatColor.YELLOW + Lang.t("match.depot.title") + "\n" + ChatColor.WHITE + Lang.t("match.depot.desc"));
+        Sign.spawn(plugin, l.clone().add(0, 2.4, 0), t -> {
             t.setBillboard(Display.Billboard.CENTER);
             t.setBackgroundColor(Color.fromARGB(110, 0, 0, 0));
             t.setBrightness(new Display.Brightness(15, 15));
             t.setViewRange(1.2f);
-        });
+        }, () -> ChatColor.YELLOW + Lang.t("match.depot.title") + "\n" + ChatColor.WHITE + Lang.t("match.depot.desc"), null);
     }
 
     /** 空いている置き場。want 番目から順に探す。どこも使われていれば null */
@@ -1181,7 +1203,7 @@ final class Match {
                 if (d.type == null || !l.contains(d.type)) d.type = l.get(random.nextInt(l.size()));
                 int free = d.max - d.out.size();
                 String b = d.flag.contested() ? Lang.t("match.ride.contested") : free <= 0 ? Lang.t("match.ride.all-used") : now < d.next ? Lang.t("match.ride.refill", (d.next - now + 19) / 20) : common;
-                out.add(new Ride(d.key, Lang.t("match.flag", d.flag.key, d.flag.name), kind, d.type, Math.max(0, free), d.max, b, d.flag.at, null, d));
+                out.add(new Ride(d.key, Lang.t("match.flag", d.flag.key, d.flag.name()), kind, d.type, Math.max(0, free), d.max, b, d.flag.at, null, d));
             }
         }
         return out;
@@ -1300,6 +1322,7 @@ final class Match {
         List<Fighter> mates = t.squad == null ? List.of() : t.squad.members.stream().filter(f -> f != t).sorted(Comparator.comparingInt(f -> f instanceof Bot ? 1 : 0)).toList();
         for (int i = 0; i < Squad.SIZE - 1; i++) l.add(i < mates.size() ? mates.get(i).label(true) : "");
         if (now % 100 < 5) t.hud = List.of();           // 取りこぼしに備え、ときどき全部送り直す
+        if (t.hud.isEmpty()) Nms.sidebarTitle(p, "mw", title());
         Nms.sidebar(p, "mw", t.hud, l);
         t.hud = l;
     }
@@ -1311,7 +1334,7 @@ final class Match {
 
     private void display() {
         for (Flag g : flags) {
-            g.label.setText(!g.open ? "" : g.chat() + "" + ChatColor.BOLD + g.key + "\n" + ChatColor.RESET + ChatColor.WHITE + g.name);
+            g.label.refresh();
             Material m = g.owner == null ? Material.WHITE_WOOL : g.owner.wool;
             if (g.cloth.getBlock().getMaterial() != m) g.cloth.setBlock(m.createBlockData());
             if (!g.open) continue;
@@ -1324,17 +1347,17 @@ final class Match {
         }
     }
 
-    void say(Side s, String text, String sound) {
+    void say(Side s, Supplier<String> text, String sound) {
         for (Trooper t : troopers()) {
             if (s != null && t.side != s || t.player() == null) continue;
-            t.player().sendMessage(text);
+            Lang.send(t.player(), text);
             if (sound != null) t.player().playSound(t.player(), sound, SoundCategory.MASTER, 0.8f, 1);
         }
     }
 
-    private void announce(String title, String sub, String sound) {
+    private void announce(Supplier<String> title, Supplier<String> sub, String sound) {
         for (Trooper t : troopers()) if (t.player() != null) {
-            t.player().sendTitle(title, sub, 5, 60, 15);
+            Lang.as(t.player(), () -> t.player().sendTitle(title.get(), sub.get(), 5, 60, 15));
             t.player().playSound(t.player(), sound, SoundCategory.MASTER, 0.8f, 1);
         }
     }
@@ -1346,7 +1369,8 @@ final class Match {
         fighters.clear();
         for (Vehicle v : plugin.vehicles().all()) if (v.side != null || v.world() == world) plugin.vehicles().discard(v);
         plugin.dogs().clearWorld(world);
-        for (Flag g : flags) { g.label.remove(); g.pole.remove(); g.cloth.remove(); }
+        for (Flag g : flags) { g.pole.remove(); g.cloth.remove(); }
+        Sign.clear(world);
         world.removePluginChunkTickets(plugin);
     }
 }

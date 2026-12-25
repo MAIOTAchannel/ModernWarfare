@@ -3,11 +3,11 @@ package work.maiotanet.modernwarfare;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.BlockDisplay;
-import org.bukkit.entity.TextDisplay;
 
 /** 占領できる拠点。progress は -100(赤)〜 100(青) */
 final class Flag {
-    final String key, name;
+    final String key;
+    private final java.util.function.Supplier<String> name;
     final Location at;
     final int radius;
     double progress;
@@ -15,10 +15,13 @@ final class Flag {
     Side owner;
     boolean open = true;        // 争える拠点か(ブレークスルーでは現在の区画だけ)
     int blue, red;
-    TextDisplay label;
+    Sign label;
     BlockDisplay pole, cloth;
 
-    Flag(String key, String name, Location at, int radius) {
+    /** 見る人の言語の名前 */
+    String name() { return name.get(); }
+
+    Flag(String key, java.util.function.Supplier<String> name, Location at, int radius) {
         this.key = key;
         this.name = name;
         this.at = at;

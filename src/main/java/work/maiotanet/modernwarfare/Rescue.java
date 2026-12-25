@@ -6,13 +6,11 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.SoundCategory;
-import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;
-import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -20,8 +18,9 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-import java.util.Collection;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** 仮死と蘇生。倒れた人は、同じ分隊の仲間か衛生兵がしゃがんで寄り添うと起き上がる */
 final class Rescue {
@@ -59,7 +58,7 @@ final class Rescue {
         f.downUntil = now + secs * 20;
         f.revive = 0;
         match.credit(f, by);
-        if (f instanceof Trooper t) {
+        if (f instanceof Trooper t) Lang.as(t.player(), () -> {
             Player p = t.player();
             p.closeInventory();
             plugin.guns().lower(p);
@@ -68,8 +67,8 @@ final class Rescue {
             p.getInventory().clear();
             p.getInventory().setArmorContents(worn);
             p.setItemOnCursor(null);
-            p.getInventory().setItem(0, tool(Material.BELL, "radio", Lang.t("rescue.radio")));
-            p.getInventory().setItem(8, tool(Material.SKELETON_SKULL, "giveup", Lang.t("rescue.give-up")));
+            p.getInventory().setItem(0, tool(Material.BELL, "radio"));
+            p.getInventory().setItem(8, tool(Material.SKELETON_SKULL, "giveup"));
             p.getInventory().setHeldItemSlot(1);
             p.setHealth(1);
             p.setFireTicks(0);
@@ -77,38 +76,36 @@ final class Rescue {
             plugin.stance().lie(p, true);
             p.playSound(p, "modernwarfare:game.death", SoundCategory.MASTER, 1, 1);
             p.sendTitle("", ChatColor.RED + Lang.t("rescue.downed") + (by == null || by == f ? "" : ChatColor.GRAY + " (" + by.side.chat + by.name + ChatColor.GRAY + ")"), 0, 40, 10);
-        } else if (f instanceof Bot b) b.collapse();
-        f.sign = sign(f.location().add(0, 1.1, 0), ChatColor.RED + "✚", helpers(f));
+        });
+        else if (f instanceof Bot b) b.collapse();
+        f.sign = sign(f.location().add(0, 1.1, 0), () -> ChatColor.RED + "✚", o -> match.fighter(o.getUniqueId()) instanceof Trooper t && allowed(t, f));
         for (Fighter m : f.squad == null ? List.<Fighter>of() : f.squad.members)
-            if (m instanceof Trooper t && t != f && t.player() != null) t.player().sendMessage(ChatColor.GREEN + Lang.t("rescue.ally-down", f.name));
+            if (m instanceof Trooper t && t != f && t.player() != null) Lang.send(t.player(), () -> ChatColor.GREEN + Lang.t("rescue.ally-down", f.name));
     }
 
-    private Collection<Trooper> helpers(Fighter f) { return match.troopers().stream().filter(t -> allowed(t, f)).toList(); }
+    /** 倒れている間の道具の名前。言語を変えたときにも使う */
+    static void label(ItemMeta im, String id) {
+        im.setItemName(ChatColor.YELLOW + Lang.t("rescue.right-click", id.equals("radio") ? Lang.t("rescue.radio") : Lang.t("rescue.give-up")));
+    }
 
-    private ItemStack tool(Material m, String id, String name) {
+    private ItemStack tool(Material m, String id) {
         ItemStack st = new ItemStack(m);
         ItemMeta im = st.getItemMeta();
-        im.setItemName(ChatColor.YELLOW + Lang.t("rescue.right-click", name));
+        label(im, id);
         im.getPersistentDataContainer().set(plugin.key("downed"), PersistentDataType.STRING, id);
         st.setItemMeta(im);
         return st;
     }
 
     /** 指定した人にだけ見える、壁越しの目印 */
-    TextDisplay sign(Location l, String text, Collection<Trooper> to) {
-        World w = l.getWorld();
-        TextDisplay d = w.spawn(l, TextDisplay.class, t -> {
-            t.setPersistent(false);
-            t.setVisibleByDefault(false);
-            t.setText(text);
+    Sign sign(Location l, Supplier<String> text, Predicate<Player> to) {
+        return Sign.spawn(plugin, l, t -> {
             t.setBillboard(Display.Billboard.CENTER);
             t.setSeeThrough(true);
             t.setBackgroundColor(Color.fromARGB(110, 0, 0, 0));
             t.setBrightness(new Display.Brightness(15, 15));
             t.setViewRange(4);
-        });
-        for (Trooper t : to) if (t.player() != null) t.player().showEntity(plugin, d);
-        return d;
+        }, text, to);
     }
 
     /** 倒れている間、毎 tick */
@@ -126,12 +123,13 @@ final class Rescue {
         if (now % 5 != 0) return;
         int left = Math.max(0, (f.downUntil - now + 19) / 20);
         String gauge = h == null ? "" : bar(f.revive);
-        if (f instanceof Trooper t) Items.hud(t.player(), h != null ? ChatColor.GREEN + Lang.t("rescue.being-revived", h.name, gauge) : ChatColor.RED + Lang.t("rescue.bleeding", left));
-        if (h instanceof Trooper t) Items.notice(t.player(), ChatColor.GREEN + Lang.t("rescue.reviving", f.name, gauge));
+        Fighter by = h;
+        if (f instanceof Trooper t) Lang.as(t.player(), () -> Items.hud(t.player(), by != null ? ChatColor.GREEN + Lang.t("rescue.being-revived", by.name, gauge) : ChatColor.RED + Lang.t("rescue.bleeding", left)));
+        if (h instanceof Trooper t) Lang.as(t.player(), () -> Items.notice(t.player(), ChatColor.GREEN + Lang.t("rescue.reviving", f.name, gauge)));
         if (f.sign != null && now % 10 == 0) {
-            f.sign.setText(ChatColor.RED + "✚ " + ChatColor.WHITE + f.name + ChatColor.YELLOW + " " + Lang.t("rescue.seconds", left));
+            f.sign.text(() -> ChatColor.RED + "✚ " + ChatColor.WHITE + f.name + ChatColor.YELLOW + " " + Lang.t("rescue.seconds", left));
             f.sign.teleport(f.location().add(0, 1.1, 0));
-            for (Trooper t : match.troopers()) if (t.player() != null) { if (allowed(t, f)) t.player().showEntity(plugin, f.sign); else t.player().hideEntity(plugin, f.sign); }
+            f.sign.update();
         }
     }
 
@@ -168,11 +166,12 @@ final class Rescue {
         if (f instanceof Trooper t) {
             Player p = t.player();
             p.getInventory().setContents(bag);
+            plugin.items().localize(p);
             p.getInventory().setHeldItemSlot(0);
             t.outside = 0;
-            p.sendMessage(ChatColor.GREEN + Lang.t("rescue.revived-by", by.name));
+            Lang.send(p, () -> ChatColor.GREEN + Lang.t("rescue.revived-by", by.name));
         } else if (f instanceof Bot b) b.recover();
-        match.reward(by, 75, Lang.t("rescue.revive-reward", f.name));
+        match.reward(by, 75, () -> Lang.t("rescue.revive-reward", f.name));
     }
 
     /** 仮死の状態と、そのための仕掛けを消す。この後の生死は呼び出し側で決める */

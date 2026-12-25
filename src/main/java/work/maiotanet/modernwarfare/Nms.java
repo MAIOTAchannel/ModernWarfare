@@ -66,6 +66,34 @@ final class Nms {
         }
     }
 
+    private static Constructor<?> objective, objectivePacket, board;
+    private static Method legacy;
+    private static Object dummy, integer;
+    private static boolean noObjective;
+
+    /** 共有のスコアボードの題を、この人の画面だけ書き換える */
+    static void sidebarTitle(Player p, String name, String title) {
+        if (noObjective) return;
+        try {
+            if (objective == null) {
+                Class<?> sb = Class.forName("net.minecraft.world.scores.Scoreboard"), crit = Class.forName("net.minecraft.world.scores.criteria.ObjectiveCriteria"),
+                        render = Class.forName(crit.getName() + "$RenderType"), comp = Class.forName("net.minecraft.network.chat.Component"),
+                        format = Class.forName("net.minecraft.network.chat.numbers.NumberFormat"), type = Class.forName("net.minecraft.world.scores.Objective");
+                board = sb.getConstructor();
+                dummy = crit.getField("DUMMY").get(null);
+                integer = render.getEnumConstants()[0];
+                legacy = Class.forName(p.getServer().getClass().getPackageName() + ".util.CraftChatMessage").getMethod("fromString", String.class);
+                objectivePacket = Class.forName("net.minecraft.network.protocol.game.ClientboundSetObjectivePacket").getConstructor(type, int.class);
+                objective = type.getConstructor(sb, String.class, crit, comp, render, boolean.class, format);
+            }
+            Object o = objective.newInstance(board.newInstance(), name, dummy, ((Object[]) legacy.invoke(null, title))[0], integer, false, null);
+            send(p, objectivePacket.newInstance(o, 2));         // 2 = 変更
+        } catch (ReflectiveOperationException e) {
+            noObjective = true;
+            Logger.getLogger("ModernWarfare").log(Level.WARNING, Lang.t("log.core.nms-sidebar"), e);
+        }
+    }
+
     /** 影の付かない題字。API の題字は影が付き、照準線が二重に見える */
     static void title(Player p, String text) {
         if (!noTitle) try {

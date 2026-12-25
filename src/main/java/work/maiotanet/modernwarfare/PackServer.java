@@ -95,7 +95,7 @@ public final class PackServer implements Listener {
         if (sha1 == null || url == null) return false;
         ConfigurationSection c = plugin.getConfig().getConfigurationSection("resource-pack");
         UUID id = UUID.nameUUIDFromBytes("modernwarfare".getBytes(StandardCharsets.UTF_8));
-        p.addResourcePack(id, url, sha1, ChatColor.GREEN + Lang.t("pack.prompt"), c.getBoolean("required"));
+        Lang.as(p, () -> p.addResourcePack(id, url, sha1, ChatColor.GREEN + Lang.t("pack.prompt"), c.getBoolean("required")));
         return true;
     }
 

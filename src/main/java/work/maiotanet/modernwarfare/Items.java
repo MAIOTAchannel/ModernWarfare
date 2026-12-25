@@ -29,6 +29,7 @@ import org.bukkit.inventory.meta.components.SwingAnimationComponent;
 import org.bukkit.inventory.meta.components.ToolComponent;
 import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.bukkit.inventory.meta.components.UseCooldownComponent;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -70,14 +71,13 @@ public final class Items implements Listener {
             c.setCooldownGroup(plugin.key(id));
             m.setUseCooldown(c);
         }
-        List<String> lore = new ArrayList<>();
         switch (d.type()) {
             case "gun" -> {
                 m.getPersistentDataContainer().set(ammoKey, PersistentDataType.INTEGER, plugin.defs().weapons.get(id).mag());
                 gunComponents(m);
                 speed(m, id, -d.data().getDouble("slow"), EquipmentSlotGroup.MAINHAND);
                 look(m, 0);
-                m.setLore(gunLore(d, m));
+                m.setLore(lore(d, m));
                 st.setItemMeta(m);
                 String optic = d.data().getString("class", "").equals("marksman") ? "acog" : "sniper_scope";
                 Defs.Attachment o = plugin.defs().attachments.get(optic);
@@ -89,14 +89,27 @@ public final class Items implements Listener {
                         AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
                 m.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(plugin.key(id + "_speed"), d.data().getDouble("speed", 2) - 4,
                         AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
-                lore.add(Lang.t("item-lore.melee", num(d.data().getDouble("damage", 6))));
             }
+            case "gear" -> gear(m, d);
+            default -> { }
+        }
+        m.setLore(lore(d, m));
+        st.setItemMeta(m);
+        return st;
+    }
+
+    /** 説明。言語を変えたときに作り直せるよう、部品や残量はアイテムの記録から読む */
+    private List<String> lore(Defs.ItemDef d, ItemMeta m) {
+        if (d.type().equals("gun")) return gunLore(d, m);
+        List<String> lore = new ArrayList<>();
+        switch (d.type()) {
+            case "melee" -> lore.add(Lang.t("item-lore.melee", num(d.data().getDouble("damage", 6))));
             case "throwable" -> {
                 lore.add(Lang.t("item-lore.throwable"));
                 if (d.data().getString("effect", "").equals("c4")) lore.add(Lang.t("item-lore.c4"));
             }
             case "mine" -> lore.add(Lang.t("item-lore.mine"));
-            case "gear" -> gear(m, d, lore);
+            case "gear" -> gearLore(d, lore);
             case "supply" -> lore.add(Lang.t("item-lore.supply"));
             case "repair" -> {
                 lore.add(Lang.t("item-lore.repair.fix"));
@@ -112,16 +125,53 @@ public final class Items implements Listener {
             default -> { }
         }
         lore.replaceAll(s -> ChatColor.GRAY + s);
-        m.setLore(lore);
+        PersistentDataContainer c = m.getPersistentDataContainer();
+        if (c.has(loadKey, PersistentDataType.STRING)) lore.add(ChatColor.YELLOW + Lang.t("item-lore.used-ammo"));
+        Double health = c.get(healthKey, PersistentDataType.DOUBLE);
+        Defs.VehicleDef v = plugin.defs().vehicles.get(d.id());
+        if (health != null && v != null) lore.add(ChatColor.YELLOW + Lang.t("item-lore.damaged", Math.round(health), num(v.health())));
+        return lore;
+    }
+
+    /** 名前と説明だけを、今の見る人の言語にする。弾数・部品などの記録には触れない。変えたら true */
+    boolean localize(ItemStack st) {
+        if (st == null || !st.hasItemMeta()) return false;
+        ItemMeta m = st.getItemMeta();
+        PersistentDataContainer c = m.getPersistentDataContainer();
+        String id = id(st), lobby = c.get(plugin.key("lobby"), PersistentDataType.STRING), down = c.get(plugin.key("downed"), PersistentDataType.STRING);
+        if (id != null) {
+            Defs.ItemDef d = plugin.defs().items.get(id);
+            if (d == null) return false;
+            m.setItemName(ChatColor.WHITE + d.name());
+            m.setLore(lore(d, m));
+        } else if (lobby != null) Lobby.label(m, lobby);
+        else if (down != null) Rescue.label(m, down);
+        else if (c.has(Bot.UNIFORM, PersistentDataType.BYTE)) m.setItemName(ChatColor.WHITE + Lang.t("bot.uniform"));
+        else return false;
+        if (m.equals(st.getItemMeta())) return false;
         st.setItemMeta(m);
-        return st;
+        return true;
+    }
+
+    /** 持ち物(防具・手持ち・エンダーチェストを含む)を、本人の言語にする */
+    void localize(Player p) {
+        Lang.as(p, () -> {
+            for (org.bukkit.inventory.Inventory inv : List.of(p.getInventory(), p.getEnderChest())) {
+                for (int i = 0; i < inv.getSize(); i++) {
+                    ItemStack st = inv.getItem(i);
+                    if (localize(st)) inv.setItem(i, st);
+                }
+            }
+            ItemStack cursor = p.getItemOnCursor();
+            if (localize(cursor)) p.setItemOnCursor(cursor);
+        });
     }
 
     private void vehicleLore(Defs.ItemDef d, List<String> lore) {
         Defs.VehicleDef v = plugin.defs().vehicles.get(d.id());
         lore.add(Lang.t("item-lore.vehicle.place"));
         lore.add(Lang.t("item-lore.vehicle.health", num(v.health())) + (v.armor() > 0 ? Lang.t("item-lore.vehicle.armor", num(v.armor())) : "") + (v.seats() > 0 ? Lang.t("item-lore.vehicle.seats", v.seats()) : ""));
-        String desc = d.data().getString("desc", "");
+        String desc = d.desc();
         if (!desc.isEmpty()) lore.addFirst(desc);
         lore.addAll(Stats.lines(Stats.vehicle(v), null));
         for (Defs.Weapon w : v.weapons()) lore.add(Lang.t("item-lore.vehicle.weapon", w.name()));
@@ -129,7 +179,7 @@ public final class Items implements Listener {
         if (v.drive() == Defs.Drive.AUTO || v.drive() == Defs.Drive.DOG) lore.add(Lang.t("item-lore.vehicle.auto"));
     }
 
-    private void gear(ItemMeta m, Defs.ItemDef d, List<String> lore) {
+    private void gear(ItemMeta m, Defs.ItemDef d) {
         EquipmentSlot slot = EquipmentSlot.valueOf(d.data().getString("slot", "HEAD"));
         EquippableComponent eq = m.getEquippable();
         eq.setSlot(slot);
@@ -141,6 +191,10 @@ public final class Items implements Listener {
         add(m, Attribute.ARMOR_TOUGHNESS, d.id() + "_tough", d.data().getDouble("toughness"), g);
         speed(m, d.id(), -d.data().getDouble("slow"), g);
         if (d.data().getString("effect", "").equals("safe_fall")) add(m, Attribute.SAFE_FALL_DISTANCE, d.id() + "_fall", 3, g);
+    }
+
+    private void gearLore(Defs.ItemDef d, List<String> lore) {
+        EquipmentSlot slot = EquipmentSlot.valueOf(d.data().getString("slot", "HEAD"));
         lore.add(Lang.t(slot == EquipmentSlot.HEAD ? "item-lore.gear.head" : "item-lore.gear.body",
                 num(d.data().getDouble("armor")), Math.round(d.data().getDouble("bullet") * 100)));
         switch (d.data().getString("effect", "")) {
@@ -209,7 +263,7 @@ public final class Items implements Listener {
     private List<String> gunLore(Defs.ItemDef d, ItemMeta m) {
         String att = m.getPersistentDataContainer().getOrDefault(attKey, PersistentDataType.STRING, "");
         List<String> lore = new ArrayList<>(Stats.lines(Stats.gun(plugin, d.id(), att), null));
-        String desc = d.data().getString("desc", "");
+        String desc = d.desc();
         if (!desc.isEmpty()) lore.addFirst(ChatColor.GRAY + desc);
         Defs.ItemDef ammo = plugin.defs().items.get(d.data().getString("ammo", ""));
         lore.add(ChatColor.GRAY + Lang.t("item-lore.gun.fire", String.join(Lang.t("item-lore.gun.mode-sep"), plugin.defs().weapons.get(d.id()).modes().stream().map(Guns::modeName).toList()))
@@ -276,22 +330,12 @@ public final class Items implements Listener {
     /** ammo は残弾。満タンなら null */
     public ItemStack packed(String id, double health, double max, String ammo) {
         ItemStack st = create(id);
-        if (st != null && ammo != null) {
-            ItemMeta m = st.getItemMeta();
-            m.getPersistentDataContainer().set(loadKey, PersistentDataType.STRING, ammo);
-            List<String> lore = new ArrayList<>(m.getLore());
-            lore.add(ChatColor.YELLOW + Lang.t("item-lore.used-ammo"));
-            m.setLore(lore);
-            st.setItemMeta(m);
-        }
-        if (st != null && health < max) {
-            ItemMeta m = st.getItemMeta();
-            m.getPersistentDataContainer().set(healthKey, PersistentDataType.DOUBLE, health);
-            List<String> lore = new ArrayList<>(m.getLore());
-            lore.add(ChatColor.YELLOW + Lang.t("item-lore.damaged", Math.round(health), num(max)));
-            m.setLore(lore);
-            st.setItemMeta(m);
-        }
+        if (st == null) return null;
+        ItemMeta m = st.getItemMeta();
+        if (ammo != null) m.getPersistentDataContainer().set(loadKey, PersistentDataType.STRING, ammo);
+        if (health < max) m.getPersistentDataContainer().set(healthKey, PersistentDataType.DOUBLE, health);
+        m.setLore(lore(plugin.defs().items.get(id), m));
+        st.setItemMeta(m);
         return st;
     }
 

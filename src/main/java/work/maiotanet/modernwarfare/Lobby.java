@@ -16,7 +16,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;
-import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -102,11 +101,11 @@ final class Lobby implements Listener {
         world.setTime(5000);
         world.setStorm(false);
         for (int x = -28; x <= 76; x += 16) for (int z = -32; z <= 120; z += 16) world.addPluginChunkTicket(x >> 4, z >> 4, plugin);      // 標的が消えないよう読み込んだままにする
-        text(0.5, 3.6, -0.5, 1.6f, Lang.t("lobby.sign.range"));
-        text(0.5, 3.4, -20.5, 1.4f, Lang.t("lobby.sign.world"));
-        text(26.5, 3.6, 5.5, 1.4f, Lang.t("lobby.sign.yard"));
+        text(0.5, 3.6, -0.5, 1.6f, () -> Lang.t("lobby.sign.range"));
+        text(0.5, 3.4, -20.5, 1.4f, () -> Lang.t("lobby.sign.world"));
+        text(26.5, 3.6, 5.5, 1.4f, () -> Lang.t("lobby.sign.yard"));
         for (Location l : LobbyWorld.vehicleTargets(world)) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) world.addPluginChunkTicket((l.getBlockX() >> 4) + x, (l.getBlockZ() >> 4) + z, plugin);
-        for (int r : LobbyWorld.RANGES) text(-19.0, 1.4, r + 0.5, 2.2f, ChatColor.YELLOW + "" + r + "m");
+        for (int r : LobbyWorld.RANGES) text(-19.0, 1.4, r + 0.5, 2.2f, () -> ChatColor.YELLOW + "" + r + "m");
         for (int i = 0; i < LobbyWorld.LANES.length; i++) for (int j = 0; j < LobbyWorld.RANGES.length; j++) {
             Dummy d = new Dummy();
             d.home = new Location(world, LobbyWorld.LANES[i] + 0.5 + (j - 2) * 1.3, LobbyWorld.FLOOR, LobbyWorld.RANGES[j] + 0.5, 180, 0);
@@ -131,10 +130,8 @@ final class Lobby implements Listener {
         } catch (java.io.IOException e) { plugin.getLogger().warning(Lang.t("log.game.lobby-renew-failed", e.getMessage())); }
     }
 
-    private void text(double x, double y, double z, float size, String s) {
-        world.spawn(new Location(world, x, LobbyWorld.FLOOR + y, z), TextDisplay.class, t -> {
-            t.setPersistent(false);
-            t.setText(s);
+    private void text(double x, double y, double z, float size, java.util.function.Supplier<String> s) {
+        Sign.spawn(plugin, new Location(world, x, LobbyWorld.FLOOR + y, z), t -> {
             t.setBillboard(Display.Billboard.VERTICAL);
             t.setShadowed(true);
             t.setLineWidth(400);
@@ -142,7 +139,7 @@ final class Lobby implements Listener {
             t.setBrightness(new Display.Brightness(15, 15));
             t.setViewRange(3);
             t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(size), new Quaternionf()));
-        });
+        }, s, null);
     }
 
     // ------------------------------------------------------------ 出入り
@@ -154,7 +151,9 @@ final class Lobby implements Listener {
     }
 
     /** 持ち物を退避して待機ワールドへ。すでに退避済みならそのまま移す */
-    boolean enter(Player p) {
+    boolean enter(Player p) { return Lang.as(p, () -> admit(p)); }
+
+    private boolean admit(Player p) {
         if (!enabled() || !open() || p.isDead()) return false;
         p.closeInventory();
         plugin.vehicles().remote().cut(p);
@@ -214,7 +213,7 @@ final class Lobby implements Listener {
     /** 待機ワールドでは車両区画の中にだけ車両を出せる。出せなければ知らせて false */
     boolean allows(Player p, Location at, Defs.VehicleDef d) {
         if (world == null || at.getWorld() != world || LobbyWorld.yard(at, Math.min(d.len(), d.wid()) / 2 + 1)) return true;
-        p.sendMessage(ChatColor.RED + Lang.t("lobby.yard-only"));
+        Lang.send(p, () -> ChatColor.RED + Lang.t("lobby.yard-only"));
         return false;
     }
 
@@ -222,10 +221,10 @@ final class Lobby implements Listener {
     boolean tidy(Player p, Vehicle v) {
         if (!in(p) || !p.isSneaking() || v.target) return false;
         if (!p.getUniqueId().equals(v.owner()) && !p.hasPermission("modernwarfare.admin")) return false;
-        if (!v.riders().isEmpty()) { Items.hud(p, ChatColor.RED + Lang.t("lobby.occupied")); return true; }
+        if (!v.riders().isEmpty()) { Lang.as(p, () -> Items.hud(p, ChatColor.RED + Lang.t("lobby.occupied"))); return true; }
         plugin.vehicles().discard(v);
         p.playSound(p, "modernwarfare:vehicle.pack", SoundCategory.PLAYERS, 1, 1);
-        Items.hud(p, ChatColor.GREEN + Lang.t("lobby.removed", v.def().name()));
+        Lang.as(p, () -> Items.hud(p, ChatColor.GREEN + Lang.t("lobby.removed", v.def().name())));
         return true;
     }
 
@@ -236,13 +235,13 @@ final class Lobby implements Listener {
         Kit kit = game.loadouts().kit(p.getUniqueId());
         inv.setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
         inv.setItem(1, plugin.items().create("pistol"));
-        inv.setItem(2, tool(Material.WHITE_BANNER, "party", Lang.t("party.name"), Lang.t("lobby.tool.party-desc")));
-        inv.setItem(4, tool(Material.SMITHING_TABLE, "kit", Lang.t("menu.kit.name"), Lang.t("lobby.tool.kit-desc")));
+        inv.setItem(2, tool(Material.WHITE_BANNER, "party"));
+        inv.setItem(4, tool(Material.SMITHING_TABLE, "kit"));
         second(p, kit);
-        inv.setItem(5, tool(Material.BARRIER, "tidy", Lang.t("lobby.tool.tidy"), Lang.t("lobby.tool.tidy-desc")));
-        inv.setItem(6, tool(Material.CHEST, "armory", Lang.t("lobby.tool.armory"), Lang.t("lobby.tool.armory-desc")));
-        inv.setItem(7, tool(Material.NETHER_STAR, "play", Lang.t("lobby.tool.play"), Lang.t("menu.open.desc")));
-        inv.setItem(8, tool(Material.OAK_DOOR, "leave", Lang.t("lobby.tool.leave"), Lang.t("lobby.tool.leave-desc")));
+        inv.setItem(5, tool(Material.BARRIER, "tidy"));
+        inv.setItem(6, tool(Material.CHEST, "armory"));
+        inv.setItem(7, tool(Material.NETHER_STAR, "play"));
+        inv.setItem(8, tool(Material.OAK_DOOR, "leave"));
         inv.setHeldItemSlot(0);
         supply(p);
     }
@@ -250,11 +249,13 @@ final class Lobby implements Listener {
     /** 選んだ兵科の武器に持ち替える(待機場にいるときだけ) */
     void refit(Player p) {
         if (!holds(p)) return;
-        Kit kit = game.loadouts().kit(p.getUniqueId());
-        plugin.guns().lower(p);
-        p.getInventory().setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
-        second(p, kit);
-        supply(p);
+        Lang.as(p, () -> {
+            Kit kit = game.loadouts().kit(p.getUniqueId());
+            plugin.guns().lower(p);
+            p.getInventory().setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
+            second(p, kit);
+            supply(p);
+        });
     }
 
     /** 3番の枠: 兵科の発射器 */
@@ -265,14 +266,35 @@ final class Lobby implements Listener {
         if (d != null && d.type().equals("gun") && d.data().getString("class", "").equals("launcher")) inv.setItem(3, null);
     }
 
-    private ItemStack tool(Material m, String id, String name, String desc) {
+    private ItemStack tool(Material m, String id) {
         ItemStack st = new ItemStack(m);
         ItemMeta im = st.getItemMeta();
-        im.setItemName(ChatColor.YELLOW + Lang.t("lobby.tool.label", name));
-        im.setLore(List.of(ChatColor.GRAY + desc));
         im.getPersistentDataContainer().set(plugin.key("lobby"), PersistentDataType.STRING, id);
+        label(im, id);
         st.setItemMeta(im);
         return st;
+    }
+
+    /** 道具の名前と説明。言語を変えたときにも使う */
+    static void label(ItemMeta im, String id) {
+        String name = switch (id) {
+            case "party" -> Lang.t("party.name");
+            case "kit" -> Lang.t("menu.kit.name");
+            case "tidy" -> Lang.t("lobby.tool.tidy");
+            case "armory" -> Lang.t("lobby.tool.armory");
+            case "play" -> Lang.t("lobby.tool.play");
+            default -> Lang.t("lobby.tool.leave");
+        };
+        String desc = switch (id) {
+            case "party" -> Lang.t("lobby.tool.party-desc");
+            case "kit" -> Lang.t("lobby.tool.kit-desc");
+            case "tidy" -> Lang.t("lobby.tool.tidy-desc");
+            case "armory" -> Lang.t("lobby.tool.armory-desc");
+            case "play" -> Lang.t("menu.open.desc");
+            default -> Lang.t("lobby.tool.leave-desc");
+        };
+        im.setItemName(ChatColor.YELLOW + Lang.t("lobby.tool.label", name));
+        im.setLore(List.of(ChatColor.GRAY + desc));
     }
 
     /** 手に持った銃の弾を切らさない */
@@ -299,7 +321,7 @@ final class Lobby implements Listener {
             if (cars[i] != null) cars[i].target = true;
         }
         for (Player p : world.getPlayers()) {
-            if (now % 40 == 0 && holds(p)) supply(p);
+            if (now % 40 == 0 && holds(p)) Lang.as(p, () -> supply(p));
             Location l = p.getLocation();
             if (p.getGameMode() == GameMode.SPECTATOR || LobbyWorld.inside(l)) continue;
             if (plugin.vehicles().riding(p) != null && l.distanceSquared(LobbyWorld.spawn(world)) < 800 * 800 && l.getY() > 0) continue;       // 航空機の試乗
@@ -351,7 +373,7 @@ final class Lobby implements Listener {
         Entity by = e.getDamageSource().getCausingEntity() != null ? e.getDamageSource().getCausingEntity() : Ballistics.culprit();
         boolean down = d.damage >= 20;
         if (by instanceof Player p) {
-            Items.notice(p, ChatColor.YELLOW + Lang.t(down ? "lobby.hit-down" : "lobby.hit", String.format("%.1f", e.getDamage()), Math.round(p.getLocation().distance(d.body.getLocation()))));
+            Lang.as(p, () -> Items.notice(p, ChatColor.YELLOW + Lang.t(down ? "lobby.hit-down" : "lobby.hit", String.format("%.1f", e.getDamage()), Math.round(p.getLocation().distance(d.body.getLocation())))));
             if (down) p.playSound(p, "modernwarfare:hit.head", SoundCategory.MASTER, 0.8f, 1);
         }
         if (down) {
@@ -369,7 +391,7 @@ final class Lobby implements Listener {
         e.setUseItemInHand(Event.Result.DENY);
         e.setCancelled(true);
         if (e.getHand() != EquipmentSlot.HAND || e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        Bukkit.getScheduler().runTask(plugin, () -> Lang.as(p, () -> {
             if (in(p) && id.equals("tidy")) {
                 plugin.vehicles().remote().cut(p);
                 int n = sweep(p.getUniqueId());
@@ -378,7 +400,7 @@ final class Lobby implements Listener {
             } else if (in(p) && id.equals("kit")) game.menu().armory(p);
             else if (in(p) && id.equals("party")) game.menu().party(p);
             else if (in(p)) p.performCommand(switch (id) { case "armory" -> "mw menu"; case "play" -> "mw play"; default -> "mw leave"; });
-        });
+        }));
     }
 
     /** 配った物を持ったまま、ほかのワールドへ移れないようにする */
@@ -418,6 +440,7 @@ final class Lobby implements Listener {
         for (Dummy d : dummies) if (d.body != null) d.body.remove();
         dummies.clear();
         world.removePluginChunkTickets(plugin);
+        Sign.clear(world);
         Bukkit.unloadWorld(world, false);
         world = null;
     }

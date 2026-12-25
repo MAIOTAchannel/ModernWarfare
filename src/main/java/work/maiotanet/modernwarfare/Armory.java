@@ -123,7 +123,7 @@ public final class Armory implements Listener, TabExecutor {
             List<String> lore = new ArrayList<>(im.getLore() == null ? List.of() : im.getLore());
             if (d.type().equals("gun") && base != null && !held.id().equals(d.id())) {
                 lore.removeIf(x -> x.contains("|||"));
-                lore.addAll(d.data().getString("desc", "").isEmpty() ? 0 : 1, Stats.lines(Stats.gun(plugin, d.id(), ""), base));
+                lore.addAll(d.desc().isEmpty() ? 0 : 1, Stats.lines(Stats.gun(plugin, d.id(), ""), base));
                 lore.add(ChatColor.DARK_GRAY + Lang.t("armory.diff-held", held.name()));
             }
             lore.add("");
@@ -189,6 +189,10 @@ public final class Armory implements Listener, TabExecutor {
     // ------------------------------------------------------------ コマンド
     @Override
     public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
+        return Lang.as(s instanceof Player p ? p : null, () -> command(s, a));
+    }
+
+    private boolean command(CommandSender s, String[] a) {
         String sub = a.length == 0 ? "menu" : a[0].toLowerCase();
         boolean admin = s.hasPermission("modernwarfare.admin");
         switch (sub) {
@@ -236,7 +240,8 @@ public final class Armory implements Listener, TabExecutor {
                 if (!(s instanceof Player p)) return msg(s, Lang.t("common.in-game-only"));
                 if (!plugin.packServer().send(p)) return msg(s, Lang.t("command.pack-disabled"));
             }
-            case "give", "spawn", "list", "clear", "reload", "lang" -> {
+            case "lang" -> plugin.languages().command(s, a);
+            case "give", "spawn", "list", "clear", "reload" -> {
                 if (!admin) return msg(s, Lang.t("common.no-permission"));
                 return admin(s, sub, a);
             }
@@ -254,12 +259,15 @@ public final class Armory implements Listener, TabExecutor {
                 if (!plugin.defs().items.containsKey(a[1])) return msg(s, Lang.t("command.unknown-id", a[1]));
                 int n = a.length > 3 ? number(a[3]) : 1;
                 if (n < 1 || n > 999) return msg(s, Lang.t("command.bad-amount"));
-                while (n > 0) {
-                    ItemStack st = plugin.items().create(a[1]);
-                    st.setAmount(Math.min(n, st.getMaxStackSize()));
-                    n -= st.getAmount();
-                    Items.giveOrDrop(t, st);
-                }
+                int left = n;
+                Lang.as(t, () -> {
+                    for (int rest = left; rest > 0; ) {
+                        ItemStack st = plugin.items().create(a[1]);
+                        st.setAmount(Math.min(rest, st.getMaxStackSize()));
+                        rest -= st.getAmount();
+                        Items.giveOrDrop(t, st);
+                    }
+                });
                 return msg(s, Lang.t("command.given", t.getName(), plugin.defs().items.get(a[1]).name()));
             }
             case "spawn" -> {
@@ -289,13 +297,6 @@ public final class Armory implements Listener, TabExecutor {
                 }
                 return msg(s, Lang.t("command.list-total", plugin.vehicles().size(), plugin.dogs().count()));
             }
-            case "lang" -> {
-                if (a.length < 2) return msg(s, Lang.t("command.lang-now", Lang.code()));
-                String c = Lang.normalize(a[1]);
-                if (c == null) return msg(s, Lang.t("command.lang-bad", a[1]));
-                int n = Lang.export(plugin, c);
-                return msg(s, n < 0 ? Lang.t("command.lang-failed", c) : Lang.t("command.lang-exported", c, n));
-            }
             case "clear" -> {
                 if (a.length < 2 || !a[1].equals("confirm")) return msg(s, Lang.t("command.clear-confirm"));
                 return msg(s, Lang.t("command.cleared", plugin.vehicles().clear(), plugin.dogs().clear(), plugin.throwables().clearMines()));
@@ -311,7 +312,7 @@ public final class Armory implements Listener, TabExecutor {
         try { return Integer.parseInt(s); } catch (NumberFormatException e) { return -1; }
     }
 
-    private static boolean msg(CommandSender s, String m) {
+    static boolean msg(CommandSender s, String m) {
         s.sendMessage(ChatColor.GREEN + "[MW] " + ChatColor.RESET + m);
         return true;
     }
@@ -320,9 +321,9 @@ public final class Armory implements Listener, TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         boolean admin = s.hasPermission("modernwarfare.admin");
         Stream<String> o = switch (a.length) {
-            case 1 -> admin ? Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "stop", "pack", "give", "spawn", "list", "clear", "reload", "lang") : Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "pack");
-            case 2 -> a[0].equals("join") ? Stream.of("blue", "red") : !admin ? Stream.empty() : a[0].equals("give") ? plugin.defs().items.keySet().stream() : a[0].equals("spawn") ? plugin.defs().vehicles.keySet().stream() : a[0].equals("lang") ? Stream.of("ja_jp", "en_us") : Stream.empty();
-            case 3 -> admin && a[0].equals("give") ? Bukkit.getOnlinePlayers().stream().map(Player::getName) : Stream.empty();
+            case 1 -> admin ? Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "stop", "pack", "give", "spawn", "list", "clear", "reload", "lang") : Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "pack", "lang");
+            case 2 -> a[0].equals("lang") ? Stream.concat(Stream.concat(Lang.available().stream(), Stream.of("auto")), admin ? Stream.of("export") : Stream.empty()) : a[0].equals("join") ? Stream.of("blue", "red") : !admin ? Stream.empty() : a[0].equals("give") ? plugin.defs().items.keySet().stream() : a[0].equals("spawn") ? plugin.defs().vehicles.keySet().stream() : Stream.empty();
+            case 3 -> admin && a[0].equals("lang") && a[1].equals("export") ? Lang.available().stream() : admin && a[0].equals("give") ? Bukkit.getOnlinePlayers().stream().map(Player::getName) : Stream.empty();
             default -> Stream.empty();
         };
         String pre = a[a.length - 1].toLowerCase();

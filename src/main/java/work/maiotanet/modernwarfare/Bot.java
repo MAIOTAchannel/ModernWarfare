@@ -127,7 +127,7 @@ final class Bot extends Fighter {
             s.setTexturePatch(plugin.key("entity/soldier/" + side.name().toLowerCase() + "_" + kit.name().toLowerCase()));
             p.setSkinPatch(s);
             m.setPlayerProfile(p);
-            m.setCustomName(side.chat + name + ChatColor.GRAY + " [" + kit.label() + "]");
+            m.setCustomName(Lang.server(() -> side.chat + name + ChatColor.GRAY + " [" + kit.label() + "]"));       // 名札は皆が見るのでサーバーの言語
             m.setCustomNameVisible(true);
             m.addScoreboardTag("mw_bot");
         });
@@ -722,12 +722,15 @@ final class Bot extends Fighter {
         if (now > bail || f != null && c >= 0 && f[c] == Nav.FAR && !near) leaveVehicle();
     }
 
+    static final org.bukkit.NamespacedKey UNIFORM = new org.bukkit.NamespacedKey("modernwarfare", "uniform");
+
     static ItemStack uniform(Material m, Color c) {
         ItemStack st = new ItemStack(m);
         org.bukkit.inventory.meta.LeatherArmorMeta l = (org.bukkit.inventory.meta.LeatherArmorMeta) st.getItemMeta();
         l.setColor(c);
         l.setUnbreakable(true);
         l.setItemName(ChatColor.WHITE + Lang.t("bot.uniform"));
+        l.getPersistentDataContainer().set(UNIFORM, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
         st.setItemMeta(l);
         return st;
     }

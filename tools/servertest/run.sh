@@ -1,6 +1,6 @@
 #!/bin/bash
 # 使い方: tools/servertest/run.sh <段階...>  (reload は auto の後に自動で実行)
-#   ground air guns auto dog / arms0〜3 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false) / api (公開API・見本のアドオン・言語ファイル) / squad (ロビーの分隊と TAB の成績表)
+#   ground air guns auto dog / arms0〜3 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false) / api (公開API・見本のアドオン・言語ファイル) / squad (ロビーの分隊と TAB の成績表) / lang (プレイヤーごとの言語)
 # run/spigot-26.3.jar が必要。段階ごとに別フォルダ・別ポートで同時に動かす。 MW_LOBBY=1 で、ほかの段階でも待機ワールドを使う(フォルダを渡すと mw_lobby として写す)。
 set -e
 cd "$(dirname "$0")/../.."
@@ -22,7 +22,7 @@ one() {
   rm -rf "$d" && mkdir -p "$d/plugins/ModernWarfare"
   cp run/eula.txt "$d/"; sed "s/^server-port=.*/server-port=$port/" run/server.properties > "$d/server.properties"
   [[ "$ph" = cam* ]] && sed -i "s/^view-distance=.*/view-distance=24/" "$d/server.properties"
-  printf 'resource-pack:\n  send: true\n  required: false\n  url: ""\n  builtin: {enabled: true, bind: 127.0.0.1, port: %s, public-host: ""}\nbreak-blocks: false\nautonomous: {target-players: false}\nremote: {range: 400}\nvehicles: {max-per-player: 0}\nlobby: {enabled: %s, on-join: %s}\n' $((port+1000)) $([[ "$ph" = lobby* || "$ph" = squad || -n "$MW_LOBBY" ]] && echo true || echo false) $([ "$ph" = lobby ] && echo true || echo false) > "$d/plugins/ModernWarfare/config.yml"
+  printf 'resource-pack:\n  send: true\n  required: false\n  url: ""\n  builtin: {enabled: true, bind: 127.0.0.1, port: %s, public-host: ""}\nbreak-blocks: false\nautonomous: {target-players: false}\nremote: {range: 400}\nvehicles: {max-per-player: 0}\nlobby: {enabled: %s, on-join: %s}\n' $((port+1000)) $([[ "$ph" = lobby* || "$ph" = squad || "$ph" = lang || -n "$MW_LOBBY" ]] && echo true || echo false) $([ "$ph" = lobby ] && echo true || echo false) > "$d/plugins/ModernWarfare/config.yml"
   cp "$MW" build/MWTest.jar "$d/plugins/"
   if [ "$ph" = api ]; then
     sed -i '1i language: fr_fr' "$d/plugins/ModernWarfare/config.yml"

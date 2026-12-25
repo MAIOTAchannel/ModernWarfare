@@ -318,7 +318,7 @@ public final class Throwables implements Listener {
                     if (p.getUniqueId().equals(owner)) {
                         if (p.isSneaking()) {
                             m.remove();
-                            Items.giveOrDrop(p, plugin.items().create("landmine"));
+                            Lang.as(p, () -> Items.giveOrDrop(p, plugin.items().create("landmine")));
                             break;
                         }
                         continue;

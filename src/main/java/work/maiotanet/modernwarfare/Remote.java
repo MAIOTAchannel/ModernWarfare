@@ -132,10 +132,10 @@ final class Remote implements Listener {
             if (plugin.now() % 10 != 0) continue;
             double d = p.getWorld() == s.home.getWorld() ? p.getLocation().distance(s.home) : Double.MAX_VALUE;
             if (d > range) {
-                Items.hud(p, ChatColor.RED + Lang.t("remote.lost"));
+                Lang.as(p, () -> Items.hud(p, ChatColor.RED + Lang.t("remote.lost")));
                 p.leaveVehicle();
                 end(p);
-            } else if (d > range * 0.85) p.sendTitle("", ChatColor.RED + Lang.t("remote.weak"), 0, 15, 5);
+            } else if (d > range * 0.85) Lang.as(p, () -> p.sendTitle("", ChatColor.RED + Lang.t("remote.weak"), 0, 15, 5));
         }
     }
 

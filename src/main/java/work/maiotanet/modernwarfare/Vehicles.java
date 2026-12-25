@@ -222,7 +222,7 @@ public final class Vehicles implements Listener {
             if (!p.isOnline() || p.isDead() || p.isInsideVehicle() || moved(p, at, v)) return;
             if (air) {
                 p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 400, 0));
-                Items.hud(p, ChatColor.GREEN + Lang.t("vehicle.eject"));
+                Lang.as(p, () -> Items.hud(p, ChatColor.GREEN + Lang.t("vehicle.eject")));
                 return;
             }
             Location side = beside(v, at);

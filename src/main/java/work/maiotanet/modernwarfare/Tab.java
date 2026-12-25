@@ -43,12 +43,21 @@ final class Tab {
             if (x != null && x.fighters.get(p.getUniqueId()) instanceof Trooper t) show(x, t);
             else {
                 if (views.containsKey(p.getUniqueId())) clear(p.getUniqueId());
-                lobby(p);
+                Lang.as(p, () -> lobby(p));
             }
         }
     }
 
-    void show(Match x, Trooper t) {
+    void show(Match x, Trooper t) { Lang.as(t.player(), () -> draw(x, t)); }
+
+    /** 言語が変わった人の見出しは、次に必ず送り直す */
+    void relang(UUID id) {
+        lobby.remove(id);
+        View v = views.get(id);
+        if (v != null) v.runs = 0;
+    }
+
+    private void draw(Match x, Trooper t) {
         Player p = t.player();
         if (p == null) return;
         lobby.remove(t.id);

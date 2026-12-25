@@ -125,7 +125,7 @@ final class GameMenu implements Listener {
 
     /** 開いている分隊の画面を、今の状況に合わせる */
     void refreshParties() {
-        for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder() instanceof Menu m && m.party && game.fighter(p.getUniqueId()) == null) partyFill(m, p);
+        for (Player p : Bukkit.getOnlinePlayers()) if (p.getOpenInventory().getTopInventory().getHolder() instanceof Menu m && m.party && game.fighter(p.getUniqueId()) == null) Lang.as(p, () -> partyFill(m, p));
     }
 
     private void partyFill(Menu m, Player p) {
@@ -166,7 +166,7 @@ final class GameMenu implements Listener {
     void deploy(Player p) {
         Match x = game.match();
         if (x == null || !(x.fighter(p.getUniqueId()) instanceof Trooper t) || t.alive || t.down || x.phase != Match.Phase.PLAYING) return;
-        Menu m = menu(Chart.title(x.map, Lang.t("menu.deploy.title", t.side.label(), t.squad.name)));
+        Menu m = menu(Chart.title(x.map, Lang.t("menu.deploy.title", t.side.label(), t.squad.name())));
         m.match = x;
         m.trooper = t;
         m.chart = true;
@@ -193,7 +193,7 @@ final class GameMenu implements Listener {
         for (Flag g : x.flags) {
             String key = "flag" + g.key, no = !g.open ? Lang.t("menu.deploy.flag-closed") : g.owner == null ? Lang.t("menu.deploy.flag-neutral") : g.owner != t.side ? Lang.t("menu.deploy.flag-enemy") : g.contested() ? Lang.t("menu.deploy.flag-contested") : null;
             boolean ok = spawns.stream().anyMatch(s -> s.key().equals(key));
-            pin(m, p, t, Chart.slot(x.map, g.at), badge(g), Lang.t("menu.deploy.flag", g.key, g.name), key, ok, no == null && !ok ? Lang.t("menu.deploy.flag-blocked") : no);
+            pin(m, p, t, Chart.slot(x.map, g.at), badge(g), Lang.t("menu.deploy.flag", g.key, g.name()), key, ok, no == null && !ok ? Lang.t("menu.deploy.flag-blocked") : no);
         }
         for (Match.Spawn s : spawns) if (s.key().equals("base")) pin(m, p, t, Chart.slot(x.map, s.at()), Material.RED_BED, s.name(), "base", true, null);
         for (Fighter f : t.squad.members) {
@@ -222,7 +222,7 @@ final class GameMenu implements Listener {
         }
         }
         List<String> mates = new ArrayList<>();
-        mates.add(Lang.t("menu.squad.count", t.squad.name, t.squad.members.size()));
+        mates.add(Lang.t("menu.squad.count", t.squad.name(), t.squad.members.size()));
         for (Fighter f : t.squad.members) if (f != t) mates.add(f.label(x.phase == Match.Phase.PLAYING));
         mates.add(Lang.t("menu.squad.hint"));
         put(m, 51, icon(Material.WHITE_BANNER, Lang.t("menu.squad.button"), false, mates.toArray(String[]::new)), () -> squads(p));
@@ -374,7 +374,7 @@ final class GameMenu implements Listener {
             ItemStack st = game.loadouts().build(p.getUniqueId(), d.id());
             ItemMeta im = st.getItemMeta();
             List<String> l = new ArrayList<>();
-            l.add(ChatColor.GRAY + Armory.className(d.data().getString("class")) + "  " + d.data().getString("desc", ""));
+            l.add(ChatColor.GRAY + Armory.className(d.data().getString("class")) + "  " + d.desc());
             l.addAll(Stats.lines(Stats.gun(plugin, d.id(), ""), d.id().equals(cur) ? null : base));
             l.add(d.id().equals(cur) ? ChatColor.GREEN + Lang.t("common.selected") : ChatColor.YELLOW + Lang.t("common.click-select"));
             im.setLore(l);
@@ -417,11 +417,11 @@ final class GameMenu implements Listener {
             for (Fighter f : q.members) l.add((f == q.leader() ? "★ " : "・") + f.label(x.phase == Match.Phase.PLAYING) + ChatColor.GRAY + (f instanceof Bot ? " (NPC)" : "") + "  " + Lang.t("menu.squad.score", f.score));
             if (q.closed) l.add(Lang.t("menu.squad.no-npc"));
             Flag g = q.order != null ? q.order : q.goal;
-            if (g != null) l.add(Lang.t(q.order != null ? "menu.squad.order" : "menu.squad.goal", g.key, g.name));
+            if (g != null) l.add(Lang.t(q.order != null ? "menu.squad.order" : "menu.squad.goal", g.key, g.name()));
             l.add(t.squad == q ? Lang.t("menu.squad.member") : q.members.stream().allMatch(f -> f instanceof Trooper) && q.full() ? Lang.t("menu.squad.full") : ChatColor.YELLOW + (q.closed ? Lang.t("menu.squad.join") : Lang.t("menu.squad.join-swap")));
             if (i == 18) i = 27;            // 18〜26 は指示の段
             if (i > 44) break;
-            put(m, i++, icon(t.side.wool, Lang.t("menu.squad.name", q.name), t.squad == q, l.toArray(String[]::new)), () -> {
+            put(m, i++, icon(t.side.wool, Lang.t("menu.squad.name", q.name()), t.squad == q, l.toArray(String[]::new)), () -> {
                 if (t.down) { p.sendMessage(ChatColor.RED + Lang.t("menu.squad.downed")); return; }
                 if (x.assign(t, q)) p.playSound(p, "modernwarfare:gun.aim", SoundCategory.MASTER, 1, 1.2f); else p.sendMessage(ChatColor.RED + Lang.t("party.full"));
                 squads(p);
@@ -430,10 +430,10 @@ final class GameMenu implements Listener {
         if (t.squad != null && t.squad.leader() == t) {
             i = 18;
             put(m, i++, icon(Material.BARRIER, Lang.t("menu.squad.cancel"), t.squad.order == null, Lang.t("menu.squad.follow")), () -> { t.squad.order = null; t.squad.rethink = 0; squads(p); });
-            for (Flag g : x.flags) if (g.open) put(m, i++, icon(g.owner == null ? Material.WHITE_WOOL : g.owner.wool, Lang.t("menu.squad.go", g.key, g.name), t.squad.order == g,
+            for (Flag g : x.flags) if (g.open) put(m, i++, icon(g.owner == null ? Material.WHITE_WOOL : g.owner.wool, Lang.t("menu.squad.go", g.key, g.name()), t.squad.order == g,
                     g.owner == t.side ? Lang.t("menu.squad.defend") : Lang.t("menu.squad.attack")), () -> {
                 t.squad.order = g;
-                for (Fighter f : t.squad.members) if (f instanceof Trooper o && o.player() != null) o.player().sendMessage(ChatColor.GREEN + Lang.t("menu.squad.ordered", g.key, g.name));
+                for (Fighter f : t.squad.members) if (f instanceof Trooper o && o.player() != null) Lang.send(o.player(), () -> ChatColor.GREEN + Lang.t("menu.squad.ordered", g.key, g.name()));
                 squads(p);
             });
         } else put(m, 18, icon(Material.BOOK, Lang.t("menu.squad.leader-only"), false), null);
@@ -456,7 +456,7 @@ final class GameMenu implements Listener {
         if (r == null) return;
         java.util.UUID id = e.getWhoClicked().getUniqueId();
         Bukkit.getScheduler().runTask(plugin, () -> {       // 退出や終了の後に、古い画面の操作を実行しない
-            if (m.trooper == null || game.match() == m.match && m.match.fighter(id) == m.trooper) r.run();
+            if (m.trooper == null || game.match() == m.match && m.match.fighter(id) == m.trooper) Lang.as(Bukkit.getPlayer(id), r);
         });
     }
 }

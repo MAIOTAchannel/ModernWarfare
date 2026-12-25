@@ -19,7 +19,7 @@ abstract class Fighter {
     boolean down;
     int downAt, downUntil;
     double revive;                          // 蘇生の進み 0〜1
-    org.bukkit.entity.TextDisplay sign;
+    Sign sign;
     org.bukkit.util.Vector hurtFrom;       // 最後に撃ってきた相手の位置
 
     Fighter(UUID id, String name, Side side) {

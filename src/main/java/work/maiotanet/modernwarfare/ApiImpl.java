@@ -65,7 +65,7 @@ final class ApiImpl implements ModernWarfareApi, Listener {
 
     static MwTeam team(Side s) { return s == null ? null : s == Side.BLUE ? MwTeam.BLUE : MwTeam.RED; }
     private static Side side(MwTeam t) { return t == null ? null : t == MwTeam.BLUE ? Side.BLUE : Side.RED; }
-    private static MwMap map(MapDef d) { return new MwMap(d.id(), Lang.map(d), Lang.desc(d)); }
+    private static MwMap map(MapDef d) { return Lang.server(() -> new MwMap(d.id(), Lang.map(d), Lang.desc(d))); }
 
     private static void main() { if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("ModernWarfareApi must be used on the main thread"); }
 
@@ -81,13 +81,13 @@ final class ApiImpl implements ModernWarfareApi, Listener {
         @Override public int deaths() { return f.deaths; }
         @Override public int captures() { return f.captures; }
         @Override public int score() { return f.score; }
-        @Override public Optional<String> squad() { return Optional.ofNullable(f.squad).map(q -> q.name); }
+        @Override public Optional<String> squad() { return Optional.ofNullable(f.squad).map(q -> Lang.server(q::name)); }
         @Override public Optional<LivingEntity> entity() { return Optional.ofNullable(f.entity()); }
     }
 
     record FlagView(Flag g) implements MwFlag {
         @Override public String key() { return g.key; }
-        @Override public String name() { return g.name; }
+        @Override public String name() { return Lang.server(g::name); }
         @Override public Location location() { return g.at.clone(); }
         @Override public int radius() { return g.radius; }
         @Override public Optional<MwTeam> owner() { return Optional.ofNullable(ApiImpl.team(g.owner)); }
@@ -112,7 +112,7 @@ final class ApiImpl implements ModernWarfareApi, Listener {
     record VehicleView(ModernWarfarePlugin plugin, Vehicle v) implements MwVehicle {
         @Override public UUID id() { return v.id(); }
         @Override public String type() { return v.def().id(); }
-        @Override public String name() { return v.def().name(); }
+        @Override public String name() { return Lang.server(v.def()::name); }
         @Override public Location location() { return v.location(); }
         @Override public double health() { return Math.max(0, v.health()); }
         @Override public double maxHealth() { return v.def().health(); }
@@ -129,14 +129,14 @@ final class ApiImpl implements ModernWarfareApi, Listener {
     MwVehicle view(Vehicle v) { return new VehicleView(plugin, v); }
 
     // ------------------------------------------------------------ アイテムと車両
-    private static MwItem view(Defs.ItemDef d) { return new MwItem(d.id(), d.name(), d.data().getString("desc", ""), d.type(), d.category()); }
+    private static MwItem view(Defs.ItemDef d) { return Lang.server(() -> new MwItem(d.id(), d.name(), d.desc(), d.type(), d.category())); }
 
     @Override public Collection<MwItem> items() { return plugin.defs().items.values().stream().map(ApiImpl::view).toList(); }
     @Override public Optional<MwItem> item(String id) { return Optional.ofNullable(plugin.defs().items.get(id)).map(ApiImpl::view); }
     @Override public Optional<MwItem> item(ItemStack st) { return Optional.ofNullable(plugin.items().def(st)).map(ApiImpl::view); }
 
     @Override public ItemStack createItem(String id) {
-        ItemStack st = plugin.items().create(id);
+        ItemStack st = Lang.server(() -> plugin.items().create(id));
         if (st == null) throw new IllegalArgumentException("unknown item: " + id);
         return st;
     }
@@ -195,7 +195,8 @@ final class ApiImpl implements ModernWarfareApi, Listener {
     @Override public void register(Plugin owner, Consumer<ContentRegistry> c) { main(); plugin.content().register(owner, c); }
     @Override public void unregister(Plugin owner) { main(); plugin.content().unregister(owner); }
     @Override public String language() { return Lang.code(); }
-    @Override public String translate(String key, Object... a) { return Lang.t(key, a); }
+    @Override public String language(Player p) { main(); return Lang.of(p); }
+    @Override public String translate(String key, Object... a) { return Lang.server(() -> Lang.t(key, a)); }
 
     @EventHandler
     public void onDisable(PluginDisableEvent e) { if (e.getPlugin() != plugin) plugin.content().unregister(e.getPlugin()); }

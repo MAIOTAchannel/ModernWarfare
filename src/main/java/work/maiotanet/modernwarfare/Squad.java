@@ -8,9 +8,10 @@ final class Squad {
     static final int SIZE = 4;
     static final List<String> CODES = List.of("alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel",
             "india", "juliett", "kilo", "lima", "mike", "november", "oscar", "papa");
-    static String name(int i) { return Lang.t("squad.name." + CODES.get(i)); }
+    /** 見る人の言語の名前 */
+    String name() { return index < CODES.size() ? Lang.t("squad.name." + CODES.get(index)) : Lang.t("match.squad-number", index + 1); }
 
-    final String name;
+    final int index;
     final Side side;
     final List<Fighter> members = new ArrayList<>();
     Flag order;                 // 分隊長(プレイヤー)の指示
@@ -22,8 +23,8 @@ final class Squad {
     Party party;               // この分隊を予約しているロビーの分隊
     boolean closed;            // NPC を入れない
 
-    Squad(String name, Side side) {
-        this.name = name;
+    Squad(int index, Side side) {
+        this.index = index;
         this.side = side;
     }
 

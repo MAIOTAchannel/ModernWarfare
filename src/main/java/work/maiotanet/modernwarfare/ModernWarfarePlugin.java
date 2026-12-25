@@ -19,6 +19,8 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     private Gunsmith gunsmith;
     private Game game;
     private Stance stance;
+    private Languages languages;
+    Languages languages() { return languages; }
     Stance stance() { return stance; }
     private int tick;
 
@@ -40,11 +42,13 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         stance = new Stance(this);
         game = new Game(this);
         api = new ApiImpl(this);
+        languages = new Languages(this);
+        Lang.listen(this, languages);      // 入った人の言語を最初に決め直す
         for (Listener l : new Listener[]{items, ballistics, guns, throwables, vehicles, vehicles.remote(), dogs, packServer, gunsmith, stance, game, api}) {
-            getServer().getPluginManager().registerEvents(l, this);
+            Lang.listen(this, l);
         }
         Armory armory = new Armory(this);
-        getServer().getPluginManager().registerEvents(armory, this);
+        Lang.listen(this, armory);
         getCommand("mw").setExecutor(armory);
         getCommand("mw").setTabCompleter(armory);
         game.lobby().start();
@@ -120,6 +124,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         Lang.load(this);
         defs.load();
         guns.resetAll();
+        if (languages != null) languages.refreshAll();
     }
 
     public NamespacedKey key(String s) { return new NamespacedKey(this, s); }

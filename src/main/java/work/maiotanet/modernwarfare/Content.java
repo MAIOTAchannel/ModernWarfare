@@ -30,6 +30,8 @@ final class Content {
         return out;
     }
 
+    java.util.Set<String> locales() { return texts.stream().map(Text::locale).collect(java.util.stream.Collectors.toSet()); }
+
     void register(Plugin owner, Consumer<ContentRegistry> content) {
         if (owner == null || !owner.isEnabled()) throw new IllegalArgumentException("owner must be an enabled plugin");
         Batch b = new Batch(owner);

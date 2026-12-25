@@ -73,7 +73,7 @@ public final class RobotDogs implements Listener {
             x.setSilent(true);
             x.setPersistent(true);
             x.setRemoveWhenFarAway(false);
-            x.setCustomName(d.name());
+            x.setCustomName(Lang.server(d::name));
             if (owner != null) { x.setTamed(true); x.setOwner(owner); }
             x.getAttribute(Attribute.MAX_HEALTH).setBaseValue(d.health());
             x.getAttribute(Attribute.ARMOR).setBaseValue(8);

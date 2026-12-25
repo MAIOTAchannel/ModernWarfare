@@ -72,7 +72,7 @@ def data_keys():
 def check():
     ja, en, bad = read("ja_jp"), read("en_us"), []
     holes = lambda s: sorted(set(re.findall(r"\{\d\}", s)))
-    used, prefix = set(), set()
+    used, prefix = {"language.name"}, set()        # language.name は Lang が言語の表から直接読む
     for f in glob.glob(JAVA + "/*.java"):
         for n, line in enumerate(open(f, encoding="utf-8"), 1):
             code = re.sub(r"//(?=[^\"]*$).*|^\s*/?\*.*", "", line)

@@ -260,9 +260,9 @@ public final class Guns implements Listener {
         int n = 0;
         for (Player o : p.getWorld().getPlayers()) {
             boolean mate = o == p || o.getLocation().distanceSquared(p.getLocation()) < 25 && plugin.game().allied(p, o) && plugin.game().fighter(o) instanceof Trooper t && t.present();
-            if (!mate || !stock(o, 99)) continue;
+            if (!mate || !Lang.as(o, () -> stock(o, 99))) continue;
             n++;
-            Items.hud(o, ChatColor.GREEN + (o == p ? Lang.t("gun.resupply.done") : Lang.t("gun.resupply.by", p.getName())));
+            Lang.as(o, () -> Items.hud(o, ChatColor.GREEN + (o == p ? Lang.t("gun.resupply.done") : Lang.t("gun.resupply.by", p.getName()))));
         }
         if (n == 0) { Items.hud(p, ChatColor.GRAY + Lang.t("gun.resupply.full")); return; }
         p.getWorld().playSound(p.getLocation(), "modernwarfare:tool.supply", SoundCategory.PLAYERS, 1, 1);
@@ -384,22 +384,24 @@ public final class Guns implements Listener {
 
     void tick() {
         int now = plugin.now();
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            Defs.ItemDef d = plugin.items().held(p);
-            State s = states.get(p.getUniqueId());
-            boolean gun = d != null && d.type().equals("gun"), blocked = blocked(p);
-            if (s != null) {
-                if (s.aimSlot >= 0 && (d == null || !gun && !d.type().equals("binoculars") || s.aimSlot != p.getInventory().getHeldItemSlot() || blocked)) stopAim(p);
-                if (s.reloading != null && (!gun || !s.reloading.equals(d.id()))) s.reloading = null;
-                if (s.poseSlot >= 0 && (!gun || blocked || s.poseSlot != p.getInventory().getHeldItemSlot())) pose(p, s, 0);
-                if ((!gun || blocked) && !gunner(p)) lift(p, s);
-            }
-            hold(p);
-            if (s != null && s.healSlot >= 0) treat(p, s, d, now);
-            if (d == null || blocked) continue;
-            if (s != null && s.aimSlot >= 0) scope(p, d, now);
-            if (gun) tickGun(p, d, state(p), now);
+        for (Player p : Bukkit.getOnlinePlayers()) Lang.as(p, () -> tick(p, now));
+    }
+
+    private void tick(Player p, int now) {
+        Defs.ItemDef d = plugin.items().held(p);
+        State s = states.get(p.getUniqueId());
+        boolean gun = d != null && d.type().equals("gun"), blocked = blocked(p);
+        if (s != null) {
+            if (s.aimSlot >= 0 && (d == null || !gun && !d.type().equals("binoculars") || s.aimSlot != p.getInventory().getHeldItemSlot() || blocked)) stopAim(p);
+            if (s.reloading != null && (!gun || !s.reloading.equals(d.id()))) s.reloading = null;
+            if (s.poseSlot >= 0 && (!gun || blocked || s.poseSlot != p.getInventory().getHeldItemSlot())) pose(p, s, 0);
+            if ((!gun || blocked) && !gunner(p)) lift(p, s);
         }
+        hold(p);
+        if (s != null && s.healSlot >= 0) treat(p, s, d, now);
+        if (d == null || blocked) return;
+        if (s != null && s.aimSlot >= 0) scope(p, d, now);
+        if (gun) tickGun(p, d, state(p), now);
     }
 
     /** 武器のある乗り物を運転しているか */
@@ -649,7 +651,7 @@ public final class Guns implements Listener {
         if (p.isSneaking() && p.getOpenInventory().getType() != InventoryType.CHEST && p.hasPermission("modernwarfare.use")) {
             e.setCancelled(true);
             int slot = p.getInventory().getHeldItemSlot();
-            Bukkit.getScheduler().runTask(plugin, () -> { if (p.getInventory().getHeldItemSlot() == slot) plugin.gunsmith().open(p); });
+            Bukkit.getScheduler().runTask(plugin, () -> { if (p.getInventory().getHeldItemSlot() == slot) Lang.as(p, () -> plugin.gunsmith().open(p)); });
         }
     }
 

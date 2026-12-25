@@ -73,6 +73,7 @@ final class ApiPhase implements Listener {
 
     void run() {
         Bukkit.getPluginManager().registerEvents(this, t);
+        t.locale = "fr_fr";      // 同梱の訳が無い言語。サーバーの言語で表示される
         t.join();
         t.then(3, () -> {
             api = ModernWarfareApi.get();
@@ -88,7 +89,7 @@ final class ApiPhase implements Listener {
             t.check("アドオンの銃と戦車が入る", api.item("example_rifle").isPresent() && api.vehicleTypes().contains("example_tank") && api.item("example_rifle").get().name().equals("Prototype Rifle"), api.item("example_rifle"));
             ItemStack st = api.createItem("example_rifle");
             t.check("見た目は借りたモデル", "hk416".equals(st.getItemMeta().getItemModel().getKey()) && api.item(st).map(MwItem::id).orElse("").equals("example_rifle"), st.getItemMeta().getItemModel());
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mw lang fr_fr");
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mw lang export fr_fr");
         });
         File f = new File("plugins/ModernWarfare/lang/fr_fr.yml");
         t.then(3, () -> {
@@ -101,7 +102,7 @@ final class ApiPhase implements Listener {
             t.check("訳を足して reload すると変わる", api.item("m4a1").get().name().equals("Carabine M4A1 {0} 100%"), api.item("m4a1"));
             t.check("訳に無い行は英語で補う", api.translate("side.blue").equals("Blue Army"), api.translate("side.blue"));
             t.check("reload の後もアドオンの銃が残る", api.item("example_rifle").isPresent(), "");
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mw lang fr_fr");
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "mw lang export fr_fr");
             y = YamlConfiguration.loadConfiguration(f);
             t.check("書き出し直しても訳を消さず、欠けた行だけ足す", y.getString("item.m4a1.name").startsWith("Carabine") && y.contains("side.blue"), y.getString("side.blue"));
             try { java.nio.file.Files.writeString(f.toPath(), "a: [broken\n  : :"); } catch (java.io.IOException e) { throw new RuntimeException(e); }

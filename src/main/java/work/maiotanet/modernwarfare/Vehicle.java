@@ -324,7 +324,7 @@ public final class Vehicle {
         }
         effects();
         if (plugin.now() % 20 == 0) for (Player p : riders()) plugin.vehicles().strip(p);
-        if (d != null) hud(d);
+        if (d != null) Lang.as(d, () -> hud(d));
         if (sight && d != null && plugin.now() % 10 == 0) Nms.title(d, def.flies() ? Guns.POD : Guns.GUNNER);
     }
 
@@ -393,7 +393,7 @@ public final class Vehicle {
             if (!front || by == null || le instanceof org.bukkit.entity.Tameable || now - struck.getOrDefault(le.getUniqueId(), -100) < 10) continue;
             if (le instanceof Player p ? plugin.ballistics().friendly(p, by.getUniqueId()) : plugin.game().allied(by, le)) continue;
             struck.put(le.getUniqueId(), now);
-            Ballistics.crush(le, Math.abs(s) * 70, by, def.name());
+            Ballistics.crush(le, Math.abs(s) * 70, by, def::name);
             world().playSound(le.getLocation(), "minecraft:entity.player.attack.knockback", SoundCategory.PLAYERS, 1, 0.6f);
         }
         if (now % 200 == 0) struck.values().removeIf(t -> now - t > 100);

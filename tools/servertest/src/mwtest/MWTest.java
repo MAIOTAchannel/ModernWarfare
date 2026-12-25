@@ -43,9 +43,13 @@ public final class MWTest extends JavaPlugin {
     static final class FakeConnection extends Connection {
         final Map<UUID, Slot> tab = new HashMap<>();
         String header = "", footer = "";
+        /** この人に届いたチャットと、右の情報欄の題の書き換え */
+        final List<String> got = new ArrayList<>(), titles = new ArrayList<>();
 
         /** 届いた一覧のパケットを反映する。実際に符号化して、壊れた行も見つける */
         void record(Packet<?> packet) {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c && !c.overlay()) got.add(c.content().getString());
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetObjectivePacket o) titles.add(o.getDisplayName().getString());
             if (packet instanceof ClientboundPlayerInfoUpdatePacket u) {
                 infoPackets++;
                 try {
@@ -173,6 +177,7 @@ public final class MWTest extends JavaPlugin {
             case "guns" -> { join(); guns(); sounds("gun.rifle", "gun.suppressed", "gun.missile", "gun.reload_out", "gun.reload_in", "gun.aim", "hit.marker", "grenade.throw", "grenade.flash", "grenade.smoke", "grenade.detonator", "mine.place", "tool.medkit", "explosion.large"); }
             case "dog" -> { join(); dogFollow(); }
             case "api" -> new ApiPhase(this).run();
+            case "lang" -> new LangPhase(this).run();
             case "extra" -> { join(); extra(); }
             case "auto" -> { join(); auto(); sounds("gun.smg", "gun.gatling", "gun.laser", "dog.command", "explosion.small"); }
             default -> {
@@ -193,12 +198,18 @@ public final class MWTest extends JavaPlugin {
     }
 
     // ---- 擬似プレイヤー
+    /** これから入る偽プレイヤーのクライアントの言語 */
+    String locale = "ja_jp";
+    ClientInformation info(String language) {
+        ClientInformation d = ClientInformation.createDefault();
+        return new ClientInformation(language, d.viewDistance(), d.chatVisibility(), d.chatColors(), d.modelCustomisation(), d.mainHand(), d.textFilteringEnabled(), d.allowsListing(), d.particleStatus());
+    }
     void join() { join(true); }
     void join(boolean field) {
         then(1, () -> {
             MinecraftServer srv = MinecraftServer.getServer();
             GameProfile gp = new GameProfile(UUID.nameUUIDFromBytes("mwtest".getBytes()), "Tester");
-            sp = new ServerPlayer(srv, ((org.bukkit.craftbukkit.CraftWorld) w).getHandle(), gp, ClientInformation.createDefault());
+            sp = new ServerPlayer(srv, ((org.bukkit.craftbukkit.CraftWorld) w).getHandle(), gp, info(locale));
             srv.getPlayerList().placeNewPlayer(new FakeConnection(), sp, CommonListenerCookie.createInitial(gp, false));
             p = sp.getBukkitEntity();
             sp.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
@@ -1177,10 +1188,13 @@ public final class MWTest extends JavaPlugin {
     Player buddy, rival;
     Object party, mine, foe;
 
-    Player fake(String name) {
+    Player fake(String name) { return fake(name, x -> {}, locale); }
+    /** before は参加の前に行うこと */
+    Player fake(String name, java.util.function.Consumer<Player> before, String locale) {
         MinecraftServer srv = MinecraftServer.getServer();
         GameProfile gp = new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name);
-        ServerPlayer o = new ServerPlayer(srv, ((org.bukkit.craftbukkit.CraftWorld) w).getHandle(), gp, ClientInformation.createDefault());
+        ServerPlayer o = new ServerPlayer(srv, ((org.bukkit.craftbukkit.CraftWorld) w).getHandle(), gp, info(locale));
+        before.accept(o.getBukkitEntity());
         srv.getPlayerList().placeNewPlayer(new FakeConnection(), o, CommonListenerCookie.createInitial(gp, false));
         o.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         others.add(o);

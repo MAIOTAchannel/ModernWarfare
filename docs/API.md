@@ -83,6 +83,8 @@ player.getInventory().addItem(api.createItem("m4a1"));
 MwVehicle tank = api.spawnVehicle("m1a2", player.getLocation(), player.getUniqueId());
 tank.repair(200);
 
+String lang = api.language(player);   // "en_us" etc.; api.language() is the server language
+
 api.startMatch(player, "steppe", MwMode.CONQUEST, 32);
 api.match().ifPresent(m -> getLogger().info("Blue tickets: " + m.tickets(MwTeam.BLUE)));
 ```
@@ -103,6 +105,10 @@ They are in `work.maiotanet.modernwarfare.api.event`. Listen with Bukkit's `@Eve
 | `GunFireEvent` | A handheld gun is about to fire one shot | Yes |
 
 Cancellable events fire immediately. **All others arrive on the next tick**, after the game has finished processing, so you can safely call `stopMatch()`, give items or damage vehicles in the handler. Do not remove players from the match or remove vehicles inside a cancellable event; schedule that for the next tick.
+
+## Languages
+
+Each player can see the plugin in their own language. `api.language(player)` returns the one used for that player (their `/mw lang` choice, then their client's language, then the server's), and `api.language()` returns the server language. Names returned by the API and `api.translate(...)` are always in the server language.
 
 ## Add guns, vehicles and more
 

@@ -28,13 +28,16 @@ public final class Defs {
     public enum Homing { NONE, AIR, GROUND }
     public enum Drive { TRACKED, WHEELED, HELI, QUAD, PLANE, STATIC, AUTO, DOG }
 
-    public record Weapon(String id, String name, double damage, double vehicle, double explosion, double speed, double gravity,
+    public record Weapon(String id, String key, String name, double damage, double vehicle, double explosion, double speed, double gravity,
                          double spread, double rpm, int mag, int reload, int total, int life, int pellets, String model,
                          double modelScale, boolean trail, String beam, int burn, Homing homing, double lock, double turn,
                          double airburst, boolean drop, boolean flare, boolean suicide, String sound, float pitch, float volume,
                          double recoil, List<String> modes, double hip, double aim) {
-        static Weapon of(String id, ConfigurationSection s) {
-            return new Weapon(id, s.getString("name", id), s.getDouble("damage"), s.getDouble("vehicle"), s.getDouble("explosion"),
+        /** 見る人の言語の名前。key は訳の鍵 */
+        @Override public String name() { return Lang.or(key, name); }
+
+        static Weapon of(String id, String key, ConfigurationSection s) {
+            return new Weapon(id, key, s.getString("name", id), s.getDouble("damage"), s.getDouble("vehicle"), s.getDouble("explosion"),
                     s.getDouble("speed"), s.getDouble("gravity"), s.getDouble("spread"), Math.max(1, s.getDouble("rpm", 60)),
                     Math.max(1, s.getInt("mag", 1)), s.getInt("reload", 40), s.getInt("total", 0), s.getInt("life", 40),
                     Math.max(1, s.getInt("pellets", 1)), s.getString("model"), s.getDouble("model-scale", 1), s.getBoolean("trail"),
@@ -67,15 +70,21 @@ public final class Defs {
                              double turn, double turret, double pitchMin, double pitchMax, double elevate, int seats, boolean enclosed,
                              boolean remote, boolean traverseBody, boolean intercept, double range, double recon, double len, double wid,
                              double hei, List<Weapon> weapons, List<Vector> muzzles, List<Vector> pods, ModelInfo model) {
+        @Override public String name() { return Lang.or("item." + id + ".name", name); }
         boolean flies() { return drive == Drive.HELI || drive == Drive.QUAD || drive == Drive.PLANE; }
         boolean ground() { return drive == Drive.TRACKED || drive == Drive.WHEELED; }
         boolean fixed() { return drive == Drive.STATIC || drive == Drive.AUTO; }
     }
 
-    public record ItemDef(String id, String name, String type, String category, int stack, int amount, Map<Material, Integer> cost, ConfigurationSection data) {}
+    public record ItemDef(String id, String name, String type, String category, int stack, int amount, Map<Material, Integer> cost, ConfigurationSection data) {
+        @Override public String name() { return Lang.or("item." + id + ".name", name); }
+        String desc() { return Lang.or("item." + id + ".desc", data.getString("desc", "")); }
+    }
 
     /** 銃の部品。rates は倍率 */
     public record Attachment(String id, String name, String slot, String desc, List<String> classes, ConfigurationSection data) {
+        @Override public String name() { return Lang.or("attachment." + id + ".name", name); }
+        @Override public String desc() { return Lang.or("attachment." + id + ".desc", desc); }
         double rate(String k) { return data.getDouble(k, 1); }
     }
 
@@ -113,12 +122,12 @@ public final class Defs {
         }
         YamlConfiguration w = yaml("weapons.yml");
         for (String id : w.getKeys(false)) {
-            weapons.put(id, Weapon.of(id, section(w, id)));
+            weapons.put(id, Weapon.of(id, "weapon." + id + ".name", section(w, id)));
             raw.put(id, section(w, id));
         }
         YamlConfiguration g = yaml("guns.yml");         // 性能と品目を1行で書いた銃
         for (String id : g.getKeys(false)) {
-            weapons.put(id, Weapon.of(id, section(g, id)));
+            weapons.put(id, Weapon.of(id, "item." + id + ".name", section(g, id)));
             raw.put(id, section(g, id));
         }
         YamlConfiguration v = yaml("vehicles.yml");
@@ -196,7 +205,7 @@ public final class Defs {
                 Attachment a = attachments.get(id);
                 if (a != null && a.data().contains("sound")) out.set("sound", a.data().getString("sound"));
             }
-            return Weapon.of(gun, out);
+            return Weapon.of(gun, w.key(), out);
         });
     }
 
@@ -238,17 +247,14 @@ public final class Defs {
         return k != null ? k : plugin.key(base(id));
     }
 
-    /** ファイルの内容に、API で登録されたものと訳を重ねる。同じ ID はファイルが優先 */
+    /** ファイルの内容に、API で登録されたものを重ねる。同じ ID はファイルが優先。名前は表示のときに訳す */
     private YamlConfiguration yaml(String name) {
         YamlConfiguration y = file(name);
         for (Content.Entry e : plugin.content().of(name)) if (!y.contains(e.id())) y.createSection(e.id(), e.data());
         String kind = name.equals("weapons.yml") ? "weapon." : name.equals("attachments.yml") ? "attachment." : "item.";
         for (String id : y.getKeys(false)) {
             ConfigurationSection s = section(y, id);
-            for (String k : List.of("name", "desc")) {
-                String t = Lang.or(kind + id + "." + k, s.getString(k));
-                if (t != null) s.set(k, t);
-            }
+            for (String k : List.of("name", "desc")) Lang.data(kind + id + "." + k, s.getString(k));
             ModelInfo m = models.get(s.getString("base-model", ""));
             if (m != null && !models.containsKey(id)) models.put(id, new ModelInfo(id, m.kind, m.group, m.seat, m.scale, m.muzzle, m.sight, m.parts, m.mounts));
         }

@@ -101,6 +101,13 @@ public interface ModernWarfareApi {
     /** サーバーの言語設定("ja_jp" など)。 / The server's language setting. */
     String language();
 
-    /** 言語ファイルの文。鍵が無ければ鍵をそのまま返す。 / A line from the language files, or the key itself. */
+    /**
+     * そのプレイヤーに使っている言語("en_us" など)。本人が /mw lang で選んだもの、クライアントの言語、サーバーの言語の順に決まる。
+     * <p>The language used for that player: their /mw lang choice, then their client's language, then the server's.
+     * With {@code language-per-player: false} it is always {@link #language()}.
+     */
+    String language(Player player);
+
+    /** 言語ファイルの文(サーバーの言語)。鍵が無ければ鍵をそのまま返す。 / A line from the language files, or the key itself. */
     String translate(String key, Object... args);
 }

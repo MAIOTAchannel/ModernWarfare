@@ -140,7 +140,9 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 | `/mw give` / `/mw spawn` | Give an item / Spawn a vehicle |
 | `/mw pack` | Send the resource pack again |
 | `/mw list` / `/mw clear` / `/mw reload` | List / Remove all vehicles / Reload the settings |
-| `/mw lang <code>` | Write a language file to translate |
+| `/mw lang` | Show your language and the ones you can choose |
+| `/mw lang <code>` / `/mw lang auto` | Change your own language / Follow your client again |
+| `/mw lang export <code>` | Write a language file to translate (admin) |
 
 | Permission | Default | Description |
 | --- | --- | --- |
@@ -150,13 +152,16 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 | `modernwarfare.menu` | Everyone | Open the armory |
 | `modernwarfare.menu.match` | OP | Use `/mw menu` during a match |
 | `modernwarfare.free` | OP | Take items without materials |
-| `modernwarfare.admin` | OP | give / spawn / clear / reload / lang |
+| `modernwarfare.admin` | OP | give / spawn / clear / reload / lang export |
 
 ## Configuration
 
 Main settings in `config.yml`:
 
-- `language`: display language. `ja_jp` (Japanese, the default), `en_us` (English) or one you add
+- `language`: the server language. `ja_jp` (Japanese, the default), `en_us` (English) or one you add
+- `language-per-player`: whether each player sees their own language (on by default)
+
+A server updated from an older version does not get the `language` and `language-per-player` lines added to its `config.yml`. To change them, write them in yourself (without them the defaults apply).
 - `break-blocks`: whether explosions damage terrain (off by default)
 - `autonomous.target-players`: whether automatic weapons also target players who are not allies (off by default). Allies are the owner and players on the same scoreboard team
 - `remote.range`: how far away you can control unmanned vehicles
@@ -179,15 +184,17 @@ When you update from an older version, the existing `weapons.yml`, `vehicles.yml
 
 ## Adding a translation
 
-The language is set per server. Japanese and English are included. **For English, set `language: en_us` in `config.yml` and run `/mw reload`.**
+Each player sees the game in their own language. It is chosen in this order: the language they picked with `/mw lang <code>`, their client's language, then `language` in `config.yml`. A regional variant without its own translation uses the same language (`en_gb` uses `en_us`). With `language-per-player: false`, everyone sees `language`. Japanese and English are included.
 
-1. Run a command such as `/mw lang fr_fr`. It writes every line in English to `plugins/ModernWarfare/lang/fr_fr.yml`.
+Text that everyone reads at once, such as NPC name tags, and names returned by the API are in the server language. **For an English server, set `language: en_us` in `config.yml` and run `/mw reload`.**
+
+1. Run a command such as `/mw lang export fr_fr`. It writes every line in English to `plugins/ModernWarfare/lang/fr_fr.yml`.
 2. Translate the text on the right. `{0}` and `{1}` are replaced with values, and `&a` and `&7` are colors. Lines you leave out appear in English.
-3. Set `language: fr_fr` in `config.yml` and run `/mw reload`. Items already handed out keep their old names.
+3. Run `/mw reload`. Players whose client is in that language now see it (for the server language, also set `language: fr_fr` in `config.yml`). Item names in players' inventories are updated; items lying on the ground or in containers are updated when a player picks them up or closes the container.
 
 In any language other than Japanese, names and descriptions of guns, vehicles and items come from the language file. To change one, edit `lang/<code>.yml` instead of `guns.yml` and the like.
 
-When a new version adds text, run the same command again. It keeps your translations and adds only the missing lines. You can also change the included text: write it out with `/mw lang en_us` and edit it.
+When a new version adds text, run the same command again. It keeps your translations and adds only the missing lines. You can also change the included text: write it out with `/mw lang export en_us` and edit it.
 
 To have your translation included in the next version, send a pull request that adds it to `src/main/resources/lang/`.
 
