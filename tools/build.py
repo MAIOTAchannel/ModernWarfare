@@ -49,7 +49,7 @@ def load():
 
 
 def font(sz):
-    for n in ("meiryo.ttc", "YuGothM.ttc", "arial.ttf"):
+    for n in ("meiryo.ttc", "YuGothM.ttc", "arial.ttf", "NotoSansCJK-Regular.ttc"):      # 最後は Linux(GitHub Actions)用
         try:
             return ImageFont.truetype(n, sz)
         except OSError:
