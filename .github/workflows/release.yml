@@ -55,7 +55,7 @@ jobs:
           python-version: '3.13'
       - name: Install tools
         run: |
-          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg fonts-noto-cjk
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg fonts-dejavu-core
           pip install numpy==2.5.3 pillow==12.2.0 markdown==3.10.3
       - name: Build the resource pack
         run: |
