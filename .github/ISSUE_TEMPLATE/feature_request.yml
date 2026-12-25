@@ -1,0 +1,14 @@
+name: Feature request / 機能の要望
+description: Suggest a change / 改善したい点を提案する
+labels: [enhancement]
+body:
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do? / 実現したいこと
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How should it work? / 希望する動作

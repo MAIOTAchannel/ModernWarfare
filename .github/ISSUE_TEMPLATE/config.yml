@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Docs / 説明書
+    url: https://maiotachannel.github.io/ModernWarfare/docs/
+    about: Installation, configuration, translations and the API. / 導入、設定、翻訳、API の説明です。
+  - name: Questions and ideas / 質問と相談
+    url: https://github.com/MAIOTAchannel/ModernWarfare/discussions
+    about: Ask about setup, or share your server and add-ons. / 導入の相談や、サーバー・アドオンの紹介はこちらへ。
+  - name: Report a vulnerability privately / 脆弱性の非公開報告
+    url: https://github.com/MAIOTAchannel/ModernWarfare/security/advisories/new
+    about: Please keep security reports out of public issues. / 脆弱性の詳細は公開の Issue に書かないでください。

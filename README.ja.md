@@ -1,6 +1,6 @@
 # ModernWarfare
 
-[English](README.md) | **日本語**
+[English](README.md) | **日本語** | [サイトと説明書](https://maiotachannel.github.io/ModernWarfare/ja/)
 
 https://github.com/user-attachments/assets/df47370c-1b70-4465-9640-58c8c99cc1c9
 

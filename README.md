@@ -1,6 +1,6 @@
 # ModernWarfare
 
-**English** | [日本語](README.ja.md)
+**English** | [日本語](README.ja.md) | [Website and docs](https://maiotachannel.github.io/ModernWarfare/)
 
 https://github.com/user-attachments/assets/92e71649-918e-40f0-a260-de5edc5e0cc2
 
@@ -14,7 +14,7 @@ A Spigot plugin for large **64 vs 64** battles that players can join with an unm
 - A deploy screen where you pick your spawn on the map (a flag, a squadmate or a seat in a vehicle), and a minimap showing allies, squad and flags
 - Going prone, sliding, being downed and revived, squads and radio calls
 
-> **The in-game text is Japanese by default. For English, set `language: en_us` in `config.yml` and run `/mw reload`.**
+> **The in-game text follows each player's Minecraft language. English and Japanese are included.** Text that everyone reads at once, such as NPC name tags, is Japanese by default. For an English server, set `language: en_us` in `config.yml` and run `/mw reload`.
 
 | Black Earth Steppe | Arid Gorge |
 | --- | --- |
@@ -60,7 +60,7 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 | Vehicle equipment | `/mw garage`, or right click a vehicle in the armory |
 | Prone | Tap sneak twice, or `/mw prone` / Sneak or jump to get up. Reduces recoil and spread |
 | Slide | Sneak while sprinting (release to stop). Sneak again to go straight to prone |
-| Guided missiles | Aim and keep the target in view, then fire when 「捕捉」 (locked) appears |
+| Guided missiles | Aim and keep the target in view, then fire when "Locked" appears |
 | Grenades | Right click: throw / Sneak + right click: roll it at your feet |
 | C4 | Right click: place / Left click: detonate all |
 | Placing and boarding vehicles | Right click the ground to place / Right click the vehicle to board / Shift to get out |
@@ -87,7 +87,7 @@ Players first enter the **lobby world** `mw_lobby`. Their items and location are
 - Vehicle equipment (bottom left of the smithing table screen, or `/mw garage`): choose equipment in five slots for each vehicle. It carries over to matches. **Press Q while seated** in the vehicle yard to open the screen for that vehicle. Changes are applied to your placed vehicle at once.
 - Squads (the white banner item, `/mw squad`, or the `/mw play` screen): create a squad or join one (up to 4 players). The squad persists across matches and plays on the same team in the same squad. The leader can remove members and choose **whether NPCs fill the empty places**. With filling off, only members are in that squad (team sizes do not change; the NPCs form other squads). Leaving the server removes you from the squad, and if the leader leaves, the next member takes over. Your squad is shown below the Tab list.
 - The armory (`/mw menu`) is free here, and you take no damage.
-- Vehicle yard (225 × 204 blocks, with hills, earth banks and a runway): take out any vehicle and try it. In the lobby world, vehicles can only be placed inside this yard. To remove your own vehicle, sneak and right-click it, or use the "車両を片付ける" (clear vehicles) item.
+- Vehicle yard (225 × 204 blocks, with hills, earth banks and a runway): take out any vehicle and try it. In the lobby world, vehicles can only be placed inside this yard. To remove your own vehicle, sneak and right-click it, or use the "Remove vehicles" item.
 - When a match starts, everyone in the lobby joins automatically, and returns here when it ends.
 
 Open the match screen with `/mw play`. If no match is running, choose a map and mode to host one. Otherwise you join the current match.
@@ -264,7 +264,7 @@ The jar is written to `target/`. You need JDK 25, Maven, Python 3 and ffmpeg. Se
 - `tools/lang.py check`: finds missing lines and mismatched `{0}` in the language files
 - `examples/addon/`: example add-on that uses the API
 - `tools/camera/`: capture client and scene list for the trailer
-- `tools/servertest/run.sh <stage>`: automated tests on a real server. Stages: `ground air guns auto dog`, all guns `arms0` to `arms3`, all vehicles `motor0` to `motor7`, matches `warc_<map>` and `warb_<map>`, lobby `lobby` and `lobby2`, lobby squads and the Tab list `squad`, the public API, example add-on and language files `api`, movement `stance`, map overviews `chart`, 128-soldier load `bigc<map>`, match length `longc0<map>` (run in Git Bash, needs `run/spigot-26.3.jar`)
+- `tools/servertest/run.sh <stage>`: automated tests on a real server. Stages: `ground air guns auto dog`, all guns `arms0` to `arms9`, all vehicles `motor0` to `motor7`, matches `warc_<map>` and `warb_<map>`, lobby `lobby` and `lobby2`, lobby squads and the Tab list `squad`, the public API, example add-on and language files `api`, movement `stance`, map overviews `chart`, 128-soldier load `bigc<map>`, match length `longc0<map>` (run in Git Bash, needs `run/spigot-26.3.jar`)
 
 ## License
 

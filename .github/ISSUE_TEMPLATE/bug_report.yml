@@ -1,0 +1,41 @@
+name: Bug report / 不具合の報告
+description: Something does not work as described / 説明どおりに動かない
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / 起きたこと
+      description: Include what you expected instead. / 本来どうなるはずだったかも書いてください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 再現の手順
+      placeholder: |
+        1. /mw play
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ModernWarfare version / 版
+      placeholder: 1.1.0
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: Server / サーバー
+      description: The output of /version, and other plugins if relevant. / /version の結果と、関係しそうなほかのプラグイン。
+      placeholder: Spigot 26.3, Java 25
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Server log / サーバーのログ
+      description: Paste only the related part, and remove IP addresses and player names. / 関係する部分だけを貼り、IP アドレスとプレイヤー名は消してください。
+      render: text
