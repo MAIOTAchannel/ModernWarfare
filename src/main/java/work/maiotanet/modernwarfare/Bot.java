@@ -727,7 +727,7 @@ final class Bot extends Fighter {
         org.bukkit.inventory.meta.LeatherArmorMeta l = (org.bukkit.inventory.meta.LeatherArmorMeta) st.getItemMeta();
         l.setColor(c);
         l.setUnbreakable(true);
-        l.setItemName(ChatColor.WHITE + "所属色の戦闘服");
+        l.setItemName(ChatColor.WHITE + Lang.t("bot.uniform"));
         st.setItemMeta(l);
         return st;
     }

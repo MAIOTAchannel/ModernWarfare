@@ -26,7 +26,7 @@ Spigot **26.3**（Java 25）用の近代戦プラグインです。車両・航�
 
 ## 導入
 
-1. [Releases](../../releases/latest) の `ModernWarfare-1.0.3.jar` をサーバーの `plugins/` に入れて起動します。
+1. [Releases](../../releases/latest) の `ModernWarfare-1.1.0.jar` をサーバーの `plugins/` に入れて起動します。
 2. 参加したプレイヤーへ、リソースパックが自動で配られます。内蔵の配布サーバーは **TCP 8163** を使うので、外部公開するサーバーではこのポートも開放してください。
 3. ポートを開けられない場合は、`plugins/ModernWarfare/config.yml` の `resource-pack.url` に、別の場所へ置いたパックのURLを書きます。
    パック本体は Releases の `ModernWarfare-ResourcePack.zip` です。
@@ -137,6 +137,7 @@ Spigot **26.3**（Java 25）用の近代戦プラグインです。車両・航�
 | `/mw give` / `/mw spawn` | アイテムを渡す ／ 車両を直接出す |
 | `/mw pack` | リソースパックを再送する |
 | `/mw list` / `/mw clear` / `/mw reload` | 一覧 ／ 車両をすべて消す ／ 設定を読み直す |
+| `/mw lang <言語>` | 訳すための言語ファイルを書き出す |
 
 | 権限 | 既定 | 内容 |
 | --- | --- | --- |
@@ -146,12 +147,13 @@ Spigot **26.3**（Java 25）用の近代戦プラグインです。車両・航�
 | `modernwarfare.menu` | 全員 | 兵器庫を開く |
 | `modernwarfare.menu.match` | OP | 試合中にも `/mw menu` を使う |
 | `modernwarfare.free` | OP | 素材なしで取り出す |
-| `modernwarfare.admin` | OP | give / spawn / clear / reload |
+| `modernwarfare.admin` | OP | give / spawn / clear / reload / lang |
 
 ## 設定
 
 `config.yml` の主な項目です。
 
+- `language`: 表示する言語。`ja_jp`（日本語）か `en_us`（英語）、または自分で足した言語
 - `break-blocks`: 爆発で地形を壊すか（既定は壊さない）
 - `autonomous.target-players`: 自動兵器が、味方以外のプレイヤーも狙うか（既定は狙わない）。味方は所有者本人と、同じスコアボードチームのプレイヤー
 - `remote.range`: 無人機を操縦できる距離
@@ -171,6 +173,22 @@ Spigot **26.3**（Java 25）用の近代戦プラグインです。車両・航�
 発射音は `weapons.yml` の `sound`・`pitch`・`volume` で変えられます。`volume` × 16ブロックまで届きます。
 
 以前の版から更新するときは、`plugins/ModernWarfare/` の `weapons.yml`・`vehicles.yml`・`items.yml` が古いまま残り、新しい車両などが読み込まれません。性能値を編集していなければ、この3つを消して起動すると新しい内容で作り直されます。
+
+## 翻訳を足す
+
+言語はサーバーごとに1つです。日本語と英語が入っています。
+
+1. `/mw lang fr_fr` のように実行すると、`plugins/ModernWarfare/lang/fr_fr.yml` に英語の文がすべて書き出されます。
+2. 右側の文を訳します。`{0}` `{1}` には値が入り、`&a` `&7` は色です。訳さなかった行は英語で出ます。
+3. `config.yml` の `language` を `fr_fr` にして `/mw reload` を実行します。渡し済みのアイテムの名前は変わりません。
+
+版が上がって文が増えたら、同じコマンドをもう一度実行すると、訳した行を残したまま足りない行だけが加わります。同梱の日本語や英語の文を変えたいときも、`/mw lang ja_jp` で書き出して直せます。
+
+できた訳は、`src/main/resources/lang/` に加える Pull Request で送ってもらえると、次の版に入れられます。
+
+## API とアドオン
+
+ほかのプラグインから、アイテムや車両を出す、試合を開く、撃破などのイベントを受け取る、銃や車両を足す、といったことができます。アドオンは、この API を使う普通のプラグインとして作ります。Maven と Gradle の書き方を含めて [docs/API.ja.md](docs/API.ja.md) にまとめています。
 
 ## 制限
 
@@ -202,8 +220,10 @@ python tools/build.py --no-preview
 - `src/main/java/work/maiotanet/modernwarfare/maps/`: 対戦用の地図の生成
 - `tools/sounds.py`: 効果音の合成（`--sheet` を付けると波形一覧を `build/preview/_sounds.png` に出力）
 - `resourcepack/`: 生成されたリソースパックの中身（リポジトリには含まれません。`tools/build.py` で作られます）
+- `tools/lang.py check`: 言語ファイルの抜けと、`{0}` の不一致を調べる
+- `examples/addon/`: API を使うアドオンの見本
 - `tools/camera/`: 紹介動画の撮影用クライアントと台本
-- `tools/servertest/run.sh <段階>`: 実サーバーでの自動テスト。段階は `ground air guns auto dog`、全銃 `arms0`〜`arms3`、全車両 `motor0`〜`motor7`、対戦 `warc_<地図>` `warb_<地図>`、待機ワールド `lobby` `lobby2`、ロビーの分隊と TAB `squad`、姿勢 `stance`、地図の俯瞰図 `chart`、128人の負荷 `bigc<地図>`、試合の長さ `longc0<地図>`（Git Bashで実行。`run/spigot-26.3.jar` が必要）
+- `tools/servertest/run.sh <段階>`: 実サーバーでの自動テスト。段階は `ground air guns auto dog`、全銃 `arms0`〜`arms3`、全車両 `motor0`〜`motor7`、対戦 `warc_<地図>` `warb_<地図>`、待機ワールド `lobby` `lobby2`、ロビーの分隊と TAB `squad`、公開 API・見本のアドオン・言語ファイル `api`、姿勢 `stance`、地図の俯瞰図 `chart`、128人の負荷 `bigc<地図>`、試合の長さ `longc0<地図>`（Git Bashで実行。`run/spigot-26.3.jar` が必要）
 
 ## ライセンス
 

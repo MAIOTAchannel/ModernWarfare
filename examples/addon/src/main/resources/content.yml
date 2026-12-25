@@ -1,0 +1,8 @@
+# 書式は plugins/ModernWarfare の guns.yml / vehicles.yml / weapons.yml と同じ。base-model は見た目を借りる同梱の兵器
+# Same format as ModernWarfare's own yml files; base-model is the built-in weapon whose model is reused
+guns:
+  example_rifle: {base-model: hk416, name: 試作小銃, class: assault, desc: 見本のアドオンが加える小銃, ammo: rifle_mag, zoom: 0.45, modes: [auto, semi], damage: 6.5, vehicle: 3, speed: 15, gravity: 0.012, spread: 1.0, recoil: 0.5, rpm: 750, mag: 40, reload: 44, life: 14, sound: 'modernwarfare:gun.rifle', pitch: 0.95, volume: 3, cost: {IRON_INGOT: 14, REDSTONE: 3}}
+weapons:
+  example_cannon: {name: 試作戦車砲, damage: 34, vehicle: 420, explosion: 3.4, speed: 9, gravity: 0.02, spread: 0.2, rpm: 12, mag: 1, reload: 90, total: 40, life: 60, model: shell, sound: 'modernwarfare:gun.tank', pitch: 0.9, volume: 7}
+vehicles:
+  example_tank: {base-model: tank, name: 試作戦車, class: tank, desc: 見本のアドオンが加える戦車, type: tracked, health: 1800, armor: 28, speed: 0.5, turn: 2.6, turret: 4, pitch: [-20, 8], seats: 3, enclosed: true, hitbox: [7.4, 3.6, 2.6], weapons: [example_cannon], cost: {IRON_BLOCK: 40, DIAMOND: 8}}

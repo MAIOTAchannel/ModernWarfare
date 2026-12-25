@@ -27,7 +27,7 @@ final class Loadouts {
     void save() {
         if (!dirty) return;
         dirty = false;
-        try { y.save(file); } catch (IOException e) { plugin.getLogger().log(Level.WARNING, "loadouts.yml を保存できません", e); }
+        try { y.save(file); } catch (IOException e) { plugin.getLogger().log(Level.WARNING, Lang.t("log.core.loadouts-save"), e); }
     }
 
     Kit kit(UUID u) {

@@ -151,17 +151,17 @@ public final class Vehicles implements Listener {
     boolean enter(Player p, Vehicle v) {
         if (v.def().fixed() && v.def().seats() == 0) return false;
         if (plugin.game().fighter(p) instanceof Trooper t && t.down) return false;
-        if (v.target) { Items.hud(p, ChatColor.GRAY + "射撃用の標的です"); return false; }
+        if (v.target) { Items.hud(p, ChatColor.GRAY + Lang.t("vehicle.target")); return false; }
         Side mine = plugin.game().side(p), was = v.side;
         if (v.side != null || plugin.game().arena(v.world())) {
-            if (mine == null) { Items.hud(p, ChatColor.RED + "対戦用の車両です"); return false; }
-            if (v.side != mine && (v.crew != null || !v.riders().isEmpty())) { Items.hud(p, ChatColor.RED + "敵が乗っています"); return false; }
+            if (mine == null) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.match-only")); return false; }
+            if (v.side != mine && (v.crew != null || !v.riders().isEmpty())) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.enemy-aboard")); return false; }
         }
-        if (v.full()) { Items.hud(p, ChatColor.RED + "満席です"); return false; }
+        if (v.full()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.full")); return false; }
         if (ApiImpl.call(new work.maiotanet.modernwarfare.api.event.VehicleBoardEvent(plugin.api().view(v), p)).isCancelled() || v.removed()) return false;
         if (mine != null && (v.side != null || plugin.game().arena(v.world())) && v.side != mine) {        // 敵軍や中立の車両も、誰も乗っていなければ奪える
             v.side = mine;
-            if (was != null) p.sendMessage(ChatColor.GREEN + "敵軍の " + v.def().name() + " を奪いました");
+            if (was != null) p.sendMessage(ChatColor.GREEN + Lang.t("vehicle.captured", v.def().name()));
         }
         if (v.crew != null) v.crew.leaveVehicle();      // 味方の NPC は席を譲る
         plugin.guns().stopAim(p);
@@ -174,12 +174,12 @@ public final class Vehicles implements Listener {
 
     private void help(Player p, Vehicle v) {
         String s = switch (v.def().drive()) {
-            case TRACKED, WHEELED -> "W/S: 前後  A/D: 旋回  視線: 砲塔  左クリック/Space: 射撃  右クリック: 照準器  F: 武器切替";
-            case HELI, QUAD -> "W/S/A/D: 移動  視線: 旋回  Space: 上昇  Ctrl(ダッシュ): 下降  左クリック: 射撃  右クリック: 照準器  F: 武器切替";
-            case PLANE -> "W/S: 推力  視線: 操縦  速度が出たら上を向いて離陸  左クリック/Space: 射撃  右クリック: 照準器  F: 武器切替";
-            default -> "視線: 照準  左クリック/Space: 射撃  右クリック: 照準器";
+            case TRACKED, WHEELED -> Lang.t("vehicle.help.ground");
+            case HELI, QUAD -> Lang.t("vehicle.help.rotor");
+            case PLANE -> Lang.t("vehicle.help.plane");
+            default -> Lang.t("vehicle.help.gun");
         };
-        p.sendMessage(ChatColor.GREEN + "[" + v.def().name() + "] " + ChatColor.GRAY + s + "  Shift: 降りる");
+        p.sendMessage(ChatColor.GREEN + "[" + v.def().name() + "] " + ChatColor.GRAY + s + "  " + Lang.t("vehicle.help.exit"));
     }
 
     void setHidden(Player p, boolean on) {
@@ -222,7 +222,7 @@ public final class Vehicles implements Listener {
             if (!p.isOnline() || p.isDead() || p.isInsideVehicle() || moved(p, at, v)) return;
             if (air) {
                 p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 400, 0));
-                Items.hud(p, ChatColor.GREEN + "緊急脱出: パラシュート展開");
+                Items.hud(p, ChatColor.GREEN + Lang.t("vehicle.eject"));
                 return;
             }
             Location side = beside(v, at);
@@ -297,20 +297,20 @@ public final class Vehicles implements Listener {
                 else if (v.repair(d.data().getDouble("heal", 200))) {
                     Items.consumeHand(p);
                     p.getWorld().playSound(v.location(), "modernwarfare:tool.repair", SoundCategory.PLAYERS, 1, 1);
-                    Items.hud(p, ChatColor.GREEN + "修理: 耐久 " + Math.round(v.health()) + " / " + Items.num(v.def().health()));
-                } else Items.hud(p, ChatColor.GRAY + "損傷はありません");
+                    Items.hud(p, ChatColor.GREEN + Lang.t("vehicle.repaired", Math.round(v.health()), Items.num(v.def().health())));
+                } else Items.hud(p, ChatColor.GRAY + Lang.t("vehicle.undamaged"));
             }
             case "supply" -> {
                 p.setCooldown(p.getInventory().getItemInMainHand(), 20);
-                Items.hud(p, ChatColor.YELLOW + "弾薬箱は歩兵用です" + (plugin.game().arena(p.getWorld()) ? "。車両は補給地点の横に止めると補給できます" : ""));
+                Items.hud(p, ChatColor.YELLOW + Lang.t(plugin.game().arena(p.getWorld()) ? "vehicle.ammo-infantry-arena" : "vehicle.ammo-infantry"));
             }
             case "controller" -> {
-                if (!v.def().remote()) Items.hud(p, ChatColor.RED + "無人機ではありません");
+                if (!v.def().remote()) Items.hud(p, ChatColor.RED + Lang.t("vehicle.not-drone"));
                 else remote.link(p, v);
             }
             default -> {
-                if (v.def().remote()) Items.hud(p, ChatColor.YELLOW + "無人機コントローラーで右クリックすると接続できます");
-                else if (v.def().drive() == Defs.Drive.AUTO) Items.hud(p, ChatColor.GRAY + v.def().name() + ": 自動で警戒中  耐久 " + Math.round(v.health()));
+                if (v.def().remote()) Items.hud(p, ChatColor.YELLOW + Lang.t("vehicle.use-controller"));
+                else if (v.def().drive() == Defs.Drive.AUTO) Items.hud(p, ChatColor.GRAY + Lang.t("vehicle.auto-status", v.def().name(), Math.round(v.health())));
                 else if (enter(p, v) && controlling(p) == v) help(p, v);
             }
         }
@@ -318,10 +318,10 @@ public final class Vehicles implements Listener {
     }
 
     private void pack(Player p, Vehicle v) {
-        if (v.side != null || v.target || plugin.game().arena(v.world())) { Items.hud(p, ChatColor.RED + "対戦用の車両は収納できません"); return; }
-        if (!p.getUniqueId().equals(v.owner()) && !p.hasPermission("modernwarfare.admin")) { Items.hud(p, ChatColor.RED + "所有者だけが収納できます"); return; }
-        if (!v.riders().isEmpty()) { Items.hud(p, ChatColor.RED + "搭乗者がいるため収納できません"); return; }
-        if (v.airborne()) { Items.hud(p, ChatColor.RED + "着陸してから収納してください"); return; }
+        if (v.side != null || v.target || plugin.game().arena(v.world())) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.no-pack-match")); return; }
+        if (!p.getUniqueId().equals(v.owner()) && !p.hasPermission("modernwarfare.admin")) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.owner-only")); return; }
+        if (!v.riders().isEmpty()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.occupied")); return; }
+        if (v.airborne()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.land-first")); return; }
         ItemStack st = plugin.items().packed(v.def().id(), v.health(), v.def().health(), v.needsAmmo() ? v.ammo() : null);
         discard(v);
         Items.giveOrDrop(p, st);
@@ -365,7 +365,7 @@ public final class Vehicles implements Listener {
         int max = plugin.getConfig().getInt("vehicles.max-per-player");
         long own = all.values().stream().filter(x -> p.getUniqueId().equals(x.owner())).count() + plugin.dogs().owned(p.getUniqueId());
         if (max <= 0 || own < max || p.hasPermission("modernwarfare.admin")) return false;
-        Items.hud(p, ChatColor.RED + "設置数の上限(" + max + ")です");
+        Items.hud(p, ChatColor.RED + Lang.t("vehicle.max", max));
         return true;
     }
 
@@ -385,7 +385,7 @@ public final class Vehicles implements Listener {
         boolean clear = !at.clone().subtract(0, 0.1, 0).getBlock().isPassable();
         for (double a = -r; clear && a <= r; a += Math.max(0.5, r)) for (double b = -r; b <= r; b += Math.max(0.5, r)) for (double h = 1.2; h < Math.max(1.3, vd.hei()); h++)
             if (!at.clone().add(a, h, b).getBlock().isPassable()) clear = false;
-        if (!clear || active.stream().anyMatch(v -> v.world() == at.getWorld() && v.distance(at.toVector()) < r)) { p.sendMessage(ChatColor.RED + "目の前に置ける広さがありません。開けた平らな場所で試してください"); return false; }
+        if (!clear || active.stream().anyMatch(v -> v.world() == at.getWorld() && v.distance(at.toVector()) < r)) { p.sendMessage(ChatColor.RED + Lang.t("vehicle.no-room")); return false; }
         if (vd.drive() == Defs.Drive.DOG) plugin.dogs().create(at, p, null);
         else create(d.id(), at, p.getUniqueId(), null);
         p.getWorld().playSound(at, "modernwarfare:vehicle.place", SoundCategory.PLAYERS, 1, 1);
@@ -393,14 +393,14 @@ public final class Vehicles implements Listener {
     }
 
     private void place(Player p, Defs.ItemDef d, Block b, BlockFace face) {
-        if (plugin.game().arena(p.getWorld())) { Items.hud(p, ChatColor.RED + "対戦中は置けません"); return; }
+        if (plugin.game().arena(p.getWorld())) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.no-place-match")); return; }
         if (limited(p)) return;
         Location at = b.isPassable() ? b.getLocation().add(0.5, 0, 0.5) : b.getRelative(face).getLocation().add(0.5, face == BlockFace.UP ? b.getBoundingBox().getMaxY() - b.getY() - 1 : 0, 0.5);
         at.setYaw(p.getLocation().getYaw());
         Defs.VehicleDef vd = plugin.defs().vehicles.get(d.id());
         if (!plugin.game().lobby().allows(p, at, vd)) return;
         for (double h = 0.2; h < Math.max(1, vd.hei()); h++) {
-            if (!at.clone().add(0, h, 0).getBlock().isPassable()) { Items.hud(p, ChatColor.RED + "置く場所が狭すぎます"); return; }
+            if (!at.clone().add(0, h, 0).getBlock().isPassable()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.too-tight")); return; }
         }
         ItemStack hand = p.getInventory().getItemInMainHand();
         Double hp = plugin.items().storedHealth(hand);
@@ -466,7 +466,7 @@ public final class Vehicles implements Listener {
 
     void load() {
         read(YamlConfiguration.loadConfiguration(file()));
-        if (!unreadable.isEmpty()) plugin.getLogger().warning("ワールドか種類が見つからない車両 " + unreadable.size() + " 台は、保存データに残したまま読み飛ばしました");
+        if (!unreadable.isEmpty()) plugin.getLogger().warning(Lang.t("log.vehicle.unreadable", unreadable.size()));
     }
 
     /** 種類が後から登録されたら、読み飛ばしていた車両を戻す */
@@ -519,7 +519,7 @@ public final class Vehicles implements Listener {
             f.getParentFile().mkdirs();
             y.save(f);
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "車両データを保存できません", e);
+            plugin.getLogger().log(Level.SEVERE, Lang.t("log.vehicle.save-failed"), e);
         }
     }
 

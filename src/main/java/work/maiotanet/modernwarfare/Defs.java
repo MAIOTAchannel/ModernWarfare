@@ -108,7 +108,7 @@ public final class Defs {
         YamlConfiguration at = yaml("attachments.yml");
         for (String id : at.getKeys(false)) {
             ConfigurationSection s = section(at, id);
-            if (!SLOTS.contains(s.getString("slot", ""))) plugin.getLogger().warning("attachments.yml: " + id + " の slot が不明です");
+            if (!SLOTS.contains(s.getString("slot", ""))) plugin.getLogger().warning(Lang.t("log.core.bad-slot", id));
             else attachments.put(id, new Attachment(id, s.getString("name", id), s.getString("slot"), s.getString("desc", ""), s.getStringList("classes"), s));
         }
         YamlConfiguration w = yaml("weapons.yml");
@@ -126,13 +126,13 @@ public final class Defs {
             ConfigurationSection s = section(v, id);
             ModelInfo mi = models.get(id);
             if (mi == null) {
-                plugin.getLogger().warning("vehicles.yml: モデルの無い車両を無視します: " + id);
+                plugin.getLogger().warning(Lang.t("log.core.vehicle-no-model", id));
                 continue;
             }
             List<Weapon> ws = new ArrayList<>();
             for (String wid : s.getStringList("weapons")) {
                 if (weapons.containsKey(wid)) ws.add(weapons.get(wid));
-                else plugin.getLogger().warning("vehicles.yml: " + id + " の武器 " + wid + " は weapons.yml にありません");
+                else plugin.getLogger().warning(Lang.t("log.core.vehicle-bad-weapon", id, wid));
             }
             List<Double> hb = s.getDoubleList("hitbox");
             if (hb.size() < 3) hb = List.of(1.0, 1.0, 1.0);
@@ -155,7 +155,7 @@ public final class Defs {
             ConfigurationSection s = section(it, id);
             String type = s.getString("type", "ammo");
             if (type.equals("gun") && !weapons.containsKey(id)) {
-                plugin.getLogger().warning("items.yml: 銃 " + id + " の性能が weapons.yml にありません");
+                plugin.getLogger().warning(Lang.t("log.core.gun-no-stats", id));
                 continue;
             }
             String cat = switch (type) {
@@ -170,7 +170,7 @@ public final class Defs {
         for (String id : g.getKeys(false)) {
             ConfigurationSection s = section(g, id);
             if (models.containsKey(id)) items.put(id, new ItemDef(id, s.getString("name", id), "gun", "guns", 1, 1, cost(s, id), s));
-            else plugin.getLogger().warning("guns.yml: モデルの無い銃を無視します: " + id);
+            else plugin.getLogger().warning(Lang.t("log.core.gun-no-model", id));
         }
     }
 
@@ -216,7 +216,7 @@ public final class Defs {
         ConfigurationSection c = s.getConfigurationSection("cost");
         if (c != null) for (String k : c.getKeys(false)) {
             Material m = Material.matchMaterial(k);
-            if (m == null) plugin.getLogger().warning(id + ": 不明な素材 " + k);
+            if (m == null) plugin.getLogger().warning(Lang.t("log.core.bad-material", id, k));
             else out.put(m, c.getInt(k));
         }
         return out;
@@ -260,7 +260,7 @@ public final class Defs {
         if (!f.exists()) plugin.saveResource(name, false);
         YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
         if (y.getKeys(false).isEmpty()) {     // 書き間違いで読めない場合は同梱の値で動かす
-            plugin.getLogger().severe(name + " を読めないため、同梱の初期値を使います");
+            plugin.getLogger().severe(Lang.t("log.core.unreadable", name));
             try (Reader r = new InputStreamReader(plugin.getResource(name), StandardCharsets.UTF_8)) {
                 return YamlConfiguration.loadConfiguration(r);
             } catch (IOException e) {
@@ -294,7 +294,7 @@ public final class Defs {
                         o.has("mounts") ? Set.copyOf(o.getAsJsonObject("mounts").keySet()) : Set.of()));
             }
         } catch (IOException e) {
-            throw new IllegalStateException("models.json を読めません", e);
+            throw new IllegalStateException("Cannot read models.json", e);
         }
     }
 

@@ -38,13 +38,13 @@ public final class Gunsmith implements Listener {
 
     void open(Player p) {
         Defs.ItemDef d = plugin.items().held(p);
-        if (d == null || !d.type().equals("gun")) { Items.hud(p, ChatColor.RED + "銃を手に持ってください"); return; }
+        if (d == null || !d.type().equals("gun")) { Items.hud(p, ChatColor.RED + Lang.t("gunsmith.hold-gun")); return; }
         plugin.guns().lower(p);
         Menu m = new Menu();
         m.gun = d.id();
         m.slot = Defs.SLOTS.stream().filter(k -> !fit(d.id(), k).isEmpty()).findFirst().orElse("optic");
         m.hand = p.getInventory().getHeldItemSlot();
-        m.inv = Bukkit.createInventory(m, 54, "銃の部品と性能 - " + d.name());
+        m.inv = Bukkit.createInventory(m, 54, Lang.t("gunsmith.title", d.name()));
         fill(p, m);
         p.openInventory(m.inv);
     }
@@ -64,7 +64,7 @@ public final class Gunsmith implements Listener {
         ItemStack show = gun.clone();
         ItemMeta sm = show.getItemMeta();
         List<String> lore = new ArrayList<>(Stats.lines(now, cur.isEmpty() ? null : base));
-        if (!cur.isEmpty()) lore.add(ChatColor.DARK_GRAY + "▲▼ は部品なしとの差");
+        if (!cur.isEmpty()) lore.add(ChatColor.DARK_GRAY + Lang.t("gunsmith.diff-bare"));
         sm.setLore(lore);
         show.setItemMeta(sm);
         m.inv.setItem(0, show);
@@ -74,14 +74,14 @@ public final class Gunsmith implements Listener {
             int n = fit(m.gun, slot).size();
             boolean open = slot.equals(m.slot);
             ItemStack tab = icon(on != null ? Material.PAPER : n == 0 ? Material.GRAY_STAINED_GLASS_PANE : Material.WHITE_STAINED_GLASS_PANE, on == null ? null : on.id(), (open ? ChatColor.GREEN + "▶ " : ChatColor.YELLOW) + Defs.slot(slot),
-                    List.of(ChatColor.GRAY + (n == 0 ? "この銃には付けられません" : on == null ? "なし" : "装着中: " + on.name()), ChatColor.DARK_GRAY + "選べる部品 " + n + " 種類"));
+                    List.of(ChatColor.GRAY + (n == 0 ? Lang.t("gunsmith.cannot-fit") : on == null ? Lang.t("common.none") : Lang.t("gunsmith.fitted", on.name())), ChatColor.DARK_GRAY + Lang.t("gunsmith.choices", n)));
             if (open) glint(tab);
             m.inv.setItem(at, tab);
             if (n > 0) m.act.put(at, () -> { m.slot = slot; m.page = 0; fill(p, m); });
             at++;
         }
         if (cur.containsKey(m.slot)) {
-            m.inv.setItem(8, icon(Material.BARRIER, null, ChatColor.RED + Defs.slot(m.slot) + "を外す", List.of()));
+            m.inv.setItem(8, icon(Material.BARRIER, null, ChatColor.RED + Lang.t("gunsmith.remove", Defs.slot(m.slot)), List.of()));
             m.act.put(8, () -> put(p, m, null));
         }
         List<Defs.Attachment> all = fit(m.gun, m.slot);
@@ -92,17 +92,17 @@ public final class Gunsmith implements Listener {
             with.put(m.slot, a.id());
             List<String> l = new ArrayList<>();
             l.add(ChatColor.GRAY + a.desc());
-            if (a.data().contains("zoom")) l.add(ChatColor.GRAY + "倍率 " + Math.round(10 / Math.max(0.1, 1 - a.data().getDouble("zoom")) / 1.5) / 10.0 + "倍相当");
+            if (a.data().contains("zoom")) l.add(ChatColor.GRAY + Lang.t("gunsmith.zoom", Math.round(10 / Math.max(0.1, 1 - a.data().getDouble("zoom")) / 1.5) / 10.0));
             l.addAll(Stats.lines(Stats.gun(plugin, m.gun, join(with)), now).stream().filter(x -> x.contains("▲") || x.contains("▼")).toList());
-            l.add(on ? ChatColor.GREEN + "装着中 - クリックで外す" : ChatColor.YELLOW + "クリックで装着");
+            l.add(on ? ChatColor.GREEN + Lang.t("gunsmith.click-remove") : ChatColor.YELLOW + Lang.t("gunsmith.click-fit"));
             ItemStack st = icon(Material.PAPER, a.id(), (on ? ChatColor.GREEN : ChatColor.WHITE) + a.name(), l);
             if (on) glint(st);
             m.inv.setItem(9 + i, st);
             m.act.put(9 + i, () -> put(p, m, on ? null : a.id()));
         }
         int pages = Math.max(1, (all.size() + PAGE - 1) / PAGE);
-        if (m.page > 0) page(p, m, 45, "前へ", -1);
-        if (m.page + 1 < pages) page(p, m, 53, "次へ", 1);
+        if (m.page > 0) page(p, m, 45, Lang.t("common.prev"), -1);
+        if (m.page + 1 < pages) page(p, m, 53, Lang.t("common.next"), 1);
         if (pages > 1) m.inv.setItem(49, icon(Material.PAPER, null, ChatColor.WHITE + "" + (m.page + 1) + " / " + pages, List.of()));
     }
 

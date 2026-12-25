@@ -19,36 +19,39 @@ import java.util.List;
 final class Radio {
     /** side=true なら自軍の全員へ、false なら分隊へ */
     enum Call {
-        ATTACK("拠点を攻撃", Material.IRON_SWORD, false, 0, "視線の先の拠点へ向かわせる(分隊長)"),
-        DEFEND("拠点を防衛", Material.SHIELD, false, 1, "視線の先の拠点を守らせる(分隊長)"),
-        FOLLOW("ついて来て", Material.LEAD, false, 2, "NPC の分隊員があなたについて来る(分隊長)"),
-        HERE("ここに集合", Material.BEACON, false, 3, "視線の先に目印を出す"),
-        ENEMY("敵を発見", Material.SPYGLASS, true, 9, "視線の先の敵に目印を付ける。NPC も警戒する"),
-        ARMOR("敵の車両がいる", Material.MINECART, true, 10, "視線の先の敵車両に目印を付ける"),
-        DANGER("危険、下がれ", Material.TNT, true, 11, null),
-        MEDIC("衛生兵!", Material.GOLDEN_APPLE, true, 12, "自分の場所に目印を出す"),
-        BACKUP("援護して", Material.CROSSBOW, true, 13, "自分の場所に目印を出す"),
-        AMMO("弾薬が欲しい", Material.ARROW, true, 14, null),
-        RIDE("乗せて", Material.SADDLE, true, 15, null),
-        YES("了解", Material.LIME_DYE, false, 18, null),
-        NO("できない", Material.RED_DYE, false, 19, null),
-        WAIT("待って", Material.CLOCK, false, 20, null),
-        THANKS("ありがとう", Material.POPPY, true, 21, null),
-        SORRY("ごめん", Material.PAPER, true, 22, null),
-        NICE("ナイス", Material.FIREWORK_ROCKET, true, 23, null);
+        ATTACK(Material.IRON_SWORD, false, 0, true),
+        DEFEND(Material.SHIELD, false, 1, true),
+        FOLLOW(Material.LEAD, false, 2, true),
+        HERE(Material.BEACON, false, 3, true),
+        ENEMY(Material.SPYGLASS, true, 9, true),
+        ARMOR(Material.MINECART, true, 10, true),
+        DANGER(Material.TNT, true, 11, false),
+        MEDIC(Material.GOLDEN_APPLE, true, 12, true),
+        BACKUP(Material.CROSSBOW, true, 13, true),
+        AMMO(Material.ARROW, true, 14, false),
+        RIDE(Material.SADDLE, true, 15, false),
+        YES(Material.LIME_DYE, false, 18, false),
+        NO(Material.RED_DYE, false, 19, false),
+        WAIT(Material.CLOCK, false, 20, false),
+        THANKS(Material.POPPY, true, 21, false),
+        SORRY(Material.PAPER, true, 22, false),
+        NICE(Material.FIREWORK_ROCKET, true, 23, false);
 
-        final String text, desc;
         final Material icon;
         final boolean side;
         final int slot;
+        private final boolean described;
 
-        Call(String text, Material icon, boolean side, int slot, String desc) {
-            this.text = text;
+        Call(Material icon, boolean side, int slot, boolean described) {
             this.icon = icon;
             this.side = side;
             this.slot = slot;
-            this.desc = desc;
+            this.described = described;
         }
+
+        String text() { return Lang.t("radio.call-" + name().toLowerCase(java.util.Locale.ROOT) + ".text"); }
+        /** 説明の無い合図は null */
+        String desc() { return described ? Lang.t("radio.call-" + name().toLowerCase(java.util.Locale.ROOT) + ".desc") : null; }
     }
 
     private Radio() {}
@@ -57,7 +60,7 @@ final class Radio {
         Player p = t.player();
         int now = plugin.now();
         if (p == null || t.squad == null || x.phase != Match.Phase.PLAYING || !t.alive && !t.down) return;
-        if (now < t.radioAt) { Items.notice(p, ChatColor.GRAY + "少し待ってから送ってください"); return; }
+        if (now < t.radioAt) { Items.notice(p, ChatColor.GRAY + Lang.t("radio.wait")); return; }
         t.radioAt = now + 20;
         boolean lead = t.squad.leader() == t;
         String extra = "";
@@ -66,7 +69,7 @@ final class Radio {
             case ATTACK, DEFEND -> {
                 Flag g = look(x, p, c == Call.DEFEND ? f -> f.owner == t.side : f -> f.owner != t.side);
                 if (g == null) g = look(x, p, f -> true);
-                if (g == null) { Items.notice(p, ChatColor.RED + "争っている拠点がありません"); return; }
+                if (g == null) { Items.notice(p, ChatColor.RED + Lang.t("radio.no-flag")); return; }
                 extra = " " + g.key + " (" + g.name + ")";
                 if (lead) t.squad.order = g;
             }
@@ -75,7 +78,7 @@ final class Radio {
             case ENEMY, ARMOR -> {
                 Location at = c == Call.ENEMY ? enemy(plugin, x, t, p) : armor(plugin, x, t, p);
                 mark = at != null ? at : ground(p);
-                if (at == null && mark == null) extra = " (方角 " + compass(p) + ")";
+                if (at == null && mark == null) extra = " " + Lang.t("radio.bearing", compass(p));
                 if (mark != null) extra = "  " + compass(p) + " " + Math.round(mark.distance(p.getLocation())) + "m";
                 if (at != null) for (Squad q : x.squads.get(t.side)) if (q == t.squad || q.members.stream().anyMatch(f -> f.present() && f.location().distanceSquared(at) < 70 * 70)) { q.contact = at.toVector(); q.contactAt = now; }
             }
@@ -83,14 +86,14 @@ final class Radio {
             default -> { }
         }
         Flag near = x.flags.stream().filter(g -> g.open).min(Comparator.comparingDouble(g -> g.at.distanceSquared(p.getLocation()))).orElse(null);
-        if ((c == Call.MEDIC || c == Call.BACKUP || c == Call.RIDE || c == Call.AMMO) && near != null) extra = "  (拠点 " + near.key + " 付近)";
+        if ((c == Call.MEDIC || c == Call.BACKUP || c == Call.RIDE || c == Call.AMMO) && near != null) extra = "  " + Lang.t("radio.near", near.key);
         Collection<Trooper> to = x.troopers().stream().filter(o -> o.side == t.side && (c.side || o.squad == t.squad)).toList();
         for (Trooper o : to) if (o.player() != null) {
-            o.player().sendMessage((c.side ? t.side.chat + "[無線] " : ChatColor.GREEN + "[" + t.squad.name + "分隊] ") + ChatColor.WHITE + t.name + ": " + ChatColor.YELLOW + c.text + ChatColor.WHITE + extra);
+            o.player().sendMessage((c.side ? t.side.chat + Lang.t("radio.tag-side") + " " : ChatColor.GREEN + Lang.t("radio.tag-squad", t.squad.name) + " ") + ChatColor.WHITE + t.name + ": " + ChatColor.YELLOW + c.text() + ChatColor.WHITE + extra);
             o.player().playSound(o.player(), "modernwarfare:remote.link", SoundCategory.MASTER, 0.5f, 1.5f);
         }
         if (mark == null) return;
-        TextDisplay d = x.rescue.sign(mark, (c == Call.ENEMY || c == Call.ARMOR ? ChatColor.RED + "▼ " : ChatColor.YELLOW + "◆ ") + c.text, to);
+        TextDisplay d = x.rescue.sign(mark, (c == Call.ENEMY || c == Call.ARMOR ? ChatColor.RED + "▼ " : ChatColor.YELLOW + "◆ ") + c.text(), to);
         Bukkit.getScheduler().runTaskLater(plugin, d::remove, c == Call.HERE ? 400 : 160);
     }
 
@@ -132,10 +135,10 @@ final class Radio {
         return r == null ? null : r.getHitPosition().toLocation(p.getWorld()).add(0, 1.5, 0);
     }
 
-    private static String compass(Player p) { return List.of("南", "南西", "西", "北西", "北", "北東", "東", "南東").get(Math.floorMod(Math.round(p.getLocation().getYaw() / 45), 8)); }
+    private static String compass(Player p) { return Lang.t("radio.dir." + List.of("south", "southwest", "west", "northwest", "north", "northeast", "east", "southeast").get(Math.floorMod(Math.round(p.getLocation().getYaw() / 45), 8))); }
 
     static Call find(String s) {
-        for (Call c : Call.values()) if (c.name().equalsIgnoreCase(s) || c.text.equals(s)) return c;
+        for (Call c : Call.values()) if (c.name().equalsIgnoreCase(s) || c.text().equals(s)) return c;
         return null;
     }
 }

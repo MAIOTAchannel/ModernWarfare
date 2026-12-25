@@ -112,7 +112,7 @@ public final class Throwables implements Listener {
     void detonate(Player p) {
         int n = 0;
         for (Thrown t : thrown) if (!t.dead && t.def.id().equals("c4") && t.owner.getUniqueId().equals(p.getUniqueId())) { t.fuse = ++n * 2; }
-        Items.hud(p, n > 0 ? ChatColor.RED + "起爆 (" + n + ")" : ChatColor.GRAY + "設置済みのC4はありません");
+        Items.hud(p, n > 0 ? ChatColor.RED + Lang.t("throwable.detonate", n) : ChatColor.GRAY + Lang.t("throwable.no-c4"));
         p.playSound(p, "modernwarfare:grenade.detonator", SoundCategory.PLAYERS, 1, 1);
     }
 

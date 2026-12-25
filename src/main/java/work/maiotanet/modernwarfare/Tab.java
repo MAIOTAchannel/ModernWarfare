@@ -112,14 +112,14 @@ final class Tab {
         }
         Party q = game.party(id);
         String foot;
-        if (q == null) foot = ChatColor.GRAY + "分隊なし\n" + ChatColor.YELLOW + "白い旗(分隊を組む)を右クリック、または /mw squad";
+        if (q == null) foot = ChatColor.GRAY + Lang.t("tab.no-party");
         else {
             List<String> l = new ArrayList<>();
             for (UUID u : q.members) l.add((u.equals(q.leader()) ? "★" : "") + Bukkit.getOfflinePlayer(u).getName());
-            foot = ChatColor.GREEN + "分隊: " + ChatColor.WHITE + String.join(", ", l) + "\n" + ChatColor.GRAY + (q.fill ? "足りない分は NPC で補う" : "NPC で補わない");
+            foot = ChatColor.GREEN + Lang.t("tab.party", String.join(", ", l), Lang.t(q.fill ? "party.fill" : "party.no-fill"));
         }
         if (foot.equals(lobby.put(id, foot))) return;
-        p.setPlayerListHeaderFooter(ChatColor.GOLD + "待機ワールド", foot);
+        p.setPlayerListHeaderFooter(ChatColor.GOLD + Lang.t("tab.lobby"), foot);
     }
 
     private static UUID uuid(String s) { return UUID.nameUUIDFromBytes(("mw_tab" + s).getBytes(StandardCharsets.UTF_8)); }
@@ -140,8 +140,8 @@ final class Tab {
             List<Fighter> l = teams.get(s);
             l.sort(Comparator.comparingInt((Fighter f) -> own && f.squad == me.squad ? 0 : 1).thenComparingInt(f -> -f.score).thenComparingInt(f -> -f.kills).thenComparing(f -> f.name));
             int end = out.size() + ROWS;
-            String head = s.chat + "" + ChatColor.BOLD + s.label() + ChatColor.RESET + ChatColor.WHITE + (x.phase == Match.Phase.ENDED ? " " + l.size() + "人" : " 生存 " + l.stream().filter(f -> f.alive).count() + "/" + l.size());
-            if (x.tickets.containsKey(s)) head += "  戦力 " + (x.mode == Match.Mode.BREAKTHROUGH && s == Side.RED ? "防衛" : String.valueOf((int) Math.ceil(x.tickets.get(s))));
+            String head = s.chat + "" + ChatColor.BOLD + s.label() + ChatColor.RESET + ChatColor.WHITE + " " + (x.phase == Match.Phase.ENDED ? Lang.t("tab.players", l.size()) : Lang.t("tab.alive", l.stream().filter(f -> f.alive).count(), l.size()));
+            if (x.tickets.containsKey(s)) head += "  " + Lang.t("tab.tickets", x.mode == Match.Mode.BREAKTHROUGH && s == Side.RED ? Lang.t("tab.defend") : String.valueOf((int) Math.ceil(x.tickets.get(s))));
             out.add(row(uuid("head" + s), null, 0, out.size(), head));
             int pages = 1, page = 0;
             List<Fighter> shown = l;
@@ -160,7 +160,7 @@ final class Tab {
                         f.mark(own, playing) + " " + name + (f instanceof Bot ? ChatColor.GRAY + " NPC" : "") + ChatColor.WHITE + "  " + f.kills + "/" + f.deaths + "  " + ChatColor.YELLOW + f.score));
             }
             while (out.size() < end - 1) out.add(row(uuid("blank" + out.size()), null, 0, out.size(), ""));
-            if (pages > 1) out.add(row(uuid("more" + s), null, 0, out.size(), ChatColor.GRAY + "ページ " + (page + 1) + "/" + pages + " (自動で切り替え)"));
+            if (pages > 1) out.add(row(uuid("more" + s), null, 0, out.size(), ChatColor.GRAY + Lang.t("tab.page", page + 1, pages)));
             while (out.size() < end) out.add(row(uuid("blank" + out.size()), null, 0, out.size(), ""));
         }
         return out;
@@ -168,17 +168,16 @@ final class Tab {
 
     private String head(Match x) {
         String state = switch (x.phase) {
-            case LOADING -> "準備中";
-            case PLAYING -> { int left = x.timeLeft(); yield "残り " + left / 60 + ":" + String.format("%02d", left % 60); }
-            case ENDED -> x.winner == null ? "終了" : x.winner.text() + ChatColor.WHITE + " の勝ち";
+            case LOADING -> Lang.t("tab.loading");
+            case PLAYING -> { int left = x.timeLeft(); yield Lang.t("tab.time", left / 60, String.format("%02d", left % 60)); }
+            case ENDED -> x.winner == null ? Lang.t("tab.ended") : Lang.t("tab.winner", x.winner.text());
         };
         return ChatColor.GOLD + x.mode.label() + ChatColor.WHITE + "  " + Lang.map(x.map) + "\n" + state;
     }
 
     private String foot(Trooper t) {
-        return ChatColor.WHITE + "あなた: " + t.kills + " 撃破 / " + t.deaths + " 戦死 / " + t.score + " 点 / " + t.captures + " 制圧\n"
-                + ChatColor.GRAY + "列は 撃破/戦死  得点\n"
-                + ChatColor.GREEN + "●" + ChatColor.GRAY + " 生存  " + ChatColor.YELLOW + "✚" + ChatColor.GRAY + " 仮死(味方)  "
-                + ChatColor.DARK_GRAY + "✖" + ChatColor.GRAY + " 戦死・出撃待ち  ● 準備中";
+        return ChatColor.WHITE + Lang.t("tab.you", t.kills, t.deaths, t.score, t.captures) + "\n"
+                + ChatColor.GRAY + Lang.t("tab.columns") + "\n"
+                + Lang.t("tab.legend");
     }
 }

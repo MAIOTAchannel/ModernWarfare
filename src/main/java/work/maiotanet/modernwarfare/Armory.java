@@ -22,6 +22,7 @@ import org.bukkit.util.Vector;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -85,7 +86,7 @@ public final class Armory implements Listener, TabExecutor {
         if (tabs.size() < 2) tabs = List.of();
         m.cat = cat;
         m.cls = tabs.isEmpty() ? null : tabs.contains(wish) ? wish : tabs.getFirst();
-        m.inv = Bukkit.createInventory(m, 54, "兵器庫 - " + Lang.t("category." + cat));
+        m.inv = Bukkit.createInventory(m, 54, Lang.t("armory.title", Lang.t("category." + cat)));
         int i = 0;
         for (Map.Entry<String, String> c : CATS.entrySet()) {
             ItemStack st = plugin.items().create(c.getValue());
@@ -123,16 +124,16 @@ public final class Armory implements Listener, TabExecutor {
             if (d.type().equals("gun") && base != null && !held.id().equals(d.id())) {
                 lore.removeIf(x -> x.contains("|||"));
                 lore.addAll(d.data().getString("desc", "").isEmpty() ? 0 : 1, Stats.lines(Stats.gun(plugin, d.id(), ""), base));
-                lore.add(ChatColor.DARK_GRAY + "▲▼ は手に持っている " + held.name() + " との差");
+                lore.add(ChatColor.DARK_GRAY + Lang.t("armory.diff-held", held.name()));
             }
             lore.add("");
-            if (free) lore.add(ChatColor.GREEN + "クリックで受け取る");
+            if (free) lore.add(ChatColor.GREEN + Lang.t("armory.take"));
             else {
-                lore.add(ChatColor.WHITE + "必要な素材:");
-                d.cost().forEach((k, n) -> lore.add((p.getInventory().containsAtLeast(new ItemStack(k), n) ? ChatColor.GREEN : ChatColor.RED) + "・" + materialName(k) + " ×" + n));
-                lore.add(ChatColor.YELLOW + "クリックで製造");
+                lore.add(ChatColor.WHITE + Lang.t("armory.materials"));
+                d.cost().forEach((k, n) -> lore.add((p.getInventory().containsAtLeast(new ItemStack(k), n) ? ChatColor.GREEN : ChatColor.RED) + Lang.t("armory.material-line", materialName(k), n)));
+                lore.add(ChatColor.YELLOW + Lang.t("armory.craft"));
             }
-            if (d.type().equals("vehicle")) lore.add(ChatColor.AQUA + "Shift+クリックで目の前に出す");
+            if (d.type().equals("vehicle")) lore.add(ChatColor.AQUA + Lang.t("armory.summon"));
             im.setLore(lore);
             st.setItemMeta(im);
             m.slots.put(s, d.id());
@@ -142,27 +143,7 @@ public final class Armory implements Listener, TabExecutor {
     }
 
     private static String materialName(Material m) {
-        return switch (m) {
-            case IRON_INGOT -> "鉄インゴット";
-            case IRON_BLOCK -> "鉄ブロック";
-            case DIAMOND -> "ダイヤモンド";
-            case REDSTONE -> "レッドストーン";
-            case REDSTONE_BLOCK -> "レッドストーンブロック";
-            case GUNPOWDER -> "火薬";
-            case GLASS -> "ガラス";
-            case TNT -> "TNT";
-            case STRING -> "糸";
-            case LEATHER -> "革";
-            case COAL -> "石炭";
-            case STICK -> "棒";
-            case OAK_PLANKS -> "オークの板材";
-            case COPPER_INGOT -> "銅インゴット";
-            case GLOWSTONE_DUST -> "グロウストーンダスト";
-            case BLAZE_POWDER -> "ブレイズパウダー";
-            case WHITE_WOOL -> "白色の羊毛";
-            case GOLDEN_APPLE -> "金のリンゴ";
-            default -> m.name().toLowerCase();
-        };
+        return Lang.or("material." + m.name().toLowerCase(Locale.ROOT), m.name().toLowerCase());
     }
 
     private boolean free(Player p) { return p.hasPermission("modernwarfare.free") || Items.infinite(p) || plugin.game().lobby().holds(p); }
@@ -184,7 +165,7 @@ public final class Armory implements Listener, TabExecutor {
         if (!free(p)) {
             for (Map.Entry<Material, Integer> c : d.cost().entrySet()) {
                 if (!p.getInventory().containsAtLeast(new ItemStack(c.getKey()), c.getValue())) {
-                    p.sendMessage(ChatColor.RED + "素材が足りません: " + materialName(c.getKey()) + " ×" + c.getValue());
+                    p.sendMessage(ChatColor.RED + Lang.t("armory.short", materialName(c.getKey()), c.getValue()));
                     p.playSound(p, "entity.villager.no", SoundCategory.PLAYERS, 0.6f, 1);
                     return;
                 }
@@ -212,27 +193,27 @@ public final class Armory implements Listener, TabExecutor {
         boolean admin = s.hasPermission("modernwarfare.admin");
         switch (sub) {
             case "menu" -> {
-                if (!(s instanceof Player p)) return msg(s, "ゲーム内で使ってください");
-                if (!p.hasPermission("modernwarfare.menu")) return msg(s, "権限がありません");
+                if (!(s instanceof Player p)) return msg(s, Lang.t("common.in-game-only"));
+                if (!p.hasPermission("modernwarfare.menu")) return msg(s, Lang.t("common.no-permission"));
                 if (plugin.game().fighter(p) instanceof Trooper t && t.entered) {          // 対戦中は、権限のある人だけが車両を受け取れる
-                    if (!p.hasPermission("modernwarfare.menu.match")) return msg(s, "試合中は使えません。出撃画面は /mw play で開けます");
+                    if (!p.hasPermission("modernwarfare.menu.match")) return msg(s, Lang.t("command.menu-in-match"));
                     plugin.game().menu().motorpool(p);
                     return true;
                 }
                 open(p, "guns", null);
             }
             case "play", "join", "leave", "squad", "s", "lobby", "prone", "radio", "r" -> {
-                if (!(s instanceof Player p)) return msg(s, "ゲーム内で使ってください");
-                if (!p.hasPermission("modernwarfare.play")) return msg(s, "権限がありません");
+                if (!(s instanceof Player p)) return msg(s, Lang.t("common.in-game-only"));
+                if (!p.hasPermission("modernwarfare.play")) return msg(s, Lang.t("common.no-permission"));
                 switch (sub) {
                     case "join" -> plugin.game().join(p, a.length > 1 && a[1].equalsIgnoreCase("blue") ? Side.BLUE : a.length > 1 && a[1].equalsIgnoreCase("red") ? Side.RED : null);
-                    case "leave" -> { if (!plugin.game().leave(p) && !plugin.game().lobby().leave(p)) return msg(s, "試合にも待機ワールドにもいません"); }
-                    case "lobby" -> { if (plugin.game().fighter(p) != null) return msg(s, "試合中です。/mw leave で抜けてください"); if (!plugin.game().lobby().enter(p)) return msg(s, "待機ワールドへ移れません"); }
+                    case "leave" -> { if (!plugin.game().leave(p) && !plugin.game().lobby().leave(p)) return msg(s, Lang.t("command.not-in-match-or-lobby")); }
+                    case "lobby" -> { if (plugin.game().fighter(p) != null) return msg(s, Lang.t("command.lobby-in-match")); if (!plugin.game().lobby().enter(p)) return msg(s, Lang.t("command.lobby-failed")); }
                     case "prone" -> plugin.stance().toggle(p);
                     case "radio", "r" -> {
-                        if (!(plugin.game().fighter(p) instanceof Trooper t) || !t.entered) return msg(s, "試合に参加していません");
+                        if (!(plugin.game().fighter(p) instanceof Trooper t) || !t.entered) return msg(s, Lang.t("command.not-joined"));
                         Radio.Call call = a.length > 1 ? Radio.find(a[1]) : null;
-                        if (a.length > 1 && call == null) return msg(s, "使える合図: " + String.join(" ", Stream.of(Radio.Call.values()).map(x -> x.name().toLowerCase()).toList()));
+                        if (a.length > 1 && call == null) return msg(s, Lang.t("command.radio-calls", String.join(" ", Stream.of(Radio.Call.values()).map(x -> x.name().toLowerCase()).toList())));
                         if (call == null) plugin.game().menu().radio(p); else Radio.send(plugin, plugin.game().match(), t, call);
                     }
                     case "squad" -> { if (plugin.game().fighter(p) == null) plugin.game().menu().party(p); else plugin.game().menu().squads(p); }
@@ -241,22 +222,22 @@ public final class Armory implements Listener, TabExecutor {
                 }
             }
             case "stop" -> {
-                if (!admin) return msg(s, "権限がありません");
-                if (plugin.game().match() == null) return msg(s, "開かれている試合はありません");
+                if (!admin) return msg(s, Lang.t("common.no-permission"));
+                if (plugin.game().match() == null) return msg(s, Lang.t("command.no-match"));
                 plugin.game().close();
-                return msg(s, "試合を終了しました");
+                return msg(s, Lang.t("command.match-stopped"));
             }
             case "gun" -> {
-                if (!(s instanceof Player p)) return msg(s, "ゲーム内で使ってください");
-                if (!p.hasPermission("modernwarfare.use")) return msg(s, "権限がありません");
+                if (!(s instanceof Player p)) return msg(s, Lang.t("common.in-game-only"));
+                if (!p.hasPermission("modernwarfare.use")) return msg(s, Lang.t("common.no-permission"));
                 plugin.gunsmith().open(p);
             }
             case "pack" -> {
-                if (!(s instanceof Player p)) return msg(s, "ゲーム内で使ってください");
-                if (!plugin.packServer().send(p)) return msg(s, "リソースパックの配布が無効です");
+                if (!(s instanceof Player p)) return msg(s, Lang.t("common.in-game-only"));
+                if (!plugin.packServer().send(p)) return msg(s, Lang.t("command.pack-disabled"));
             }
             case "give", "spawn", "list", "clear", "reload", "lang" -> {
-                if (!admin) return msg(s, "権限がありません");
+                if (!admin) return msg(s, Lang.t("common.no-permission"));
                 return admin(s, sub, a);
             }
             default -> { return false; }
@@ -267,46 +248,46 @@ public final class Armory implements Listener, TabExecutor {
     private boolean admin(CommandSender s, String sub, String[] a) {
         switch (sub) {
             case "give" -> {
-                if (a.length < 2) return msg(s, "/mw give <ID> [プレイヤー] [個数]");
+                if (a.length < 2) return msg(s, Lang.t("command.give-usage"));
                 Player t = a.length > 2 ? Bukkit.getPlayerExact(a[2]) : s instanceof Player p ? p : null;
-                if (t == null) return msg(s, "プレイヤーが見つかりません");
-                if (!plugin.defs().items.containsKey(a[1])) return msg(s, "そのIDはありません: " + a[1]);
+                if (t == null) return msg(s, Lang.t("command.player-not-found"));
+                if (!plugin.defs().items.containsKey(a[1])) return msg(s, Lang.t("command.unknown-id", a[1]));
                 int n = a.length > 3 ? number(a[3]) : 1;
-                if (n < 1 || n > 999) return msg(s, "個数は 1〜999 です");
+                if (n < 1 || n > 999) return msg(s, Lang.t("command.bad-amount"));
                 while (n > 0) {
                     ItemStack st = plugin.items().create(a[1]);
                     st.setAmount(Math.min(n, st.getMaxStackSize()));
                     n -= st.getAmount();
                     Items.giveOrDrop(t, st);
                 }
-                return msg(s, t.getName() + " に " + plugin.defs().items.get(a[1]).name() + " を渡しました");
+                return msg(s, Lang.t("command.given", t.getName(), plugin.defs().items.get(a[1]).name()));
             }
             case "spawn" -> {
-                if (a.length < 2 || !plugin.defs().vehicles.containsKey(a[1])) return msg(s, "/mw spawn <車両ID> [ワールド x y z [向き]]");
+                if (a.length < 2 || !plugin.defs().vehicles.containsKey(a[1])) return msg(s, Lang.t("command.spawn-usage"));
                 Location l;
                 if (a.length >= 6) {
-                    if (Bukkit.getWorld(a[2]) == null) return msg(s, "ワールドがありません: " + a[2]);
+                    if (Bukkit.getWorld(a[2]) == null) return msg(s, Lang.t("command.no-world", a[2]));
                     try {
                         l = new Location(Bukkit.getWorld(a[2]), Double.parseDouble(a[3]), Double.parseDouble(a[4]), Double.parseDouble(a[5]), a.length > 6 ? Float.parseFloat(a[6]) : 0, 0);
-                    } catch (NumberFormatException e) { return msg(s, "座標が数字ではありません"); }
+                    } catch (NumberFormatException e) { return msg(s, Lang.t("command.bad-coords")); }
                 } else if (s instanceof Player p) {
                     Vector f = p.getLocation().getDirection().setY(0);
                     if (f.lengthSquared() < 1e-6) f = new Vector(0, 0, 1);
                     l = p.getLocation().add(f.normalize().multiply(plugin.defs().vehicles.get(a[1]).len() / 2 + 2));
                     l.setPitch(0);
                     if (!plugin.game().lobby().allows(p, l, plugin.defs().vehicles.get(a[1]))) return true;
-                } else return msg(s, "座標を指定してください");
+                } else return msg(s, Lang.t("command.need-coords"));
                 Player o = s instanceof Player p ? p : null;
                 if (plugin.defs().vehicles.get(a[1]).drive() == Defs.Drive.DOG) plugin.dogs().create(l, o, null);
                 else plugin.vehicles().create(a[1], l, o == null ? null : o.getUniqueId(), null);
-                return msg(s, plugin.defs().vehicles.get(a[1]).name() + " を配置しました");
+                return msg(s, Lang.t("command.spawned", plugin.defs().vehicles.get(a[1]).name()));
             }
             case "list" -> {
                 for (Vehicle v : plugin.vehicles().all()) {
                     Location l = v.location();
-                    s.sendMessage(ChatColor.GRAY + "・" + v.def().name() + "  " + (l.getWorld() == null ? "?" : l.getWorld().getName()) + " " + l.getBlockX() + "," + l.getBlockY() + "," + l.getBlockZ() + "  耐久 " + Math.round(v.health()));
+                    s.sendMessage(ChatColor.GRAY + Lang.t("command.list-line", v.def().name(), l.getWorld() == null ? "?" : l.getWorld().getName(), l.getBlockX(), l.getBlockY(), l.getBlockZ(), Math.round(v.health())));
                 }
-                return msg(s, "車両 " + plugin.vehicles().size() + " 台 / ロボット犬 " + plugin.dogs().count() + " 台(読み込み中のみ)");
+                return msg(s, Lang.t("command.list-total", plugin.vehicles().size(), plugin.dogs().count()));
             }
             case "lang" -> {
                 if (a.length < 2) return msg(s, Lang.t("command.lang-now", Lang.code()));
@@ -316,12 +297,12 @@ public final class Armory implements Listener, TabExecutor {
                 return msg(s, n < 0 ? Lang.t("command.lang-failed", c) : Lang.t("command.lang-exported", c, n));
             }
             case "clear" -> {
-                if (a.length < 2 || !a[1].equals("confirm")) return msg(s, "すべての車両・ロボット犬・地雷を消します。実行するには /mw clear confirm");
-                return msg(s, "車両 " + plugin.vehicles().clear() + " / ロボット犬 " + plugin.dogs().clear() + " / 地雷 " + plugin.throwables().clearMines() + " を消しました");
+                if (a.length < 2 || !a[1].equals("confirm")) return msg(s, Lang.t("command.clear-confirm"));
+                return msg(s, Lang.t("command.cleared", plugin.vehicles().clear(), plugin.dogs().clear(), plugin.throwables().clearMines()));
             }
             default -> {
                 plugin.reloadAll();
-                return msg(s, "設定を読み直しました(設置済みの車両は置き直すと新しい値になります。配布ポートの変更は再起動が必要です)");
+                return msg(s, Lang.t("command.reloaded"));
             }
         }
     }

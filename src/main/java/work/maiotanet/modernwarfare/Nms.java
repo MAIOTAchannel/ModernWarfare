@@ -36,7 +36,7 @@ final class Nms {
                 f.setInt(c, Math.max(range, f.getInt(c)));
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            Logger.getLogger("ModernWarfare").log(Level.WARNING, "兵士を表示する距離を変えられませんでした", e);
+            Logger.getLogger("ModernWarfare").log(Level.WARNING, Lang.t("log.core.nms-tracking"), e);
         }
     }
 
@@ -62,7 +62,7 @@ final class Nms {
             }
         } catch (ReflectiveOperationException e) {
             noScore = true;
-            Logger.getLogger("ModernWarfare").log(Level.WARNING, "右の情報欄(ミニマップ)を表示できません", e);
+            Logger.getLogger("ModernWarfare").log(Level.WARNING, Lang.t("log.core.nms-sidebar"), e);
         }
     }
 
@@ -80,7 +80,7 @@ final class Nms {
             return;
         } catch (ReflectiveOperationException e) {
             noTitle = true;
-            Logger.getLogger("ModernWarfare").log(Level.WARNING, "影の無い題字を使えません", e);
+            Logger.getLogger("ModernWarfare").log(Level.WARNING, Lang.t("log.core.nms-title"), e);
         }
         p.sendTitle(text, "", 0, 15, 0);
     }
@@ -120,7 +120,7 @@ final class Nms {
 
     private static void tabFailed(Exception e) {
         noTab = true;
-        Logger.getLogger("ModernWarfare").log(Level.WARNING, "TAB の成績表を表示できません", e);
+        Logger.getLogger("ModernWarfare").log(Level.WARNING, Lang.t("log.core.nms-tab"), e);
     }
 
     /** TAB の一覧に、実在しない行を足す(add)か書き換える */
@@ -192,7 +192,7 @@ final class Nms {
             for (Player o : to) if (o != p && o.canSee(p)) send(o, packet);
         } catch (ReflectiveOperationException | RuntimeException e) {
             noPose = true;
-            Logger.getLogger("ModernWarfare").log(Level.WARNING, "倒れた人をあおむけに表示できません", e);
+            Logger.getLogger("ModernWarfare").log(Level.WARNING, Lang.t("log.core.nms-downed"), e);
         }
     }
 
@@ -210,7 +210,7 @@ final class Nms {
             send.invoke(connection.get(handle.invoke(p)), rotation.newInstance(yaw, true, pitch, true));
         } catch (ReflectiveOperationException e) {
             broken = true;
-            Logger.getLogger("ModernWarfare").log(Level.WARNING, "視点の反動を使えません", e);
+            Logger.getLogger("ModernWarfare").log(Level.WARNING, Lang.t("log.core.nms-recoil"), e);
         }
     }
 
@@ -227,7 +227,7 @@ final class Nms {
             Object respawn = action.getField("PERFORM_RESPAWN").get(null);
             c.getClass().getMethod("handleClientCommand", packet).invoke(c, packet.getConstructor(action).newInstance(respawn));
         } catch (ReflectiveOperationException e) {
-            Logger.getLogger("ModernWarfare").log(Level.WARNING, "復帰の処理を API で代用します", e);
+            Logger.getLogger("ModernWarfare").log(Level.WARNING, Lang.t("log.core.nms-respawn"), e);
             p.spigot().respawn();
         }
     }

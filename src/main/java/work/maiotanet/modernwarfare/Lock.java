@@ -34,7 +34,7 @@ final class Lock {
     Ballistics.Target get() { return locked() ? target : null; }
 
     String text() {
-        if (target == null) return ChatColor.GRAY + "目標なし";
-        return locked() ? ChatColor.RED + "\uE003捕捉: " + target.name() : ChatColor.YELLOW + "捕捉中 " + ticks * 100 / need + "%";
+        if (target == null) return ChatColor.GRAY + Lang.t("lock.none");
+        return locked() ? ChatColor.RED + "\uE003" + Lang.t("lock.locked", target.name()) : ChatColor.YELLOW + Lang.t("lock.searching", ticks * 100 / need);
     }
 }

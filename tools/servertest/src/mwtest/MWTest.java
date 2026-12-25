@@ -172,6 +172,7 @@ public final class MWTest extends JavaPlugin {
             case "air" -> { join(); air(); sounds("engine.heli", "engine.jet", "engine.quad", "engine.tracked", "gun.rocket", "gun.release", "vehicle.switch", "lock.on", "lock.search", "remote.link", "remote.unlink", "explosion.small"); }
             case "guns" -> { join(); guns(); sounds("gun.rifle", "gun.suppressed", "gun.missile", "gun.reload_out", "gun.reload_in", "gun.aim", "hit.marker", "grenade.throw", "grenade.flash", "grenade.smoke", "grenade.detonator", "mine.place", "tool.medkit", "explosion.large"); }
             case "dog" -> { join(); dogFollow(); }
+            case "api" -> new ApiPhase(this).run();
             case "extra" -> { join(); extra(); }
             case "auto" -> { join(); auto(); sounds("gun.smg", "gun.gatling", "gun.laser", "dog.command", "explosion.small"); }
             default -> {

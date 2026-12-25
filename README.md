@@ -13,7 +13,7 @@ A Spigot plugin for large **64 vs 64** battles that players can join with an unm
 - A deploy screen where you pick your spawn on the map (a flag, a squadmate or a seat in a vehicle), and a minimap showing allies, squad and flags
 - Going prone, sliding, being downed and revived, squads and radio calls
 
-> **The in-game text (menus, item names and messages) is currently Japanese only.**
+> **The in-game text is Japanese by default. For English, set `language: en_us` in `config.yml` and run `/mw reload`.**
 
 | Black Earth Steppe | Arid Gorge |
 | --- | --- |
@@ -28,7 +28,7 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 
 ## Installation
 
-1. Put `ModernWarfare-1.0.3.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
+1. Put `ModernWarfare-1.1.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
 2. Players are sent the resource pack automatically when they join. The built-in pack server uses **TCP 8163**, so open that port too on a public server.
 3. If you cannot open the port, host the pack elsewhere and set its URL as `resource-pack.url` in `plugins/ModernWarfare/config.yml`.
    The pack itself is `ModernWarfare-ResourcePack.zip` in Releases.
@@ -140,6 +140,7 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 | `/mw give` / `/mw spawn` | Give an item / Spawn a vehicle |
 | `/mw pack` | Send the resource pack again |
 | `/mw list` / `/mw clear` / `/mw reload` | List / Remove all vehicles / Reload the settings |
+| `/mw lang <code>` | Write a language file to translate |
 
 | Permission | Default | Description |
 | --- | --- | --- |
@@ -149,12 +150,13 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 | `modernwarfare.menu` | Everyone | Open the armory |
 | `modernwarfare.menu.match` | OP | Use `/mw menu` during a match |
 | `modernwarfare.free` | OP | Take items without materials |
-| `modernwarfare.admin` | OP | give / spawn / clear / reload |
+| `modernwarfare.admin` | OP | give / spawn / clear / reload / lang |
 
 ## Configuration
 
 Main settings in `config.yml`:
 
+- `language`: display language. `ja_jp` (Japanese, the default), `en_us` (English) or one you add
 - `break-blocks`: whether explosions damage terrain (off by default)
 - `autonomous.target-players`: whether automatic weapons also target players who are not allies (off by default). Allies are the owner and players on the same scoreboard team
 - `remote.range`: how far away you can control unmanned vehicles
@@ -174,6 +176,22 @@ Stats such as damage, speed, durability and crafting materials are in `weapons.y
 Firing sounds are set by `sound`, `pitch` and `volume` in `weapons.yml`. They carry `volume` × 16 blocks.
 
 When you update from an older version, the existing `weapons.yml`, `vehicles.yml` and `items.yml` in `plugins/ModernWarfare/` are kept, so new vehicles and items are not loaded. If you have not edited them, delete these three files and restart to create them again.
+
+## Adding a translation
+
+The language is set per server. Japanese and English are included. **For English, set `language: en_us` in `config.yml` and run `/mw reload`.**
+
+1. Run a command such as `/mw lang fr_fr`. It writes every line in English to `plugins/ModernWarfare/lang/fr_fr.yml`.
+2. Translate the text on the right. `{0}` and `{1}` are replaced with values, and `&a` and `&7` are colors. Lines you leave out appear in English.
+3. Set `language: fr_fr` in `config.yml` and run `/mw reload`. Items already handed out keep their old names.
+
+When a new version adds text, run the same command again. It keeps your translations and adds only the missing lines. You can also change the included text: write it out with `/mw lang en_us` and edit it.
+
+To have your translation included in the next version, send a pull request that adds it to `src/main/resources/lang/`.
+
+## API and add-ons
+
+Other plugins can create items and vehicles, start matches, listen to events such as kills, and add guns and vehicles. An add-on is an ordinary plugin that uses this API. See [docs/API.md](docs/API.md), which includes the Maven and Gradle setup.
 
 ## Limitations
 
@@ -205,8 +223,10 @@ The jar is written to `target/`. You need JDK 25, Maven, Python 3 and ffmpeg. Se
 - `src/main/java/work/maiotanet/modernwarfare/maps/`: match map generators
 - `tools/sounds.py`: sound synthesis (`--sheet` writes waveforms to `build/preview/_sounds.png`)
 - `resourcepack/`: contents of the generated resource pack
+- `tools/lang.py check`: finds missing lines and mismatched `{0}` in the language files
+- `examples/addon/`: example add-on that uses the API
 - `tools/camera/`: capture client and scene list for the trailer
-- `tools/servertest/run.sh <stage>`: automated tests on a real server. Stages: `ground air guns auto dog`, all guns `arms0` to `arms3`, all vehicles `motor0` to `motor7`, matches `warc_<map>` and `warb_<map>`, lobby `lobby` and `lobby2`, lobby squads and the Tab list `squad`, movement `stance`, map overviews `chart`, 128-soldier load `bigc<map>`, match length `longc0<map>` (run in Git Bash, needs `run/spigot-26.3.jar`)
+- `tools/servertest/run.sh <stage>`: automated tests on a real server. Stages: `ground air guns auto dog`, all guns `arms0` to `arms3`, all vehicles `motor0` to `motor7`, matches `warc_<map>` and `warb_<map>`, lobby `lobby` and `lobby2`, lobby squads and the Tab list `squad`, the public API, example add-on and language files `api`, movement `stance`, map overviews `chart`, 128-soldier load `bigc<map>`, match length `longc0<map>` (run in Git Bash, needs `run/spigot-26.3.jar`)
 
 ## License
 

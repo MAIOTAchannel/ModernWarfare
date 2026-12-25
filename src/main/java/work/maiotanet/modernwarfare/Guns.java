@@ -78,11 +78,11 @@ public final class Guns implements Listener {
 
     static String modeName(String m) {
         return switch (m) {
-            case "auto" -> "連射";
-            case "burst" -> "3点射";
-            case "bolt" -> "ボルト";
-            case "pump" -> "ポンプ";
-            default -> "単射";
+            case "auto" -> Lang.t("gun.mode.auto");
+            case "burst" -> Lang.t("gun.mode.burst");
+            case "bolt" -> Lang.t("gun.mode.bolt");
+            case "pump" -> Lang.t("gun.mode.pump");
+            default -> Lang.t("gun.mode.single");
         };
     }
 
@@ -213,20 +213,20 @@ public final class Guns implements Listener {
         if (d == null || !d.type().equals("medkit") || p.getInventory().getHeldItemSlot() != s.healSlot || blocked(p) || p.isDead() || p.getGameMode() == org.bukkit.GameMode.SPECTATOR) {
             s.healSlot = -1;
             p.removePotionEffect(PotionEffectType.SLOWNESS);
-            Items.hud(p, ChatColor.GRAY + "手当てをやめました");
+            Items.hud(p, ChatColor.GRAY + Lang.t("gun.treat.cancelled"));
             return;
         }
         int time = d.data().getInt("time", 80), left = s.healEnd - now;
         if (left > 0) {
             int n = 10 - left * 10 / time;
-            if (now % 4 == 0) Items.hud(p, ChatColor.GREEN + "手当て中 " + "■".repeat(Math.max(0, Math.min(10, n))) + ChatColor.DARK_GRAY + "■".repeat(Math.max(0, 10 - n)) + ChatColor.GRAY + "  持ち替えると中止");
+            if (now % 4 == 0) Items.hud(p, ChatColor.GREEN + Lang.t("gun.treat.progress", "■".repeat(Math.max(0, Math.min(10, n))) + ChatColor.DARK_GRAY + "■".repeat(Math.max(0, 10 - n))));
             return;
         }
         s.healSlot = -1;
         double max = p.getAttribute(Attribute.MAX_HEALTH).getValue();
         p.setHealth(Math.min(max, p.getHealth() + d.data().getDouble("heal", 10)));
         p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 1.6, 0), 4, 0.3, 0.3, 0.3);
-        Items.hud(p, ChatColor.GREEN + "手当てが終わりました");
+        Items.hud(p, ChatColor.GREEN + Lang.t("gun.treat.done"));
         Items.consumeHand(p);
     }
 
@@ -262,9 +262,9 @@ public final class Guns implements Listener {
             boolean mate = o == p || o.getLocation().distanceSquared(p.getLocation()) < 25 && plugin.game().allied(p, o) && plugin.game().fighter(o) instanceof Trooper t && t.present();
             if (!mate || !stock(o, 99)) continue;
             n++;
-            Items.hud(o, ChatColor.GREEN + (o == p ? "弾薬を補給しました" : p.getName() + " の弾薬箱で補給しました"));
+            Items.hud(o, ChatColor.GREEN + (o == p ? Lang.t("gun.resupply.done") : Lang.t("gun.resupply.by", p.getName())));
         }
-        if (n == 0) { Items.hud(p, ChatColor.GRAY + "弾薬は足りています"); return; }
+        if (n == 0) { Items.hud(p, ChatColor.GRAY + Lang.t("gun.resupply.full")); return; }
         p.getWorld().playSound(p.getLocation(), "modernwarfare:tool.supply", SoundCategory.PLAYERS, 1, 1);
         Items.consumeHand(p);
     }
@@ -302,7 +302,7 @@ public final class Guns implements Listener {
         int i = (s.modes.getOrDefault(d.id(), 0) + 1) % m.size();
         s.modes.put(d.id(), i);
         s.burst = 0;
-        Items.hud(p, ChatColor.YELLOW + "射撃モード: " + modeName(m.get(i)));
+        Items.hud(p, ChatColor.YELLOW + Lang.t("gun.mode-changed", modeName(m.get(i))));
         p.playSound(p, "modernwarfare:gun.empty", SoundCategory.PLAYERS, 0.6f, 1.4f);
     }
 
@@ -331,7 +331,7 @@ public final class Guns implements Listener {
         String ammo = d.data().getString("ammo", "");
         if (!Items.infinite(p) && plugin.items().count(p, ammo) == 0) {
             Defs.ItemDef ad = plugin.defs().items.get(ammo);
-            Items.hud(p, ChatColor.RED + "弾薬がありません: " + (ad == null ? ammo : ad.name()));
+            Items.hud(p, ChatColor.RED + Lang.t("gun.no-ammo", ad == null ? ammo : ad.name()));
             p.playSound(p, "modernwarfare:gun.empty", SoundCategory.PLAYERS, 0.8f, 1);
             s.next = plugin.now() + 10;
             return;
@@ -553,7 +553,7 @@ public final class Guns implements Listener {
                 s.burst = 0;
                 if (now >= s.next) reload(p, d);
             } else if (needLock && !s.lock.locked()) {
-                Items.hud(p, ChatColor.YELLOW + (aim ? "目標を捕捉してください" : "右クリックで構えて捕捉してください"));
+                Items.hud(p, ChatColor.YELLOW + Lang.t(aim ? "gun.need-lock" : "gun.need-aim"));
                 return;
             } else if (now >= s.readyAt) {
                 int shots = 0;
@@ -577,9 +577,9 @@ public final class Guns implements Listener {
             }
         }
         if (now % 3 == 0) {
-            String t = s.reloading != null ? ChatColor.YELLOW + "装填中 " + Math.max(0, 100 - (s.reloadEnd - now) * 100 / w.reload()) + "%"
-                    : (ammo == 0 ? ChatColor.RED : ChatColor.WHITE) + "" + ammo + ChatColor.GRAY + " / " + w.mag() + "  予備 "
-                    + (Items.infinite(p) ? "∞" : plugin.items().count(p, d.data().getString("ammo", "")));
+            String t = s.reloading != null ? ChatColor.YELLOW + Lang.t("gun.reloading", Math.max(0, 100 - (s.reloadEnd - now) * 100 / w.reload()))
+                    : (ammo == 0 ? ChatColor.RED : ChatColor.WHITE) + Lang.t("gun.status", ammo, w.mag(),
+                    Items.infinite(p) ? "∞" : plugin.items().count(p, d.data().getString("ammo", "")));
             Items.hud(p, ChatColor.GRAY + d.name() + " [" + modeName(mode) + "]  " + t + (needLock && aim ? "  " + s.lock.text() : ""));
         }
     }

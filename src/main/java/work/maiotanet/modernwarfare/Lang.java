@@ -150,7 +150,7 @@ public final class Lang {
             y.options().width(4096);
             y.options().setHeader(List.of("ModernWarfare " + plugin.getDescription().getVersion() + " / " + c,
                     "{0} {1} ... are replaced with values. &a &7 ... are colors. Untranslated lines may be deleted.",
-                    "{0} {1} … には値が入る。&a &7 … は色。訳さない行は消してよい",
+                    "{0} {1} … には値が入る。&a &7 … は色。訳さない行は消してよい",   // lang:ok
                     "config.yml: language: " + c + "  ->  /mw reload"));
             f.getParentFile().mkdirs();
             y.save(f);

@@ -189,7 +189,7 @@ final class Match {
                     nav.scan(k, generator);
                 }
                 if (now % 5 == 0) troopers().forEach(t -> {
-                    t.bar.setTitle(ChatColor.YELLOW + Lang.map(map) + " を準備中");
+                    t.bar.setTitle(ChatColor.YELLOW + Lang.t("match.preparing-bar", Lang.map(map)));
                     t.bar.setProgress(1 - load.size() / (double) chunks);
                 });
                 if (load.isEmpty()) begin(now);
@@ -343,17 +343,17 @@ final class Match {
             if (d == 0 || d > 0 && g.progress >= 100 || d < 0 && g.progress <= -100) continue;
             double before = g.progress;
             g.progress = Math.max(-100, Math.min(100, g.progress + Math.signum(d) * (2.6 + Math.abs(d) * 1.1) * speed * (mode == Mode.BREAKTHROUGH && d < 0 ? 0.4 : 1)));
-            if (plugin.now() % 100 == 0) for (Fighter f : fighters.values()) if (f.side == (d > 0 ? Side.BLUE : Side.RED) && f.present() && g.inside(f.location())) reward(f, 20, "拠点 " + g.key + " を占領中");
+            if (plugin.now() % 100 == 0) for (Fighter f : fighters.values()) if (f.side == (d > 0 ? Side.BLUE : Side.RED) && f.present() && g.inside(f.location())) reward(f, 20, Lang.t("match.capturing-reward", g.key));
             Side by = d > 0 ? Side.BLUE : Side.RED;
             if (g.owner != null && g.owner != by && before * g.progress <= 0) {
                 g.owner = null;
-                say(by.other(), ChatColor.YELLOW + "拠点 " + g.key + " (" + g.name + ") を失いました", "modernwarfare:game.lost");
+                say(by.other(), ChatColor.YELLOW + Lang.t("match.flag-lost", g.key, g.name), "modernwarfare:game.lost");
             }
             if (Math.abs(g.progress) >= 100 && g.owner != by) {
                 g.owner = by;
-                for (Fighter f : fighters.values()) if (f.side == by && f.present() && g.inside(f.location())) { f.captures++; reward(f, 200, "拠点 " + g.key + " を制圧"); }
-                say(by, ChatColor.GREEN + "拠点 " + g.key + " (" + g.name + ") を制圧しました", "modernwarfare:game.captured");
-                say(by.other(), ChatColor.RED + "敵が拠点 " + g.key + " (" + g.name + ") を制圧しました", "modernwarfare:game.lost");
+                for (Fighter f : fighters.values()) if (f.side == by && f.present() && g.inside(f.location())) { f.captures++; reward(f, 200, Lang.t("match.capture-reward", g.key)); }
+                say(by, ChatColor.GREEN + Lang.t("match.flag-taken", g.key, g.name), "modernwarfare:game.captured");
+                say(by.other(), ChatColor.RED + Lang.t("match.enemy-took", g.key, g.name), "modernwarfare:game.lost");
                 squads.values().forEach(l -> l.forEach(q -> { if (q.goal == g) q.rethink = 0; }));
                 ApiImpl.call(new FlagCaptureEvent(view(), new ApiImpl.FlagView(g), ApiImpl.team(by)));
                 if (phase != Phase.PLAYING || game.match() != this) return;        // 受け取った側が試合を閉じた
@@ -367,7 +367,7 @@ final class Match {
             if (sector + 1 >= map.sectors().size()) { finish(Side.BLUE); return; }
             tickets.merge(Side.BLUE, (double) Math.round(conf("sector-bonus", 200) * Math.max(0.15, perSide / 64.0)), Double::sum);
             sector(sector + 1);
-            announce(ChatColor.GOLD + "区画を突破", ChatColor.WHITE + "次: " + Lang.sector(map, sector) + "  青軍に増援", "modernwarfare:game.start");
+            announce(ChatColor.GOLD + Lang.t("match.breakthrough"), ChatColor.WHITE + Lang.t("match.next-sector", Lang.sector(map, sector)), "modernwarfare:game.start");
         }
     }
 
@@ -392,14 +392,14 @@ final class Match {
             plugin.stance().stand(p);
             p.leaveVehicle();
             p.setGameMode(GameMode.SPECTATOR);
-            p.sendTitle(t.side == win ? ChatColor.GOLD + "勝利" : ChatColor.GRAY + "敗北", win.text() + ChatColor.WHITE + " の勝ち", 10, 100, 20);
+            p.sendTitle(t.side == win ? ChatColor.GOLD + Lang.t("match.victory") : ChatColor.GRAY + Lang.t("match.defeat"), Lang.t("match.winner", win.text()), 10, 100, 20);
             p.playSound(p, t.side == win ? "modernwarfare:game.win" : "modernwarfare:game.lose", SoundCategory.MASTER, 1, 1);
-            p.sendMessage(ChatColor.GOLD + "―― 結果 " + Lang.map(map) + " / " + mode.label() + " ――");
+            p.sendMessage(ChatColor.GOLD + Lang.t("match.result-title", Lang.map(map), mode.label()));
             for (int i = 0; i < top.size(); i++) {
                 Fighter f = top.get(i);
-                p.sendMessage(ChatColor.YELLOW + "" + (i + 1) + ". " + f.side.chat + f.name + ChatColor.WHITE + "  " + f.score + "点  " + f.kills + "撃破 / " + f.deaths + "戦死 / " + f.captures + "制圧");
+                p.sendMessage(ChatColor.YELLOW + "" + (i + 1) + ". " + f.side.chat + f.name + ChatColor.WHITE + "  " + Lang.t("match.stats", f.score, f.kills, f.deaths, f.captures));
             }
-            p.sendMessage(ChatColor.GRAY + "あなた: " + t.score + "点  " + t.kills + "撃破 / " + t.deaths + "戦死 / " + t.captures + "制圧  (まもなく元の場所へ戻ります)");
+            p.sendMessage(ChatColor.GRAY + Lang.t("match.result-own", t.score, t.kills, t.deaths, t.captures));
         }
         for (Fighter f : List.copyOf(fighters.values())) if (f instanceof Bot b) { rescue.drop(b); b.remove(); }
         ApiImpl.call(new MatchEndEvent(view(), ApiImpl.team(win)));
@@ -494,14 +494,14 @@ final class Match {
     // ------------------------------------------------------------ 出撃
     List<Spawn> spawns(Fighter f) {
         List<Spawn> out = new ArrayList<>();
-        if (rear(f.side).isEmpty()) out.add(new Spawn("base", "本拠地", bases.get(f.side), null));
-        for (Flag g : mode == Mode.CONQUEST ? flags : rear(f.side)) if (g.owner == f.side && (mode == Mode.BREAKTHROUGH || !g.contested())) out.add(new Spawn("flag" + g.key, "拠点 " + g.key + " " + g.name, g.at, null));
+        if (rear(f.side).isEmpty()) out.add(new Spawn("base", Lang.t("match.base"), bases.get(f.side), null));
+        for (Flag g : mode == Mode.CONQUEST ? flags : rear(f.side)) if (g.owner == f.side && (mode == Mode.BREAKTHROUGH || !g.contested())) out.add(new Spawn("flag" + g.key, Lang.t("match.flag", g.key, g.name), g.at, null));
         if (f.squad != null) for (Fighter m : f.squad.members) {
             if (m == f || !m.present() || plugin.now() - m.hurtAt < 100) continue;
             Location l = m.location();
             Vehicle v = m instanceof Bot b ? b.vehicle : plugin.vehicles().riding(m.entity());
             if (v != null && v.def().flies()) continue;
-            out.add(new Spawn("mate" + m.id, "分隊員 " + m.name, l, m));
+            out.add(new Spawn("mate" + m.id, Lang.t("match.squadmate", m.name), l, m));
         }
         return out;
     }
@@ -620,7 +620,7 @@ final class Match {
 
     private Squad squad(Side s) {
         int n = squads.get(s).size();
-        return new Squad(n < Squad.CODES.size() ? Squad.name(n) : "第" + (n + 1), s);
+        return new Squad(n < Squad.CODES.size() ? Squad.name(n) : Lang.t("match.squad-number", n + 1), s);
     }
 
     /** ロビーの分隊の仲間で、この試合にいる人 */
@@ -667,7 +667,7 @@ final class Match {
         Trooper mate = mate(game.party(p.getUniqueId()), p.getUniqueId());
         Side s = want != null ? want : mate != null ? mate.side : b <= r ? Side.BLUE : Side.RED;
         Trooper old = past.get(p.getUniqueId()) instanceof Trooper o ? o : null;
-        if (old != null && old.side != s && plugin.now() < sideAt.getOrDefault(p.getUniqueId(), 0)) { s = old.side; p.sendMessage(ChatColor.YELLOW + "陣営を替えたばかりなので、" + s.label() + " に戻ります"); }
+        if (old != null && old.side != s && plugin.now() < sideAt.getOrDefault(p.getUniqueId(), 0)) { s = old.side; p.sendMessage(ChatColor.YELLOW + Lang.t("match.side-locked", s.label())); }
         if (old != null && old.side != s) sideAt.put(p.getUniqueId(), plugin.now() + SWITCH);
         BossBar bar = Bukkit.createBossBar("", BarColor.WHITE, BarStyle.SOLID);
         bar.addPlayer(p);
@@ -679,7 +679,7 @@ final class Match {
         p.setScoreboard(board);
         t.hud = List.of();
         if (phase == Phase.PLAYING) stage(t, Math.max(0, backAt.getOrDefault(t.id, 0) - plugin.now()));
-        else p.sendMessage(ChatColor.YELLOW + Lang.map(map) + " を準備しています。終わると自動で移動します");
+        else p.sendMessage(ChatColor.YELLOW + Lang.t("match.preparing", Lang.map(map)));
         if (fighters.get(t.id) == t) game.tab().show(this, t);
         return t;
     }
@@ -688,7 +688,7 @@ final class Match {
         Player p = t.player();
         if (p == null || fighters.get(t.id) != t || phase != Phase.PLAYING) return;
         int left = sideAt.getOrDefault(t.id, 0) - plugin.now();
-        if (left > 0) { p.sendMessage(ChatColor.RED + "陣営はあと " + (left + 19) / 20 + " 秒替えられません"); return; }
+        if (left > 0) { p.sendMessage(ChatColor.RED + Lang.t("match.side-cooldown", (left + 19) / 20)); return; }
         sideAt.put(t.id, plugin.now() + SWITCH);
         if (t.alive || t.down) kill(t, null);
         t.squad.members.remove(t);
@@ -698,7 +698,7 @@ final class Match {
         t.side = t.side.other();
         enlist(t, p);
         seat(t);
-        p.sendMessage(t.side.text() + ChatColor.WHITE + " に移りました");
+        p.sendMessage(Lang.t("match.moved-side", t.side.text()));
     }
 
     /** 試合から外す(持ち物の復元は呼び出し側) */
@@ -727,7 +727,7 @@ final class Match {
         if (p.isDead()) Nms.respawn(p);
         if (!t.entered && !game.enter(t, overlook(t))) {
             game.leave(p);
-            p.sendMessage(ChatColor.RED + "試合場へ移動できないため、参加を取りやめました");
+            p.sendMessage(ChatColor.RED + Lang.t("match.join-failed"));
             return;
         }
         t.readyAt = plugin.now() + wait;
@@ -825,7 +825,7 @@ final class Match {
         if (!t.alive) {
             if (now % 10 == 0) {
                 int left = (t.readyAt - now + 19) / 20;
-                Items.hud(p, left > 0 ? ChatColor.YELLOW + "出撃まで " + left + " 秒" : ChatColor.GREEN + "しゃがむ: 出撃メニュー" + ChatColor.GRAY + "  (" + Math.max(0, (t.autoAt - now) / 20) + " 秒後に自動で出撃)");
+                Items.hud(p, left > 0 ? ChatColor.YELLOW + Lang.t("match.deploy-in", left) : ChatColor.GREEN + Lang.t("match.deploy-ready", Math.max(0, (t.autoAt - now) / 20)));
             }
             if (now % 5 == 0 && p.getGameMode() == GameMode.SPECTATOR && p.getWorld() == world) {         // 待つ間に敵陣を見て回れないようにする
                 Location o = overlook(t);
@@ -841,7 +841,7 @@ final class Match {
         double pad = v != null && v.def().flies() ? 220 : 0;
         boolean out = l.getX() < map.minX() - pad || l.getX() > map.maxX() + pad || l.getZ() < map.minZ() - pad || l.getZ() > map.maxZ() + pad;
         if (out && l.distanceSquared(bases.get(t.side)) > 60 * 60) {
-            if (t.outside++ % 20 == 0) p.sendTitle(ChatColor.RED + "戦闘区域外", ChatColor.WHITE + "" + (10 - t.outside / 20) + " 秒以内に戻ってください", 0, 25, 5);
+            if (t.outside++ % 20 == 0) p.sendTitle(ChatColor.RED + Lang.t("match.out-of-bounds"), ChatColor.WHITE + Lang.t("match.return-in", 10 - t.outside / 20), 0, 25, 5);
             if (t.outside > 200) { kill(t, null); return; }
         } else t.outside = 0;
         if (now % 10 == 0 && now - t.hurtAt > 120 && p.getHealth() < p.getAttribute(Attribute.MAX_HEALTH).getValue()) p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), p.getHealth() + 1));
@@ -864,7 +864,7 @@ final class Match {
         }
         boolean hurt = v.health() < v.def().health(), dry = v.needsAmmo();
         if (v.driver() != p || v.airborne() || !hurt && !dry) { t.load = 0; return; }
-        if (!still) { t.load = 0; if (now % 60 == 0) Items.notice(p, ChatColor.YELLOW + "止まると" + (hurt ? "修理" : "") + (hurt && dry ? "と" : "") + (dry ? "弾薬の補給" : "") + "を始めます"); return; }
+        if (!still) { t.load = 0; if (now % 60 == 0) Items.notice(p, ChatColor.YELLOW + Lang.t(hurt && dry ? "match.stop-both" : hurt ? "match.stop-repair" : "match.stop-rearm")); return; }
         if (hurt) {                 // 修理キットなしの自力修理。全損寸前からおよそ25秒
             v.repair(v.def().health() * plugin.getConfig().getDouble("game.supply-repair", 0.04));
             if (now % 40 == 0) world.playSound(l, "modernwarfare:tool.repair", SoundCategory.PLAYERS, 0.7f, 1);
@@ -877,7 +877,7 @@ final class Match {
             world.playSound(l, "modernwarfare:tool.supply", SoundCategory.PLAYERS, 1, 1);
         }
         hurt = v.health() < v.def().health();
-        Items.notice(p, !hurt && !dry ? ChatColor.GREEN + "修理と補給が終わりました" : ChatColor.YELLOW + (hurt ? "修理中 " + (int) (v.health() * 100 / v.def().health()) + "%" : "") + (hurt && dry ? "  " : "") + (dry ? "弾薬を補給中 " + t.load * 100 / 6 + "%" : ""));
+        Items.notice(p, !hurt && !dry ? ChatColor.GREEN + Lang.t("match.supplied") : ChatColor.YELLOW + (hurt ? Lang.t("match.repairing", (int) (v.health() * 100 / v.def().health())) : "") + (hurt && dry ? "  " : "") + (dry ? Lang.t("match.rearming", t.load * 100 / 6) : ""));
     }
 
     /** 兵科の道具を、使った分だけ1つ戻す */
@@ -904,8 +904,8 @@ final class Match {
             float a = Vehicle.wrap((float) Math.toDegrees(Math.atan2(-d.getX(), d.getZ())) - l.getYaw());
             arrow = new String[]{"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"}[Math.floorMod(Math.round(a / 45), 8)];
         }
-        String st = g.contested() ? ChatColor.YELLOW + " 交戦中 " + Side.BLUE.chat + g.blue + ChatColor.WHITE + ":" + Side.RED.chat + g.red
-                : Math.abs(g.progress) < 100 && g.progress != 0 ? ChatColor.WHITE + (g.inside(l) ? " 占領中 " : " ") + Math.round(Math.abs(g.progress)) + "%" : "";
+        String st = g.contested() ? ChatColor.YELLOW + " " + Lang.t("match.contested") + " " + Side.BLUE.chat + g.blue + ChatColor.WHITE + ":" + Side.RED.chat + g.red
+                : Math.abs(g.progress) < 100 && g.progress != 0 ? ChatColor.WHITE + (g.inside(l) ? " " + Lang.t("match.capturing") + " " : " ") + Math.round(Math.abs(g.progress)) + "%" : "";
         t.bar.setTitle(ChatColor.WHITE + arrow + " " + g.chat() + ChatColor.BOLD + g.key + ChatColor.RESET + g.chat() + " " + g.name + ChatColor.WHITE + "  " + Math.round(g.at.distance(l)) + "m" + st);
         t.bar.setProgress(Math.min(1, Math.abs(g.progress) / 100));
         t.bar.setColor(g.progress > 0 ? BarColor.BLUE : g.progress < 0 ? BarColor.RED : BarColor.WHITE);
@@ -927,8 +927,8 @@ final class Match {
     void credit(Fighter f, Fighter by) {
         if (by != null && by != f && by.side != f.side) {
             by.kills++;
-            reward(by, 100, f.name + " を撃破");
-            if (by.squad != null && by.squad.order != null && by.squad.order.inside(f.location())) reward(by, 25, "指示どおりの撃破");
+            reward(by, 100, Lang.t("match.kill-reward", f.name));
+            if (by.squad != null && by.squad.order != null && by.squad.order.inside(f.location())) reward(by, 25, Lang.t("match.order-kill"));
         }
         obituary(f, by);
         if (by != null && by != f && by.side != f.side) ApiImpl.call(new FighterKillEvent(view(), new ApiImpl.FighterView(f), new ApiImpl.FighterView(by)));
@@ -965,8 +965,8 @@ final class Match {
                     }));
                 }
                 p.playSound(p, "modernwarfare:game.death", SoundCategory.MASTER, 1, 1);
-                String how = by == null || by == f ? "" : by.side.chat + by.name + ChatColor.GRAY + " に倒された" + (by.present() && p.getWorld() == world ? " (" + Math.round(by.location().distance(p.getLocation())) + "m)" : "");
-                p.sendTitle("", ChatColor.RED + "戦死 " + how, 0, 40, 10);
+                String how = by == null || by == f ? "" : by.side.chat + Lang.t("match.downed-by", by.name) + (by.present() && p.getWorld() == world ? " (" + Math.round(by.location().distance(p.getLocation())) + "m)" : "");
+                p.sendTitle("", ChatColor.RED + Lang.t("match.dead", how), 0, 40, 10);
                 p.setHealth(p.getAttribute(Attribute.MAX_HEALTH).getValue());
                 p.setFireTicks(0);
                 p.getInventory().clear();
@@ -999,11 +999,11 @@ final class Match {
     /** 戦死の記録をチャットへ。NPC どうしの分は数が多いので、設定 game.kill-log が all のときだけ */
     private void obituary(Fighter f, Fighter by) {
         if (!(f instanceof Trooper) && !(by instanceof Trooper) && !"all".equals(plugin.getConfig().getString("game.kill-log", "players"))) return;
-        if (by == null || by == f) { log(f.side.chat + f.name + ChatColor.GRAY + " が戦死"); return; }
+        if (by == null || by == f) { log(f.side.chat + Lang.t("match.died", f.name)); return; }
         String with = Ballistics.cause();
         if (with == null) {
             Defs.ItemDef d = by instanceof Trooper t && t.player() != null ? plugin.items().held(t.player()) : null;
-            with = d != null && d.type().equals("melee") ? d.name() : "爆発物";
+            with = d != null && d.type().equals("melee") ? d.name() : Lang.t("match.explosive");
         }
         String far = f.entity() != null && by.present() ? "  " + Math.round(by.location().distance(f.location())) + "m" : "";
         log(by.side.chat + by.name + ChatColor.GRAY + " [" + with + "] " + ChatColor.WHITE + "» " + f.side.chat + f.name + ChatColor.GRAY + far);
@@ -1091,7 +1091,7 @@ final class Match {
             g.supply = l.isEmpty() ? g.at : l.removeFirst();
             bays.put(g, l);
             depotMark(g.supply);
-            if (l.size() < 4) plugin.getLogger().warning(map.id() + " の拠点 " + g.key + " は車両の置き場が " + l.size() + " か所しかありません");
+            if (l.size() < 4) plugin.getLogger().warning(Lang.t("log.match.few-bays", map.id(), g.key, l.size()));
         }
         for (MapDef.Base b : List.of(map.blue(), map.red())) depotMark(base(b));
     }
@@ -1103,7 +1103,7 @@ final class Match {
         block(l.clone().add(-0.6, 0.8, -0.4), Material.SPRUCE_PLANKS, new Vector3f(0.9f, 0.5f, 0.7f));
         world.spawn(l.clone().add(0, 2.4, 0), TextDisplay.class, t -> {
             t.setPersistent(false);
-            t.setText(ChatColor.YELLOW + "補給地点\n" + ChatColor.WHITE + "歩兵: 近くに立つと弾薬  車両: 横に止めると修理と弾薬");
+            t.setText(ChatColor.YELLOW + Lang.t("match.depot.title") + "\n" + ChatColor.WHITE + Lang.t("match.depot.desc"));
             t.setBillboard(Display.Billboard.CENTER);
             t.setBackgroundColor(Color.fromARGB(110, 0, 0, 0));
             t.setBrightness(new Display.Brightness(15, 15));
@@ -1137,7 +1137,7 @@ final class Match {
         String[] a = e.trim().split("\\s+");
         int n = 1;
         try { if (a.length > 1) n = Integer.parseInt(a[1]); } catch (NumberFormatException x) { n = 0; }
-        if (!KINDS.contains(a[0]) || n < 1 || a[0].equals("jet")) { plugin.getLogger().warning("config.yml の車両置き場を読めません: " + e); return; }
+        if (!KINDS.contains(a[0]) || n < 1 || a[0].equals("jet")) { plugin.getLogger().warning(Lang.t("log.match.bad-pad", e)); return; }
         Depot d = new Depot();
         d.key = f.key + ":" + a[0];
         d.kind = a[0];
@@ -1164,7 +1164,7 @@ final class Match {
         int now = plugin.now(), wait = (rideAt.getOrDefault(t.id, 0) - now + 19) / 20;
         for (String kind : KINDS) {
             String common = limit(t.side, kind);
-            if (common == null && wait > 0 && !kind.equals("light")) common = "あと " + wait + " 秒で要請可";
+            if (common == null && wait > 0 && !kind.equals("light")) common = Lang.t("match.ride.wait", wait);
             int max = 0, left = 0, next = Integer.MAX_VALUE;
             Vehicle ready = null;
             for (Garage g : garages) {
@@ -1173,16 +1173,16 @@ final class Match {
                 if (g.vehicle == null) next = Math.min(next, g.next);
                 else if (empty(g.vehicle) && g.vehicle.side == t.side && g.vehicle.location().distanceSquared(ground(g.pad.x(), g.pad.z())) < 20 * 20) { left++; if (ready == null) ready = g.vehicle; }
             }
-            if (max > 0) out.add(new Ride("base:" + kind, "本拠地", kind, ready == null ? null : ready.def().id(), left, max,
-                    ready == null ? next == Integer.MAX_VALUE ? "すべて使用中" : "補充まで " + Math.max(1, (next - now + 19) / 20) + " 秒" : common, ready == null ? null : ready.location(), ready, null));
+            if (max > 0) out.add(new Ride("base:" + kind, Lang.t("match.base"), kind, ready == null ? null : ready.def().id(), left, max,
+                    ready == null ? next == Integer.MAX_VALUE ? Lang.t("match.ride.all-used") : Lang.t("match.ride.refill", Math.max(1, (next - now + 19) / 20)) : common, ready == null ? null : ready.location(), ready, null));
             for (Depot d : depots) {
                 if (!d.kind.equals(kind) || d.flag.owner != t.side || mode == Mode.BREAKTHROUGH && !rear(t.side).contains(d.flag)) continue;
                 List<String> l = motors(t.side, kind);
                 if (l.isEmpty()) continue;
                 if (d.type == null || !l.contains(d.type)) d.type = l.get(random.nextInt(l.size()));
                 int free = d.max - d.out.size();
-                String b = d.flag.contested() ? "拠点が交戦中" : free <= 0 ? "すべて使用中" : now < d.next ? "補充まで " + (d.next - now + 19) / 20 + " 秒" : common;
-                out.add(new Ride(d.key, "拠点 " + d.flag.key + " " + d.flag.name, kind, d.type, Math.max(0, free), d.max, b, d.flag.at, null, d));
+                String b = d.flag.contested() ? Lang.t("match.ride.contested") : free <= 0 ? Lang.t("match.ride.all-used") : now < d.next ? Lang.t("match.ride.refill", (d.next - now + 19) / 20) : common;
+                out.add(new Ride(d.key, Lang.t("match.flag", d.flag.key, d.flag.name), kind, d.type, Math.max(0, free), d.max, b, d.flag.at, null, d));
             }
         }
         return out;
@@ -1193,35 +1193,35 @@ final class Match {
         int max = plugin.getConfig().getInt("game.vehicle-limit." + kind, 0);
         if (max <= 0) return null;
         long n = plugin.vehicles().active().stream().filter(v -> v.side == s && kind.equals(v.kind) && v.world() == world && !empty(v)).count();
-        return n >= max ? "自軍の上限 " + max + " 台に達しています" : null;
+        return n >= max ? Lang.t("match.ride.limit", max) : null;
     }
 
     /** 出撃待ちなら乗った状態で出撃し、戦場にいるなら近くの置き場から受け取って乗る。失敗の理由を返す(成功は null) */
     String ride(Trooper t, String key) {
         Player p = t.player();
         Ride r = rides(t).stream().filter(x -> x.key().equals(key)).findFirst().orElse(null);
-        if (p == null || r == null) return "その車両は使えなくなりました";
+        if (p == null || r == null) return Lang.t("match.ride.gone");
         if (r.block() != null) return r.block();
         boolean fresh = !t.alive;
-        if (fresh ? !ready(t) : phase != Phase.PLAYING || !t.present()) return "いまは出撃できません";
+        if (fresh ? !ready(t) : phase != Phase.PLAYING || !t.present()) return Lang.t("match.ride.not-now");
         if (!fresh) {
-            if (plugin.vehicles().riding(p) != null) return "先に今の車両から降りてください";
-            if (plugin.now() - t.hurtAt < 100) return "交戦中は受け取れません";
-            if (p.getLocation().distanceSquared(r.at()) > 60 * 60) return r.where() + " の近く(60m以内)で受け取れます";
+            if (plugin.vehicles().riding(p) != null) return Lang.t("match.ride.leave-first");
+            if (plugin.now() - t.hurtAt < 100) return Lang.t("match.ride.in-combat");
+            if (p.getLocation().distanceSquared(r.at()) > 60 * 60) return Lang.t("match.ride.too-far", r.where());
         }
         Vehicle v = r.parked();
         if (v == null) {
             Depot d = (Depot) r.depot();
             Location at = bay(d.flag, d.bay, plugin.defs().vehicles.get(r.type()));
-            if (at == null) return "置き場がふさがっています";
+            if (at == null) return Lang.t("match.ride.blocked");
             v = plugin.vehicles().deploy(r.type(), at, t.side);
-            if (v == null) return "車両を用意できませんでした";
+            if (v == null) return Lang.t("match.ride.failed");
             v.kind = r.kind();
             d.out.put(v, plugin.now());
             d.type = null;
         }
         Location seat = v.location();
-        if (fresh ? !land(t, seat) : !p.teleport(seat)) return "移動できませんでした";
+        if (fresh ? !land(t, seat) : !p.teleport(seat)) return Lang.t("match.ride.no-teleport");
         if (!plugin.vehicles().enter(p, v)) p.teleport(scatter(new Spawn("ride", "", seat, null)));
         if (!r.kind().equals("light")) rideAt.put(t.id, plugin.now() + plugin.getConfig().getInt("game.vehicle-cooldown", 60) * 20);
         return null;
@@ -1285,10 +1285,10 @@ final class Match {
         if (!t.alive && p.getWorld() == world) compass(t, p, p.getLocation());      // 出撃待ちや仮死の間も、画面上部の拠点を更新する
         List<String> l = new ArrayList<>();
         int left = timeLeft();
-        l.add(Side.BLUE.text() + ChatColor.WHITE + " " + (int) Math.ceil(tickets.get(Side.BLUE)) + "  " + Side.RED.text() + ChatColor.WHITE + " " + (mode == Mode.BREAKTHROUGH ? "防衛" : (int) Math.ceil(tickets.get(Side.RED))));
+        l.add(Side.BLUE.text() + ChatColor.WHITE + " " + (int) Math.ceil(tickets.get(Side.BLUE)) + "  " + Side.RED.text() + ChatColor.WHITE + " " + (mode == Mode.BREAKTHROUGH ? Lang.t("match.defending") : (int) Math.ceil(tickets.get(Side.RED))));
         StringBuilder k = new StringBuilder(ChatColor.GRAY + "" + left / 60 + ":" + String.format("%02d", left % 60) + " ");
         for (Flag g : flags) k.append(' ').append(g.contested() ? ChatColor.YELLOW : g.chat()).append(g.key);
-        if (mode == Mode.BREAKTHROUGH) k.append(ChatColor.YELLOW).append(" 区画").append(sector + 1).append('/').append(map.sectors().size());
+        if (mode == Mode.BREAKTHROUGH) k.append(ChatColor.YELLOW).append(" ").append(Lang.t("match.sector", sector + 1, map.sectors().size()));
         l.add(k.toString());
         l.add(Chart.ground(map));
         StringBuilder m = new StringBuilder();

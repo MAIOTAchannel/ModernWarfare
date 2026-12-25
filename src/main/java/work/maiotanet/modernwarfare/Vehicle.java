@@ -932,18 +932,18 @@ public final class Vehicle {
         if (!arms.isEmpty()) {
             Arm a = arms.get(selected);
             s.append(ChatColor.GRAY).append("  [").append(a.w.name()).append("] ");
-            if (a.w.suicide()) s.append(ChatColor.RED).append("左クリックで起爆");
-            else if (a.reloadEnd >= 0) s.append(ChatColor.YELLOW).append("装填 ").append(Math.max(0, 100 - (a.reloadEnd - now) * 100 / Math.max(1, a.w.reload()))).append("%");
+            if (a.w.suicide()) s.append(ChatColor.RED).append(Lang.t("vehicle.hud.detonate"));
+            else if (a.reloadEnd >= 0) s.append(ChatColor.YELLOW).append(Lang.t("vehicle.hud.reloading", Math.max(0, 100 - (a.reloadEnd - now) * 100 / Math.max(1, a.w.reload()))));
             else s.append(a.mag == 0 ? ChatColor.RED : ChatColor.WHITE).append(a.mag).append(ChatColor.GRAY).append("+").append(a.reserve);
             if (a.w.homing() != Defs.Homing.NONE) s.append("  ").append(lock.text());
         }
-        if (sight) { int m = range(p); s.append(ChatColor.GREEN).append("  距離 ").append(m < 0 ? "---" : m + "m"); }
+        if (sight) { int m = range(p); s.append(ChatColor.GREEN).append("  ").append(Lang.t("vehicle.hud.distance", m < 0 ? "---" : m + "m")); }
         if (def.flies()) {
-            s.append(ChatColor.AQUA).append("  高度 ").append(root.getLocation().getBlockY()).append("  ").append(Math.round(vel.length() * 72)).append("km/h");
-            if (def.drive() == Defs.Drive.PLANE) s.append(" 推力").append(Math.round(throttle * 100)).append("%").append(airborne && speed < def.stall() ? ChatColor.RED + " 失速" : "");
+            s.append(ChatColor.AQUA).append("  ").append(Lang.t("vehicle.hud.altitude", root.getLocation().getBlockY())).append("  ").append(Math.round(vel.length() * 72)).append("km/h");
+            if (def.drive() == Defs.Drive.PLANE) s.append(" ").append(Lang.t("vehicle.hud.thrust", Math.round(throttle * 100))).append(airborne && speed < def.stall() ? ChatColor.RED + " " + Lang.t("vehicle.hud.stall") : "");
         } else if (def.ground()) s.append(ChatColor.AQUA).append("  ").append(Math.round(Math.abs(speed) * 72)).append("km/h");
-        else if (def.elevate() > 0) s.append(ChatColor.AQUA).append("  仰角 ").append(Math.round(-gunPitch)).append("°");
-        if (now - warned < 10) s.append(ChatColor.DARK_RED).append(ChatColor.BOLD).append("  ミサイル接近!");
+        else if (def.elevate() > 0) s.append(ChatColor.AQUA).append("  ").append(Lang.t("vehicle.hud.elevation", Math.round(-gunPitch)));
+        if (now - warned < 10) s.append(ChatColor.DARK_RED).append(ChatColor.BOLD).append("  " + Lang.t("vehicle.hud.missile"));
         Items.hud(p, s.toString());
     }
 

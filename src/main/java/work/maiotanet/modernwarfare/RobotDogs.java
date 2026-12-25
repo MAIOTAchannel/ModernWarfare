@@ -209,7 +209,7 @@ public final class RobotDogs implements Listener {
         Defs.ItemDef d = plugin.items().held(p);
         if (d != null && d.type().equals("repair")) {
             if (p.isSneaking()) {
-                if (!mine && !p.hasPermission("modernwarfare.admin")) { Items.hud(p, ChatColor.RED + "所有者だけが収納できます"); return; }
+                if (!mine && !p.hasPermission("modernwarfare.admin")) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.owner-only")); return; }
                 double hp = w.getHealth();
                 remove(w);
                 Items.giveOrDrop(p, plugin.items().packed(TYPE, hp, def.health(), null));
@@ -220,9 +220,9 @@ public final class RobotDogs implements Listener {
             }
             return;
         }
-        if (!mine) { Items.hud(p, ChatColor.GRAY + def.name() + "  耐久 " + Math.round(w.getHealth())); return; }
+        if (!mine) { Items.hud(p, ChatColor.GRAY + Lang.t("dog.status", def.name(), Math.round(w.getHealth()))); return; }
         w.setSitting(!w.isSitting());
-        Items.hud(p, w.isSitting() ? ChatColor.YELLOW + "待機: この場所を警護します" : ChatColor.GREEN + "追従: あなたについて行きます");
+        Items.hud(p, w.isSitting() ? ChatColor.YELLOW + Lang.t("dog.stay") : ChatColor.GREEN + Lang.t("dog.follow"));
         p.playSound(p, "modernwarfare:dog.command", SoundCategory.PLAYERS, 0.8f, w.isSitting() ? 0.8f : 1.1f);
     }
 

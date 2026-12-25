@@ -95,7 +95,7 @@ final class Stance implements Listener {
         p.setSprinting(false);
         p.setSwimming(true);
         roof(p, s, true);
-        if (!forced) Items.notice(p, "匍匐  (しゃがむ・ジャンプ: 起き上がる)");
+        if (!forced) Items.notice(p, Lang.t("stance.prone"));
     }
 
     /** 自分の操作で伏せる・起きる(/mw prone) */

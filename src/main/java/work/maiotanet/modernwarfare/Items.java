@@ -89,25 +89,25 @@ public final class Items implements Listener {
                         AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
                 m.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(plugin.key(id + "_speed"), d.data().getDouble("speed", 2) - 4,
                         AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
-                lore.add("威力 " + num(d.data().getDouble("damage", 6)) + "  背後から2倍");
+                lore.add(Lang.t("item-lore.melee", num(d.data().getDouble("damage", 6))));
             }
             case "throwable" -> {
-                lore.add("右クリック: 投げる  しゃがみ+右クリック: 足元へ転がす");
-                if (d.data().getString("effect", "").equals("c4")) lore.add("左クリック: 設置したC4をすべて起爆");
+                lore.add(Lang.t("item-lore.throwable"));
+                if (d.data().getString("effect", "").equals("c4")) lore.add(Lang.t("item-lore.c4"));
             }
-            case "mine" -> lore.add("地面を右クリック: 設置  自分の地雷の上でしゃがむ: 回収");
+            case "mine" -> lore.add(Lang.t("item-lore.mine"));
             case "gear" -> gear(m, d, lore);
-            case "supply" -> lore.add("右クリック: 自分と近くの味方の銃の弾を補給(車両には使えない)");
+            case "supply" -> lore.add(Lang.t("item-lore.supply"));
             case "repair" -> {
-                lore.add("車両・ロボットを右クリック: 修理");
-                lore.add("しゃがみ+右クリック: 自分の車両を収納");
+                lore.add(Lang.t("item-lore.repair.fix"));
+                lore.add(Lang.t("item-lore.repair.store"));
             }
-            case "medkit" -> lore.add("右クリック: 数秒かけて手当てし、体力を回復");
+            case "medkit" -> lore.add(Lang.t("item-lore.medkit"));
             case "controller" -> {
-                lore.add("無人機を右クリック: 接続  空中へ右クリック: 操縦開始");
-                lore.add("しゃがむ(操縦中): 切断");
+                lore.add(Lang.t("item-lore.controller.connect"));
+                lore.add(Lang.t("item-lore.controller.disconnect"));
             }
-            case "binoculars" -> lore.add("右クリック: のぞく  のぞいている間、敵を発光表示");
+            case "binoculars" -> lore.add(Lang.t("item-lore.binoculars"));
             case "vehicle" -> vehicleLore(d, lore);
             default -> { }
         }
@@ -119,14 +119,14 @@ public final class Items implements Listener {
 
     private void vehicleLore(Defs.ItemDef d, List<String> lore) {
         Defs.VehicleDef v = plugin.defs().vehicles.get(d.id());
-        lore.add("地面を右クリック: 配置");
-        lore.add("耐久 " + num(v.health()) + (v.armor() > 0 ? "  装甲 " + num(v.armor()) : "") + (v.seats() > 0 ? "  定員 " + v.seats() : ""));
+        lore.add(Lang.t("item-lore.vehicle.place"));
+        lore.add(Lang.t("item-lore.vehicle.health", num(v.health())) + (v.armor() > 0 ? Lang.t("item-lore.vehicle.armor", num(v.armor())) : "") + (v.seats() > 0 ? Lang.t("item-lore.vehicle.seats", v.seats()) : ""));
         String desc = d.data().getString("desc", "");
         if (!desc.isEmpty()) lore.addFirst(desc);
         lore.addAll(Stats.lines(Stats.vehicle(v), null));
-        for (Defs.Weapon w : v.weapons()) lore.add("・" + w.name());
-        if (v.remote()) lore.add("無人機コントローラーで操縦");
-        if (v.drive() == Defs.Drive.AUTO || v.drive() == Defs.Drive.DOG) lore.add("自動で敵を攻撃");
+        for (Defs.Weapon w : v.weapons()) lore.add(Lang.t("item-lore.vehicle.weapon", w.name()));
+        if (v.remote()) lore.add(Lang.t("item-lore.vehicle.remote"));
+        if (v.drive() == Defs.Drive.AUTO || v.drive() == Defs.Drive.DOG) lore.add(Lang.t("item-lore.vehicle.auto"));
     }
 
     private void gear(ItemMeta m, Defs.ItemDef d, List<String> lore) {
@@ -141,12 +141,12 @@ public final class Items implements Listener {
         add(m, Attribute.ARMOR_TOUGHNESS, d.id() + "_tough", d.data().getDouble("toughness"), g);
         speed(m, d.id(), -d.data().getDouble("slow"), g);
         if (d.data().getString("effect", "").equals("safe_fall")) add(m, Attribute.SAFE_FALL_DISTANCE, d.id() + "_fall", 3, g);
-        lore.add("防御 " + num(d.data().getDouble("armor")) + "  " + (slot == EquipmentSlot.HEAD ? "頭部への銃弾" : "銃弾") + " -"
-                + Math.round(d.data().getDouble("bullet") * 100) + "%");
+        lore.add(Lang.t(slot == EquipmentSlot.HEAD ? "item-lore.gear.head" : "item-lore.gear.body",
+                num(d.data().getDouble("armor")), Math.round(d.data().getDouble("bullet") * 100)));
         switch (d.data().getString("effect", "")) {
-            case "night_vision" -> lore.add("暗視");
-            case "gas_mask" -> lore.add("煙・閃光・毒を防ぐ");
-            case "safe_fall" -> lore.add("着地の衝撃を軽減");
+            case "night_vision" -> lore.add(Lang.t("item-lore.gear.night-vision"));
+            case "gas_mask" -> lore.add(Lang.t("item-lore.gear.gas-mask"));
+            case "safe_fall" -> lore.add(Lang.t("item-lore.gear.safe-fall"));
             default -> { }
         }
     }
@@ -212,15 +212,15 @@ public final class Items implements Listener {
         String desc = d.data().getString("desc", "");
         if (!desc.isEmpty()) lore.addFirst(ChatColor.GRAY + desc);
         Defs.ItemDef ammo = plugin.defs().items.get(d.data().getString("ammo", ""));
-        lore.add(ChatColor.GRAY + "射撃: " + String.join("・", plugin.defs().weapons.get(d.id()).modes().stream().map(Guns::modeName).toList())
-                + (ammo == null ? "" : "  弾薬: " + ammo.name()));
+        lore.add(ChatColor.GRAY + Lang.t("item-lore.gun.fire", String.join(Lang.t("item-lore.gun.mode-sep"), plugin.defs().weapons.get(d.id()).modes().stream().map(Guns::modeName).toList()))
+                + (ammo == null ? "" : Lang.t("item-lore.gun.ammo", ammo.name())));
         for (String a : parse(att).values()) {
             Defs.Attachment x = plugin.defs().attachments.get(a);
             if (x != null) lore.add(ChatColor.AQUA + "＋" + x.name());
         }
-        lore.add(ChatColor.DARK_GRAY + "左クリック: 射撃  右クリック: 構える  F: 装填");
-        lore.add(ChatColor.DARK_GRAY + "しゃがみ+F: 射撃モード  しゃがみ+Q: 部品と性能");
-        if (plugin.defs().weapons.get(d.id()).homing() != Defs.Homing.NONE) lore.add(ChatColor.DARK_GRAY + "構えて目標を捉え続けると捕捉(ロックオン)");
+        lore.add(ChatColor.DARK_GRAY + Lang.t("item-lore.gun.controls"));
+        lore.add(ChatColor.DARK_GRAY + Lang.t("item-lore.gun.controls-sneak"));
+        if (plugin.defs().weapons.get(d.id()).homing() != Defs.Homing.NONE) lore.add(ChatColor.DARK_GRAY + Lang.t("item-lore.gun.homing"));
         return lore;
     }
 
@@ -280,7 +280,7 @@ public final class Items implements Listener {
             ItemMeta m = st.getItemMeta();
             m.getPersistentDataContainer().set(loadKey, PersistentDataType.STRING, ammo);
             List<String> lore = new ArrayList<>(m.getLore());
-            lore.add(ChatColor.YELLOW + "弾薬を消費済み");
+            lore.add(ChatColor.YELLOW + Lang.t("item-lore.used-ammo"));
             m.setLore(lore);
             st.setItemMeta(m);
         }
@@ -288,7 +288,7 @@ public final class Items implements Listener {
             ItemMeta m = st.getItemMeta();
             m.getPersistentDataContainer().set(healthKey, PersistentDataType.DOUBLE, health);
             List<String> lore = new ArrayList<>(m.getLore());
-            lore.add(ChatColor.YELLOW + "損傷: 耐久 " + Math.round(health) + " / " + num(max));
+            lore.add(ChatColor.YELLOW + Lang.t("item-lore.damaged", Math.round(health), num(max)));
             m.setLore(lore);
             st.setItemMeta(m);
         }

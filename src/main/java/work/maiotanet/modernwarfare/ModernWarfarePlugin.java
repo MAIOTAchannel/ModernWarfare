@@ -25,9 +25,9 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        modernize();
         content = new Content(this);
         Lang.load(this);
+        modernize();
         defs = new Defs(this);
         items = new Items(this);
         ballistics = new Ballistics(this);
@@ -55,16 +55,16 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         getServer().getServicesManager().register(work.maiotanet.modernwarfare.api.ModernWarfareApi.class, api, this, org.bukkit.plugin.ServicePriority.Normal);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             tick++;
-            step("用具", items::tick);
-            step("姿勢", stance::tick);
-            step("銃", guns::tick);
-            step("対戦", game::tick);
-            step("車両", vehicles::tick);
-            step("ロボット犬", dogs::tick);
-            step("投擲", throwables::tick);
-            step("弾", ballistics::tick);
+            step("items", items::tick);
+            step("stance", stance::tick);
+            step("guns", guns::tick);
+            step("game", game::tick);
+            step("vehicles", vehicles::tick);
+            step("dogs", dogs::tick);
+            step("throwables", throwables::tick);
+            step("ballistics", ballistics::tick);
         }, 1, 1);
-        getLogger().info("兵器 " + defs.weapons.size() + " / 車両・固定兵器 " + defs.vehicles.size() + " / アイテム " + defs.items.size() + " を読み込みました");
+        getLogger().info(Lang.t("log.core.loaded", defs.weapons.size(), defs.vehicles.size(), defs.items.size()));
     }
 
     /** 64対64にする前の設定ファイルで、値が当時の初期値のままなら、新しい初期値で動かす(ファイルは書き換えない) */
@@ -74,7 +74,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         java.util.Map<String, Object> old = java.util.Map.of("time-limit", 25, "conquest-tickets", 250, "breakthrough-tickets", 120, "team-size", 12, "bot-vehicles", 2,
                 "vehicle-limit.tank", 3, "vehicle-limit.ifv", 3, "vehicle-limit.heli", 2, "vehicle-limit.jet", 1, "wild-vehicles.max", 4);
         old.forEach((k, v) -> { if (v.equals(c.get("game." + k))) c.set("game." + k, c.getDefaults().get("game." + k)); });
-        getLogger().info("以前の config.yml なので、人数・車両の数・試合の長さは新しい初期値で動かします(1チーム " + c.getInt("game.team-size") + " 人、最長 " + c.getInt("game.time-limit") + " 分)");
+        getLogger().info(Lang.t("log.core.old-config", c.getInt("game.team-size"), c.getInt("game.time-limit")));
     }
 
     private int complained = -1200;
@@ -86,7 +86,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         } catch (RuntimeException e) {
             if (tick - complained < 1200) return;
             complained = tick;
-            getLogger().log(java.util.logging.Level.SEVERE, name + "の処理に失敗しました", e);
+            getLogger().log(java.util.logging.Level.SEVERE, Lang.t("log.core.step-failed", Lang.t("log.core.step." + name)), e);
         }
     }
 
@@ -104,7 +104,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
 
     /** 1つが失敗しても、残りの保存と片付けは続ける */
     private void close(Runnable r) {
-        try { r.run(); } catch (RuntimeException e) { getLogger().log(java.util.logging.Level.SEVERE, "終了処理に失敗しました", e); }
+        try { r.run(); } catch (RuntimeException e) { getLogger().log(java.util.logging.Level.SEVERE, Lang.t("log.core.shutdown-failed"), e); }
     }
 
     /** 性能データを読み直す。設置済みの車両は次に設置したものから新しい値になる */

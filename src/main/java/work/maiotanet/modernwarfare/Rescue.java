@@ -68,19 +68,19 @@ final class Rescue {
             p.getInventory().clear();
             p.getInventory().setArmorContents(worn);
             p.setItemOnCursor(null);
-            p.getInventory().setItem(0, tool(Material.BELL, "radio", "無線"));
-            p.getInventory().setItem(8, tool(Material.SKELETON_SKULL, "giveup", "あきらめて出撃し直す"));
+            p.getInventory().setItem(0, tool(Material.BELL, "radio", Lang.t("rescue.radio")));
+            p.getInventory().setItem(8, tool(Material.SKELETON_SKULL, "giveup", Lang.t("rescue.give-up")));
             p.getInventory().setHeldItemSlot(1);
             p.setHealth(1);
             p.setFireTicks(0);
             p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, secs * 20 + 400, 6, false, false, false));
             plugin.stance().lie(p, true);
             p.playSound(p, "modernwarfare:game.death", SoundCategory.MASTER, 1, 1);
-            p.sendTitle("", ChatColor.RED + "倒れた" + (by == null || by == f ? "" : ChatColor.GRAY + " (" + by.side.chat + by.name + ChatColor.GRAY + ")"), 0, 40, 10);
+            p.sendTitle("", ChatColor.RED + Lang.t("rescue.downed") + (by == null || by == f ? "" : ChatColor.GRAY + " (" + by.side.chat + by.name + ChatColor.GRAY + ")"), 0, 40, 10);
         } else if (f instanceof Bot b) b.collapse();
         f.sign = sign(f.location().add(0, 1.1, 0), ChatColor.RED + "✚", helpers(f));
         for (Fighter m : f.squad == null ? List.<Fighter>of() : f.squad.members)
-            if (m instanceof Trooper t && t != f && t.player() != null) t.player().sendMessage(ChatColor.GREEN + "[分隊] " + ChatColor.WHITE + f.name + ChatColor.RED + " が倒れました" + ChatColor.GRAY + "  しゃがんで近づくと起こせます");
+            if (m instanceof Trooper t && t != f && t.player() != null) t.player().sendMessage(ChatColor.GREEN + Lang.t("rescue.ally-down", f.name));
     }
 
     private Collection<Trooper> helpers(Fighter f) { return match.troopers().stream().filter(t -> allowed(t, f)).toList(); }
@@ -88,7 +88,7 @@ final class Rescue {
     private ItemStack tool(Material m, String id, String name) {
         ItemStack st = new ItemStack(m);
         ItemMeta im = st.getItemMeta();
-        im.setItemName(ChatColor.YELLOW + name + ChatColor.GRAY + " (右クリック)");
+        im.setItemName(ChatColor.YELLOW + Lang.t("rescue.right-click", name));
         im.getPersistentDataContainer().set(plugin.key("downed"), PersistentDataType.STRING, id);
         st.setItemMeta(im);
         return st;
@@ -126,10 +126,10 @@ final class Rescue {
         if (now % 5 != 0) return;
         int left = Math.max(0, (f.downUntil - now + 19) / 20);
         String gauge = h == null ? "" : bar(f.revive);
-        if (f instanceof Trooper t) Items.hud(t.player(), h != null ? ChatColor.GREEN + h.name + " が蘇生中 " + gauge : ChatColor.RED + "出血 " + left + " 秒" + ChatColor.GRAY + "  分隊の仲間か衛生兵を待っています");
-        if (h instanceof Trooper t) Items.notice(t.player(), ChatColor.GREEN + f.name + " を蘇生中 " + gauge);
+        if (f instanceof Trooper t) Items.hud(t.player(), h != null ? ChatColor.GREEN + Lang.t("rescue.being-revived", h.name, gauge) : ChatColor.RED + Lang.t("rescue.bleeding", left));
+        if (h instanceof Trooper t) Items.notice(t.player(), ChatColor.GREEN + Lang.t("rescue.reviving", f.name, gauge));
         if (f.sign != null && now % 10 == 0) {
-            f.sign.setText(ChatColor.RED + "✚ " + ChatColor.WHITE + f.name + ChatColor.YELLOW + " " + left + "秒");
+            f.sign.setText(ChatColor.RED + "✚ " + ChatColor.WHITE + f.name + ChatColor.YELLOW + " " + Lang.t("rescue.seconds", left));
             f.sign.teleport(f.location().add(0, 1.1, 0));
             for (Trooper t : match.troopers()) if (t.player() != null) { if (allowed(t, f)) t.player().showEntity(plugin, f.sign); else t.player().hideEntity(plugin, f.sign); }
         }
@@ -170,9 +170,9 @@ final class Rescue {
             p.getInventory().setContents(bag);
             p.getInventory().setHeldItemSlot(0);
             t.outside = 0;
-            p.sendMessage(ChatColor.GREEN + by.name + " に起こしてもらいました");
+            p.sendMessage(ChatColor.GREEN + Lang.t("rescue.revived-by", by.name));
         } else if (f instanceof Bot b) b.recover();
-        match.reward(by, 75, f.name + " を蘇生");
+        match.reward(by, 75, Lang.t("rescue.revive-reward", f.name));
     }
 
     /** 仮死の状態と、そのための仕掛けを消す。この後の生死は呼び出し側で決める */

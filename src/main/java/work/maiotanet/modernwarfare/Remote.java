@@ -46,7 +46,7 @@ final class Remote implements Listener {
     }
 
     void link(Player p, Vehicle v) {
-        if (v.owner() != null && !plugin.ballistics().friendly(p, v.owner())) { Items.hud(p, ChatColor.RED + "他人の無人機には接続できません"); return; }
+        if (v.owner() != null && !plugin.ballistics().friendly(p, v.owner())) { Items.hud(p, ChatColor.RED + Lang.t("remote.not-yours")); return; }
         ItemStack st = p.getInventory().getItemInMainHand();
         ItemMeta m = st.getItemMeta();
         m.getPersistentDataContainer().set(linkKey, PersistentDataType.STRING, v.id().toString());
@@ -59,16 +59,16 @@ final class Remote implements Listener {
     void connect(Player p) {
         String s = p.getInventory().getItemInMainHand().getItemMeta().getPersistentDataContainer().get(linkKey, PersistentDataType.STRING);
         Vehicle v = s == null ? null : vehicles.byId(UUID.fromString(s));
-        if (v == null || !v.alive()) { Items.hud(p, ChatColor.RED + "接続できる無人機がありません(機体を右クリックして接続)"); return; }
+        if (v == null || !v.alive()) { Items.hud(p, ChatColor.RED + Lang.t("remote.no-drone")); return; }
         start(p, v);
     }
 
     void start(Player p, Vehicle v) {
         if (sessions.containsKey(p.getUniqueId()) || p.isInsideVehicle()) return;
-        if (v.full()) { Items.hud(p, ChatColor.RED + "ほかの操縦者が使用中です"); return; }
+        if (v.full()) { Items.hud(p, ChatColor.RED + Lang.t("remote.busy")); return; }
         Location home = p.getLocation();
         double range = plugin.getConfig().getDouble("remote.range", 400);
-        if (v.world() != home.getWorld() || v.location().distanceSquared(home) > range * range) { Items.hud(p, ChatColor.RED + "電波が届きません"); return; }
+        if (v.world() != home.getWorld() || v.location().distanceSquared(home) > range * range) { Items.hud(p, ChatColor.RED + Lang.t("remote.out-of-range")); return; }
         writeHome(p, home);
         Mannequin body = home.getWorld().spawn(home, Mannequin.class, m -> {
             m.setPersistent(false);
@@ -85,7 +85,7 @@ final class Remote implements Listener {
         sessions.put(p.getUniqueId(), new Session(p, v, home, body, c));
         p.teleport(v.location());
         if (!vehicles.enter(p, v)) { end(p); return; }
-        p.sendMessage(ChatColor.GREEN + "[" + v.def().name() + "] " + ChatColor.GRAY + "操縦中  Shift: 切断  F: 武器切替  左クリック: 射撃");
+        p.sendMessage(ChatColor.GREEN + "[" + v.def().name() + "] " + ChatColor.GRAY + Lang.t("remote.piloting"));
     }
 
     /** 降車・破壊で呼ばれる。遠隔操縦中だったら true */
@@ -132,10 +132,10 @@ final class Remote implements Listener {
             if (plugin.now() % 10 != 0) continue;
             double d = p.getWorld() == s.home.getWorld() ? p.getLocation().distance(s.home) : Double.MAX_VALUE;
             if (d > range) {
-                Items.hud(p, ChatColor.RED + "電波が途切れました");
+                Items.hud(p, ChatColor.RED + Lang.t("remote.lost"));
                 p.leaveVehicle();
                 end(p);
-            } else if (d > range * 0.85) p.sendTitle("", ChatColor.RED + "電波が弱くなっています", 0, 15, 5);
+            } else if (d > range * 0.85) p.sendTitle("", ChatColor.RED + Lang.t("remote.weak"), 0, 15, 5);
         }
     }
 

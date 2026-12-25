@@ -41,13 +41,13 @@ public final class PackServer implements Listener {
 
     void start() {
         try (InputStream in = plugin.getResource(NAME)) {
-            if (in == null) { plugin.getLogger().severe("リソースパックが同梱されていません"); return; }
+            if (in == null) { plugin.getLogger().severe(Lang.t("log.core.pack-missing")); return; }
             data = in.readAllBytes();
             sha1 = MessageDigest.getInstance("SHA-1").digest(data);
             Path out = plugin.getDataFolder().toPath().resolve(NAME);       // 手動配布・外部公開用の写し
             if (!Files.exists(out) || Files.size(out) != data.length || !java.util.Arrays.equals(Files.readAllBytes(out), data)) Files.write(out, data);
         } catch (IOException | NoSuchAlgorithmException e) {
-            plugin.getLogger().log(Level.SEVERE, "リソースパックを準備できません", e);
+            plugin.getLogger().log(Level.SEVERE, Lang.t("log.core.pack-prepare-failed"), e);
             return;
         }
         ConfigurationSection c = plugin.getConfig().getConfigurationSection("resource-pack");
@@ -70,10 +70,10 @@ public final class PackServer implements Listener {
                 }
             });
             http.start();
-            plugin.getLogger().info("リソースパックを配布中: ポート " + http.getAddress().getPort() + path());
+            plugin.getLogger().info(Lang.t("log.core.pack-serving", http.getAddress().getPort(), path()));
         } catch (IOException | IllegalArgumentException e) {
             http = null;
-            plugin.getLogger().severe("リソースパック配布用のポートを開けません(" + e.getMessage() + ")。config.yml の resource-pack を確認してください");
+            plugin.getLogger().severe(Lang.t("log.core.pack-port-failed", e.getMessage()));
         }
     }
 
@@ -95,7 +95,7 @@ public final class PackServer implements Listener {
         if (sha1 == null || url == null) return false;
         ConfigurationSection c = plugin.getConfig().getConfigurationSection("resource-pack");
         UUID id = UUID.nameUUIDFromBytes("modernwarfare".getBytes(StandardCharsets.UTF_8));
-        p.addResourcePack(id, url, sha1, ChatColor.GREEN + "ModernWarfare の兵器・装備の3Dモデルです", c.getBoolean("required"));
+        p.addResourcePack(id, url, sha1, ChatColor.GREEN + Lang.t("pack.prompt"), c.getBoolean("required"));
         return true;
     }
 
@@ -108,7 +108,7 @@ public final class PackServer implements Listener {
         String host = c.getString("builtin.public-host", "");
         if (host.isEmpty()) host = hostOnly(hosts.get(p.getUniqueId()));
         if (host.isEmpty()) host = p.getAddress() != null && p.getAddress().getAddress().isLoopbackAddress() ? "127.0.0.1" : Bukkit.getIp();
-        if (host.isEmpty()) { plugin.getLogger().warning("配布アドレスを決められません。resource-pack.builtin.public-host を設定してください"); return null; }
+        if (host.isEmpty()) { plugin.getLogger().warning(Lang.t("log.core.pack-no-address")); return null; }
         return "http://" + host + ":" + http.getAddress().getPort() + path();
     }
 
@@ -127,10 +127,10 @@ public final class PackServer implements Listener {
     @EventHandler
     public void onStatus(PlayerResourcePackStatusEvent e) {
         switch (e.getStatus()) {
-            case DECLINED -> e.getPlayer().sendMessage(ChatColor.YELLOW + "リソースパックを使わないと、兵器が紙や見えない物として表示されます。/mw pack でもう一度受け取れます");
+            case DECLINED -> e.getPlayer().sendMessage(ChatColor.YELLOW + Lang.t("pack.declined"));
             case FAILED_DOWNLOAD, INVALID_URL -> {
-                e.getPlayer().sendMessage(ChatColor.RED + "リソースパックを取得できませんでした。サーバー管理者に連絡してください");
-                plugin.getLogger().warning(e.getPlayer().getName() + " がリソースパックを取得できません: " + url(e.getPlayer()));
+                e.getPlayer().sendMessage(ChatColor.RED + Lang.t("pack.failed"));
+                plugin.getLogger().warning(Lang.t("log.core.pack-player-failed", e.getPlayer().getName(), url(e.getPlayer())));
             }
             default -> { }
         }

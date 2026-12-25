@@ -115,20 +115,20 @@ public final class Game implements Listener {
     void wrecked(Vehicle v, Entity by) {
         Fighter f = fighter(by);
         if (v.side == null || f == null || f.side == v.side) return;
-        match.reward(f, 150, v.def().name() + " を破壊");
-        if (f instanceof Trooper) match.log(f.side.chat + f.name + ChatColor.GRAY + " が " + v.side.chat + v.side.label() + "の" + v.def().name() + ChatColor.GRAY + " を破壊");
+        match.reward(f, 150, Lang.t("game.wrecked-reward", v.def().name()));
+        if (f instanceof Trooper) match.log(Lang.t("game.wrecked", f.side.chat + f.name, v.side.chat, v.side.label(), v.def().name()));
     }
 
     // ------------------------------------------------------------ 開催と参加
     void start(Player host, MapDef map, Match.Mode mode, int size) {
-        if (!host.hasPermission("modernwarfare.host") || !host.hasPermission("modernwarfare.play")) { host.sendMessage(ChatColor.RED + "権限がありません"); return; }
-        if (match != null) { host.sendMessage(ChatColor.RED + "すでに試合が開かれています"); return; }
+        if (!host.hasPermission("modernwarfare.host") || !host.hasPermission("modernwarfare.play")) { host.sendMessage(ChatColor.RED + Lang.t("common.no-permission")); return; }
+        if (match != null) { host.sendMessage(ChatColor.RED + Lang.t("game.already")); return; }
         String name = WORLD + map.id();
         World old = Bukkit.getWorld(name);
-        if (old != null && (!old.getPlayers().isEmpty() || !Bukkit.unloadWorld(old, false))) { host.sendMessage(ChatColor.RED + "前の試合を片付けています。少し待ってください"); return; }
+        if (old != null && (!old.getPlayers().isEmpty() || !Bukkit.unloadWorld(old, false))) { host.sendMessage(ChatColor.RED + Lang.t("game.cleaning")); return; }
         MapGenerator g = generators.computeIfAbsent(map.id(), k -> new MapGenerator(map));
         World w = new WorldCreator(name).environment(World.Environment.NORMAL).generator(g).generateStructures(false).seed(1).createWorld();
-        if (w == null) { host.sendMessage(ChatColor.RED + "ワールドを作れませんでした"); return; }
+        if (w == null) { host.sendMessage(ChatColor.RED + Lang.t("game.world-failed")); return; }
         w.setAutoSave(false);
         Nms.tracking(w, 160);
         for (GameRule<Boolean> r : List.of(GameRule.SPAWN_MOBS, GameRule.ADVANCE_TIME, GameRule.ADVANCE_WEATHER, GameRule.NATURAL_HEALTH_REGENERATION, GameRule.LOCATOR_BAR,
@@ -140,7 +140,7 @@ public final class Game implements Listener {
         w.setTime(map.time());
         w.setStorm(map.storm());
         match = new Match(plugin, this, map, mode, size, w, g);
-        Bukkit.broadcastMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + host.getName() + " が " + Lang.map(map) + " で「" + mode.label() + "」を始めました。" + ChatColor.YELLOW + "/mw play で参加できます");
+        Bukkit.broadcastMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + Lang.t("game.started", host.getName(), Lang.map(map), mode.label()));
         join(host, null);
         if (match != null && plugin.getConfig().getBoolean("lobby.auto-join", true)) {
             Party own = party(host.getUniqueId());          // 主催者の分隊、ほかの分隊(人数の多い順)、残りの順に入れる
@@ -154,14 +154,14 @@ public final class Game implements Listener {
     }
 
     void join(Player p, Side side) {
-        if (match == null || match.phase == Match.Phase.ENDED) { p.sendMessage(ChatColor.RED + "いま参加できる試合はありません"); return; }
+        if (match == null || match.phase == Match.Phase.ENDED) { p.sendMessage(ChatColor.RED + Lang.t("game.none")); return; }
         if (match.fighter(p.getUniqueId()) != null) return;
-        if (!p.hasPermission("modernwarfare.play")) { p.sendMessage(ChatColor.RED + "権限がありません"); return; }
-        if (stored(p) && !lobby.holds(p)) { p.sendMessage(ChatColor.RED + "前回の試合の持ち物が戻っていません。入り直しても参加できないときは管理者に知らせてください"); return; }
+        if (!p.hasPermission("modernwarfare.play")) { p.sendMessage(ChatColor.RED + Lang.t("common.no-permission")); return; }
+        if (stored(p) && !lobby.holds(p)) { p.sendMessage(ChatColor.RED + Lang.t("game.not-restored")); return; }
         Trooper t = match.join(p, side);
         if (match == null || match.fighter(p.getUniqueId()) != t) return;        // 試合場へ移れず取りやめた
         if (!t.entered && lobby.enabled() && !lobby.holds(p)) lobby.enter(p);       // 準備の間は待機ワールドで待つ
-        p.sendMessage(t.side.text() + ChatColor.WHITE + " " + t.squad.name + "分隊に入りました。" + ChatColor.GRAY + "持ち物は試合後に戻ります。/mw squad で分隊、/mw leave で退出");
+        p.sendMessage(Lang.t("game.joined", t.side.text(), t.squad.name));
         ApiImpl.call(new work.maiotanet.modernwarfare.api.event.MatchJoinEvent(match.view(), p, ApiImpl.team(t.side)));
     }
 
@@ -178,7 +178,7 @@ public final class Game implements Listener {
         t.entered = true;
         if (!p.teleport(to)) {
             t.entered = false;
-            if (!kept && !file(p).delete()) plugin.getLogger().warning("退避ファイルを消せません: " + file(p));
+            if (!kept && !file(p).delete()) plugin.getLogger().warning(Lang.t("log.game.temp-delete", file(p)));
             return false;
         }
         p.getInventory().clear();
@@ -226,7 +226,7 @@ public final class Game implements Listener {
         plugin.throwables().clearWorld(m.world);
         match = null;
         loadouts.save();
-        if (!Bukkit.unloadWorld(m.world, false)) plugin.getLogger().warning("対戦ワールドを閉じられませんでした: " + m.world.getName());
+        if (!Bukkit.unloadWorld(m.world, false)) plugin.getLogger().warning(Lang.t("log.game.world-close", m.world.getName()));
     }
 
     void shutdown() {
@@ -282,7 +282,7 @@ public final class Game implements Listener {
             java.nio.file.Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             return true;
         } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "持ち物を退避できません: " + p.getName(), e);
+            plugin.getLogger().log(Level.SEVERE, Lang.t("log.game.store-failed", p.getName()), e);
             return false;
         }
     }
@@ -295,7 +295,7 @@ public final class Game implements Listener {
             y.load(f);
         } catch (Exception e) {
             File keep = new File(f.getPath() + ".broken-" + System.currentTimeMillis());
-            plugin.getLogger().log(Level.SEVERE, "退避した持ち物を読めません。別名で残します: " + keep, e);
+            plugin.getLogger().log(Level.SEVERE, Lang.t("log.game.load-broken", keep), e);
             f.renameTo(keep);
             return;
         }
@@ -304,7 +304,7 @@ public final class Game implements Listener {
         List<Double> at = y.getDoubleList("at");
         if (w == null) w = Bukkit.getWorlds().getFirst();
         boolean back = p.teleport(at.size() == 5 && w.getName().equals(y.getString("world")) ? new Location(w, at.get(0), at.get(1), at.get(2), at.get(3).floatValue(), at.get(4).floatValue()) : w.getSpawnLocation());
-        if (!back) { plugin.getLogger().warning("元の場所へ戻せないため、持ち物は退避したままにします: " + p.getName()); return; }
+        if (!back) { plugin.getLogger().warning(Lang.t("log.game.restore-blocked", p.getName())); return; }
         for (PotionEffect e : p.getActivePotionEffects()) p.removePotionEffect(e.getType());
         p.setGameMode(GameMode.valueOf(y.getString("mode", "SURVIVAL")));
         ItemStack[] c = new ItemStack[p.getInventory().getContents().length];
@@ -322,7 +322,7 @@ public final class Game implements Listener {
         for (Object e : y.getList("effects", List.of())) if (e instanceof PotionEffect x) p.addPotionEffect(x);
         if (p.getAllowFlight() && y.getBoolean("flying")) p.setFlying(true);
         p.saveData();           // 戻した状態を先に保存し、直後に異常終了しても失わないようにする
-        if (!f.delete()) plugin.getLogger().warning("退避ファイルを消せません: " + f);
+        if (!f.delete()) plugin.getLogger().warning(Lang.t("log.game.temp-delete", f));
     }
 
     // ------------------------------------------------------------ イベント
@@ -388,7 +388,7 @@ public final class Game implements Listener {
         boolean spectate = e.getCause() == org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.SPECTATE;
         if (!spectate && e.getTo().getWorld() == match.world) return;
         e.setCancelled(true);
-        if (!spectate) e.getPlayer().sendMessage(ChatColor.RED + "対戦中は移動できません。/mw leave で抜けてください");
+        if (!spectate) e.getPlayer().sendMessage(ChatColor.RED + Lang.t("game.no-teleport"));
     }
 
     @EventHandler(priority = EventPriority.HIGH) public void onBreak(BlockBreakEvent e) { deny(e.getPlayer(), e); }
@@ -451,7 +451,7 @@ public final class Game implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         Player p = e.getPlayer();
         boolean squad = party(p.getUniqueId()) != null;
-        if (squad) { drop(p.getUniqueId(), p.getName() + " が分隊を抜けました"); Bukkit.getScheduler().runTask(plugin, menu::refreshParties); }
+        if (squad) { drop(p.getUniqueId(), Lang.t("party.left", p.getName())); Bukkit.getScheduler().runTask(plugin, menu::refreshParties); }
         if (!(fighter(p) instanceof Trooper t)) { tab.forget(p.getUniqueId()); return; }
         match.leave(t);         // 持ち物は次に参加したときに戻す
         tab.forget(t.id);
@@ -465,7 +465,7 @@ public final class Game implements Listener {
             if (!p.isOnline() || fighter(p) != null || lobby.joined(p)) return;
             if (stored(p) && !p.isDead() && !lobby.leave(p)) restore(p);
         });
-        if (match != null && match.phase != Match.Phase.ENDED) p.sendMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + Lang.map(match.map) + " で対戦中です。" + ChatColor.YELLOW + "/mw play で参加できます");
+        if (match != null && match.phase != Match.Phase.ENDED) p.sendMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + Lang.t("game.running", Lang.map(match.map)));
     }
 
     // ------------------------------------------------------------ ロビーの分隊
@@ -475,34 +475,34 @@ public final class Game implements Listener {
     }
 
     private void tell(Party q, String text) {
-        for (UUID u : q.members) if (Bukkit.getPlayer(u) instanceof Player p) p.sendMessage(ChatColor.GREEN + "[分隊] " + ChatColor.WHITE + text);
+        for (UUID u : q.members) if (Bukkit.getPlayer(u) instanceof Player p) p.sendMessage(ChatColor.GREEN + Lang.t("party.prefix") + ChatColor.WHITE + text);
     }
 
     /** 試合に出ていなければ true。出ていれば知らせる */
     boolean outside(Player p) {
-        if (fighter(p) != null) { p.sendMessage(ChatColor.RED + "試合中は分隊を組み直せません"); return false; }
-        if (!p.hasPermission("modernwarfare.play")) { p.sendMessage(ChatColor.RED + "権限がありません"); return false; }
+        if (fighter(p) != null) { p.sendMessage(ChatColor.RED + Lang.t("party.busy")); return false; }
+        if (!p.hasPermission("modernwarfare.play")) { p.sendMessage(ChatColor.RED + Lang.t("common.no-permission")); return false; }
         return true;
     }
 
     void createParty(Player p) {
         if (!outside(p) || party(p.getUniqueId()) != null) return;
         parties.add(new Party(p.getUniqueId()));
-        p.sendMessage(ChatColor.GREEN + "[分隊] " + ChatColor.WHITE + "分隊を作りました");
+        p.sendMessage(ChatColor.GREEN + Lang.t("party.prefix") + ChatColor.WHITE + Lang.t("party.created"));
     }
 
     void joinParty(Player p, Party q) {
         if (!outside(p) || party(p.getUniqueId()) != null) return;
-        if (!parties.contains(q)) { p.sendMessage(ChatColor.RED + "その分隊は解散しました"); return; }
-        if (q.full()) { p.sendMessage(ChatColor.RED + "その分隊は満員です"); return; }
+        if (!parties.contains(q)) { p.sendMessage(ChatColor.RED + Lang.t("party.disbanded")); return; }
+        if (q.full()) { p.sendMessage(ChatColor.RED + Lang.t("party.full")); return; }
         q.members.add(p.getUniqueId());
-        tell(q, p.getName() + " が分隊に入りました");
+        tell(q, Lang.t("party.joined", p.getName()));
     }
 
     void leaveParty(Player p) {
         if (!outside(p) || party(p.getUniqueId()) == null) return;
-        drop(p.getUniqueId(), p.getName() + " が分隊を抜けました");
-        p.sendMessage(ChatColor.GREEN + "[分隊] " + ChatColor.WHITE + "分隊を抜けました");
+        drop(p.getUniqueId(), Lang.t("party.left", p.getName()));
+        p.sendMessage(ChatColor.GREEN + Lang.t("party.prefix") + ChatColor.WHITE + Lang.t("party.left-self"));
     }
 
     /** 分隊長がメンバーを外す */
@@ -510,7 +510,7 @@ public final class Game implements Listener {
         Party q = party(p.getUniqueId());
         if (!outside(p) || q == null || !p.getUniqueId().equals(q.leader()) || target.equals(q.leader()) || !q.members.contains(target)) return;
         String name = Bukkit.getOfflinePlayer(target).getName();
-        tell(q, name + " を分隊から外しました");
+        tell(q, Lang.t("party.removed", name));
         q.members.remove(target);
     }
 
@@ -518,7 +518,7 @@ public final class Game implements Listener {
         Party q = party(p.getUniqueId());
         if (!outside(p) || q == null || !p.getUniqueId().equals(q.leader())) return;
         q.fill = !q.fill;
-        tell(q, q.fill ? "足りない分を NPC で補います" : "この分隊は NPC で補いません");
+        tell(q, Lang.t(q.fill ? "party.filling" : "party.not-filling"));
     }
 
     /** 分隊から外す。分隊長なら次の人が分隊長。空になれば解散 */
@@ -530,7 +530,7 @@ public final class Game implements Listener {
         if (q.members.isEmpty()) parties.remove(q);
         else {
             tell(q, text);
-            if (led) tell(q, Bukkit.getOfflinePlayer(q.leader()).getName() + " が分隊長になりました");
+            if (led) tell(q, Lang.t("party.promoted", Bukkit.getOfflinePlayer(q.leader()).getName()));
         }
     }
 
@@ -544,6 +544,6 @@ public final class Game implements Listener {
             return;
         }
         if (f.squad == null || text.isBlank()) return;
-        for (Fighter m : f.squad.members) if (m instanceof Trooper t && t.player() != null) t.player().sendMessage(ChatColor.GREEN + "[" + f.squad.name + "分隊] " + ChatColor.WHITE + p.getName() + ": " + text);
+        for (Fighter m : f.squad.members) if (m instanceof Trooper t && t.player() != null) t.player().sendMessage(ChatColor.GREEN + Lang.t("party.prefix-named", f.squad.name) + ChatColor.WHITE + p.getName() + ": " + text);
     }
 }

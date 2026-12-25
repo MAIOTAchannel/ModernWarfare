@@ -12,7 +12,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LANG = os.path.join(ROOT, "src/main/resources/lang")
 JAVA = os.path.join(ROOT, "src/main/java/work/maiotanet/modernwarfare")
 DATA = {"weapons.yml": "weapon", "attachments.yml": "attachment", "guns.yml": "item", "items.yml": "item", "vehicles.yml": "item"}
-JP = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff]")
+JP = re.compile(r"[\u3040-\u30fa\u30fc-\u30ff\u4e00-\u9fff]")
 STR = re.compile(r'"(?:[^"\\\n]|\\.)*"')
 
 
@@ -78,8 +78,11 @@ def check():
             code = re.sub(r"//(?=[^\"]*$).*|^\s*/?\*.*", "", line)
             for m in re.finditer(r'Lang\.(?:t|or)\("([\w.-]+)"(\s*\+)?', code):
                 (prefix if m[2] else used).add(m[1])
+            # 条件で鍵を選ぶ形: Lang.t(x ? "a.b" : "a.c", ...)
+            for m in re.finditer(r'Lang\.(?:t|or)\([^"]*\?([^,]*)', code):
+                used |= {k for k in re.findall(r'"([\w-]+(?:\.[\w-]+)+)"', m[1])}
             for s in STR.findall(code):
-                if JP.search(s):
+                if JP.search(s) and "lang:ok" not in line:
                     bad.append(f"{os.path.basename(f)}:{n}: 文が残っている {s}")
     for k in sorted(used):
         bad += [f"{c} に無い: {k}" for c, d in (("ja_jp", ja), ("en_us", en)) if k not in d]

@@ -1,4 +1,67 @@
 # English. {0} {1} are replaced with values. &a &7 are colors
+armory:
+  craft: "Click to craft"
+  diff-held: "▲▼ compared with your held {0}"
+  material-line: "・{0} ×{1}"
+  materials: "Materials needed:"
+  short: "Not enough materials: {0} ×{1}"
+  summon: "Shift+click to deploy in front of you"
+  take: "Click to take"
+  title: "Armory - {0}"
+attachment:
+  acog:
+    desc: "For medium range"
+    name: "4x Scope"
+  angled_grip:
+    desc: "Better hip-fire accuracy and movement while aiming"
+    name: "Angled Grip"
+  ap_ammo:
+    desc: "Better against vehicles, weaker against infantry"
+    name: "AP Rounds"
+  bipod:
+    desc: "Greatly cuts recoil and spread while crouching"
+    name: "Bipod"
+  compensator:
+    desc: "Greatly cuts recoil but widens spread"
+    name: "Compensator"
+  extended_mag:
+    desc: "More rounds but slower reload"
+    name: "Extended Mag"
+  flash_hider:
+    desc: "Less recoil and spread, but shots carry farther"
+    name: "Large Muzzle Brake"
+  flashlight:
+    desc: "Blinds nearby enemies"
+    name: "Flashlight"
+  hollow_point:
+    desc: "More damage to infantry, less velocity and range"
+    name: "Hollow Points"
+  holo:
+    desc: "Large, easy-to-see reticle"
+    name: "Holographic Sight"
+  laser_sight:
+    desc: "Much better hip fire. Enemies can see the dot"
+    name: "Laser Sight"
+  quick_mag:
+    desc: "Faster reload"
+    name: "Quick Mag"
+  red_dot:
+    desc: "Wide view for quick aiming"
+    name: "Red Dot Sight"
+  sniper_scope:
+    desc: "For long range. Worse hip fire"
+    name: "8x Scope"
+  suppressor:
+    desc: "Shots only heard nearby and muzzle flash is hidden"
+    name: "Suppressor"
+  thermal_scope:
+    desc: "Highlights enemies ahead while aiming"
+    name: "Thermal Scope"
+  vertical_grip:
+    desc: "Reduces recoil"
+    name: "Vertical Grip"
+bot:
+  uniform: "Team-colored fatigues"
 category:
   air: "Aircraft"
   emplacement: "Emplacements"
@@ -32,10 +95,768 @@ class:
   tank: "Tanks"
   truck: "Transport"
 command:
+  bad-amount: "Amount must be 1-999"
+  bad-coords: "Coordinates must be numbers"
+  clear-confirm: "This removes all vehicles, robot dogs and mines. To run it: /mw clear confirm"
+  cleared: "Removed {0} vehicles / {1} robot dogs / {2} mines"
+  give-usage: "/mw give <ID> [player] [amount]"
+  given: "Gave {1} to {0}"
   lang-bad: "Invalid language code: {0} (example: fr_fr)"
   lang-exported: "Added {1} lines to lang/{0}.yml. Translate it, set language: {0} in config.yml, then /mw reload"
   lang-failed: "Could not write lang/{0}.yml; see the server log"
   lang-now: "Language: {0}. Use /mw lang <code> to write a file to translate"
+  list-line: "・{0}  {1} {2},{3},{4}  HP {5}"
+  list-total: "{0} vehicles / {1} robot dogs (loaded only)"
+  lobby-failed: "Could not move to the lobby"
+  lobby-in-match: "You are in a match. Leave with /mw leave"
+  match-stopped: "Match ended"
+  menu-in-match: "Unavailable during a match. Open the deploy screen with /mw play"
+  need-coords: "Specify coordinates"
+  no-match: "No match is open"
+  no-world: "No such world: {0}"
+  not-in-match-or-lobby: "You are not in a match or the lobby"
+  not-joined: "You have not joined a match"
+  pack-disabled: "Resource pack delivery is disabled"
+  player-not-found: "Player not found"
+  radio-calls: "Available calls: {0}"
+  reloaded: "Config reloaded (placed vehicles get new values when placed again; changing the pack port needs a restart)"
+  spawn-usage: "/mw spawn <vehicle ID> [world x y z [yaw]]"
+  spawned: "Spawned {0}"
+  unknown-id: "No such ID: {0}"
+common:
+  back: "Back"
+  click-select: "Click to select"
+  in-game-only: "Use this in game"
+  next: "Next"
+  no-permission: "You don't have permission"
+  none: "None"
+  prev: "Previous"
+  selected: "Selected"
+dog:
+  follow: "Follow: coming with you"
+  status: "{0}  HP {1}"
+  stay: "Stay: guarding this spot"
+game:
+  already: "A match is already open"
+  cleaning: "Still cleaning up the last match; please wait"
+  joined: "{0}&f Joined {1} squad. &7Items return after the match. /mw squad: squads, /mw leave: quit"
+  no-teleport: "You can't travel during a match. Use /mw leave to quit"
+  none: "There is no match to join right now"
+  not-restored: "Items from your last match aren't restored. Rejoin; if it persists, tell an admin"
+  running: "A match is running on {0}. &e/mw play to join"
+  started: "{0} started {2} on {1}. &e/mw play to join"
+  world-failed: "Could not create the world"
+  wrecked: "{0}&7 destroyed {1}{2} {3}"
+  wrecked-reward: "Destroyed {0}"
+gun:
+  mode:
+    auto: "Auto"
+    bolt: "Bolt"
+    burst: "Burst"
+    pump: "Pump"
+    single: "Semi"
+  mode-changed: "Fire mode: {0}"
+  need-aim: "Right-click to aim and lock on"
+  need-lock: "Lock on to a target"
+  no-ammo: "No ammo: {0}"
+  reloading: "Reloading {0}%"
+  resupply:
+    by: "Resupplied by {0}'s ammo box"
+    done: "Ammo resupplied"
+    full: "Ammo already full"
+  status: "{0}&7 / {1}  Reserve {2}"
+  treat:
+    cancelled: "Treatment stopped"
+    done: "Treatment complete"
+    progress: "Treating {0}&7  Switch items to cancel"
+gunsmith:
+  cannot-fit: "Does not fit this gun"
+  choices: "{0} attachments available"
+  click-fit: "Click to attach"
+  click-remove: "Fitted - click to remove"
+  diff-bare: "▲▼ compared with no attachments"
+  fitted: "Fitted: {0}"
+  hold-gun: "Hold a gun first"
+  remove: "Remove {0}"
+  title: "Gunsmith - {0}"
+  zoom: "Zoom about {0}x"
+item:
+  aa12:
+    desc: "Drum-fed full-auto shotgun"
+    name: "AA-12"
+  aa_gun:
+    name: "Twin AA Autocannon"
+  aa_launcher:
+    desc: "Anti-air missile that homes on aircraft"
+    name: "Portable AA Missile"
+  aa_missile_vehicle:
+    desc: "Self-propelled missiles that track aircraft"
+    name: "AA Missile Vehicle"
+  ac130:
+    desc: "Slow flying battery with all-round belly turrets"
+    name: "AC-130 Gunship"
+  ace:
+    desc: "A modernized AK-pattern 7.62mm rifle"
+    name: "Galil ACE 32"
+  ah1z:
+    desc: "Slim attack helo that can carry air-to-air missiles"
+    name: "AH-1Z Viper"
+  ak12:
+    desc: "New-generation AK with full-length rails"
+    name: "AK-12"
+  ak74m:
+    desc: "Current 5.45mm rifle with black polymer furniture"
+    name: "AK-74M"
+  akm:
+    desc: "7.62mm with wooden furniture. Hits hard"
+    name: "AKM"
+  aks74u:
+    desc: "Ultra-compact with a folding stock"
+    name: "AKS-74U"
+  ammo_crate:
+    name: "Ammo Crate"
+  an94:
+    desc: "Oddball with a tight, high-speed 2-round burst"
+    name: "AN-94"
+  anti_material_rifle:
+    desc: "Large-caliber sniper that pierces light armor"
+    name: "Anti-Materiel Rifle"
+  ar10:
+    desc: "Light early 7.62mm rifle with nimble handling"
+    name: "AR-10"
+  armored_car:
+    desc: "Wheeled armored car that protects its troops"
+    name: "Light Armored Vehicle"
+  arx160:
+    desc: "Rifle with a rounded polymer shell"
+    name: "Beretta ARX160"
+  assault_rifle:
+    desc: "Easy-to-use standard rifle with no quirks"
+    name: "Assault Rifle"
+  at4:
+    desc: "Disposable launcher with a flat trajectory"
+    name: "AT4"
+  atgm_launcher:
+    name: "ATGM Launcher"
+  attack_aircraft:
+    desc: "Rugged airframe with a 30mm gun for ground attack"
+    name: "Attack Aircraft"
+  attack_heli:
+    desc: "Armed with autocannon, rockets and guided missiles"
+    name: "Attack Helicopter"
+  auga3:
+    desc: "A classic with a curved green body and clear magazine"
+    name: "AUG A3"
+  battery_cell:
+    name: "High-Output Battery"
+  battle_rifle:
+    desc: "High power with strong recoil"
+    name: "Battle Rifle"
+  binoculars:
+    name: "Binoculars"
+  bmp2:
+    desc: "Low, fast and cheap. Rapid fire at high angles"
+    name: "BMP-2"
+  bren2:
+    desc: "Light and nimble rifle"
+    name: "CZ BREN 2"
+  btr82a:
+    desc: "8-wheeled boat-hulled APC with a 30mm autocannon"
+    name: "BTR-82A"
+  buggy:
+    desc: "Fast tube-frame vehicle with almost no protection"
+    name: "Military Off-Road Buggy"
+  c4:
+    name: "C4 Explosive"
+  caesar:
+    desc: "Truck-mounted 155mm gun. Fast but thinly armored"
+    name: "CAESAR Howitzer"
+  carlg:
+    desc: "Reloadable 84mm recoilless rifle"
+    name: "Carl Gustaf M4"
+  challenger2:
+    desc: "Slow but tough. HESH rounds have a big blast"
+    name: "Challenger 2"
+  ciws:
+    name: "Close-In Weapon System"
+  combat_boots:
+    name: "Combat Boots"
+  combat_helmet:
+    name: "Combat Helmet"
+  combat_knife:
+    name: "Combat Knife"
+  cz75:
+    desc: "Full-auto pistol with an extended magazine"
+    name: "CZ75 Auto"
+  dbarrel:
+    desc: "Break-action that unloads two shots at once"
+    name: "Side-by-Side Shotgun"
+  deagle:
+    desc: "Huge triangular barrel. Near one-shot power"
+    name: "Desert Eagle .50AE"
+  drone_controller:
+    name: "Drone Controller"
+  dsr1:
+    desc: "Bullpup sniper with a spare magazine up front"
+    name: "DSR-1"
+  evo3:
+    desc: "Light polymer body with a very high fire rate"
+    name: "Scorpion EVO 3"
+  f15:
+    desc: "Fast, tough air superiority fighter with long missiles"
+    name: "F-15 Eagle"
+  f16:
+    desc: "Agile single-engine multirole fighter"
+    name: "F-16 Fighting Falcon"
+  f2000:
+    desc: "Streamlined bullpup with forward ejection"
+    name: "FN F2000"
+  f35b:
+    desc: "STOVL stealth jet that resists stalling at low speed"
+    name: "F-35B Lightning II"
+  fal:
+    desc: "Classic 7.62mm with heavy recoil"
+    name: "FN FAL"
+  famas:
+    desc: "Long carry handle and bipod. Blistering fire rate"
+    name: "FAMAS F1"
+  field_gun:
+    name: "Field Gun (105mm Howitzer)"
+  fighter:
+    desc: "Excels in speed and air-to-air combat"
+    name: "Stealth Fighter"
+  fiveseven:
+    desc: "20 rounds of 5.7mm with low recoil"
+    name: "Five-seveN"
+  flashbang:
+    name: "Flashbang"
+  frag_grenade:
+    name: "Frag Grenade"
+  g28:
+    desc: "High-precision marksman rifle"
+    name: "G28"
+  g36k:
+    desc: "Polymer rifle with a clear magazine and folding stock"
+    name: "G36K"
+  g3a3:
+    desc: "Solid roller-delayed rifle"
+    name: "G3A3"
+  gas_mask:
+    name: "Gas Mask"
+  glock17:
+    desc: "Light, high-capacity polymer pistol"
+    name: "Glock 17"
+  glock18:
+    desc: "Full-auto pistol with fierce muzzle climb"
+    name: "Glock 18C"
+  grenade_launcher:
+    desc: "6-shot grenade launcher"
+    name: "Grenade Launcher"
+  grenade_rounds:
+    name: "Grenade Rounds"
+  grot:
+    desc: "Ambidextrous modular rifle"
+    name: "MSBS Grot"
+  guided_launcher:
+    desc: "Anti-tank missile that homes on vehicles"
+    name: "Portable ATGM"
+  heavy_helmet:
+    name: "Ballistic Face Shield Helmet"
+  heavy_mg:
+    name: "Heavy Machine Gun"
+  heavy_pistol:
+    desc: "Makes up for few rounds with power"
+    name: "Heavy Pistol"
+  himars:
+    desc: "6 precision-guided rockets. Shoot and scoot"
+    name: "HIMARS"
+  hk416:
+    desc: "Stable premium rifle with a gas piston system"
+    name: "HK416"
+  humvee:
+    desc: "Wide, capable 4x4 with a shielded gun mount"
+    name: "Humvee (Heavy MG)"
+  ifv:
+    desc: "Carries infantry and supports with autocannon and ATGMs"
+    name: "Infantry Fighting Vehicle"
+  incendiary_grenade:
+    name: "Incendiary Grenade"
+  k2:
+    desc: "Autoloading tank with wide elevation via suspension"
+    name: "K2 Black Panther"
+  k2c1:
+    desc: "Service rifle with a railed handguard"
+    name: "K2C1 Rifle"
+  ka52:
+    desc: "Coaxial rotors give fast climb and turns"
+    name: "Ka-52 Alligator"
+  kamikaze_drone:
+    desc: "Destroys vehicles by ramming them"
+    name: "Kamikaze Drone"
+  kar98k:
+    desc: "Shortish classic bolt-action. Quick to handle"
+    name: "Kar98k"
+  ksg:
+    desc: "Bullpup with twin magazine tubes"
+    name: "KSG"
+  l115a3:
+    desc: "Long-range .338 with a very stable trajectory"
+    name: "L115A3"
+  l85a3:
+    desc: "Hefty, highly accurate bullpup"
+    name: "L85A3"
+  l96a1:
+    desc: "Green thumbhole stock and a fast bolt"
+    name: "L96A1"
+  landmine:
+    name: "Landmine"
+  laser_turret:
+    name: "Laser Defense Turret"
+  leopard2:
+    desc: "Long gun with superior long-range accuracy and punch"
+    name: "Leopard 2A7"
+  light_mg:
+    desc: "Suppresses with a 100-round belt"
+    name: "Light Machine Gun"
+  light_vest:
+    name: "Light Ballistic Vest"
+  m1014:
+    desc: "Fast-firing semi-auto shotgun"
+    name: "M4 Super 90"
+  m113:
+    desc: "Classic APC that moves many troops cheaply"
+    name: "M113 APC"
+  m14:
+    desc: "Traditional hard-hitting rifle with a wooden stock"
+    name: "M14"
+  m16a4:
+    desc: "Long-barreled rifle with a carry handle and 3-round burst"
+    name: "M16A4 Rifle"
+  m17:
+    desc: "New-issue modular pistol"
+    name: "M17 MHS"
+  m1897:
+    desc: "Hammer-fired classic of trench warfare"
+    name: "Winchester M1897"
+  m1911:
+    desc: "Old .45 warhorse with heavy rounds"
+    name: "M1911A1"
+  m1a2:
+    desc: "Main battle tank with heavy armor and high power"
+    name: "M1A2 Abrams"
+  m200:
+    desc: "Extreme range. Heavy and slow to reload"
+    name: "M200 Intervention"
+  m24:
+    desc: "Solid bolt-action sniper rifle"
+    name: "M24 SWS"
+  m240b:
+    desc: "Heavy 7.62mm general-purpose machine gun"
+    name: "M240B"
+  m249:
+    desc: "Squad support staple with a 200-round box"
+    name: "M249 MINIMI"
+  m27:
+    desc: "Rifle-style support weapon for precise suppression"
+    name: "M27 IAR"
+  m2bradley:
+    desc: "IFV with an accurate autocannon and ATGMs"
+    name: "M2 Bradley"
+  m32:
+    desc: "Railed 6-shot launcher with strong suppression"
+    name: "M32 MGL"
+  m320:
+    desc: "Single-shot launcher with a quick reload"
+    name: "M320 Grenade Launcher"
+  m40a5:
+    desc: "Marine-spec precision rifle with a flash suppressor"
+    name: "M40A5"
+  m4a1:
+    desc: "Handy all-round mainline carbine"
+    name: "M4A1 Carbine"
+  m500:
+    desc: "One of the biggest revolvers. Brutal recoil"
+    name: "S&W M500"
+  m590:
+    desc: "Military pump-action with a long magazine tube"
+    name: "Mossberg M590"
+  m60:
+    desc: "Battle-proven machine gun with heavy hits"
+    name: "M60"
+  m72:
+    desc: "Light disposable launcher with modest power"
+    name: "M72 LAW"
+  m79:
+    desc: "Classic break-action with long, arcing range"
+    name: "M79 Grenade Launcher"
+  m82a1:
+    desc: "Large anti-materiel rifle. Punches through vehicles"
+    name: "M82A1"
+  m870:
+    desc: "Extremely reliable pump-action"
+    name: "Remington M870"
+  m9a3:
+    desc: "Service pistol known for its open slide"
+    name: "Beretta M9A3"
+  mac10:
+    desc: "Tiny boxy SMG that sprays lead up close"
+    name: "MAC-10"
+  magnum357:
+    desc: "6-shot revolver with accuracy and power"
+    name: ".357 Magnum"
+  makarov:
+    desc: "Small, simple self-defense pistol"
+    name: "Makarov PM"
+  marksman_rifle:
+    desc: "Semi-auto rifle with an optic"
+    name: "Marksman Rifle"
+  mcx:
+    desc: "Suppressed carbine for special operations"
+    name: "SIG MCX"
+  medkit:
+    name: "Medkit"
+  merkava4:
+    desc: "Front engine for survival. Can also carry troops"
+    name: "Merkava Mk.4"
+  mg3:
+    desc: "Roars at 1,200 rounds per minute. Kicks hard"
+    name: "MG3"
+  mg4:
+    desc: "Light, easy-to-hit 5.56mm machine gun"
+    name: "HK MG4"
+  mg_belt:
+    name: "Machine Gun Belt"
+  mh6:
+    desc: "Small and agile. Troops ride exposed outside"
+    name: "MH-6 Little Bird"
+  mi24:
+    desc: "Heavily armored attack helo that carries troops"
+    name: "Mi-24 Hind"
+  mi8:
+    desc: "Large transport helo for many troops"
+    name: "Mi-8 Transport Helicopter"
+  mig29:
+    desc: "Frontline fighter that excels in turning fights"
+    name: "MiG-29 Fulcrum"
+  missile_ammo:
+    name: "Guided Missile"
+  mk11:
+    desc: "Suppressed special forces sniper support rifle"
+    name: "Mk 11 Mod 0"
+  mk14:
+    desc: "M14 in a metal chassis. Capable of full auto"
+    name: "Mk 14 EBR"
+  mk18:
+    desc: "Ultra-short barrel built for handling"
+    name: "Mk 18 CQBR"
+  mk22:
+    desc: "Multi-caliber sniper with a folding chassis"
+    name: "Mk 22 MSR"
+  mlrs:
+    desc: "Fires rocket salvos at long range"
+    name: "Multiple Rocket Launcher"
+  mobile_gun:
+    desc: "Fast wheeled fighting vehicle with a 105mm gun"
+    name: "Mobile Gun System"
+  mortar:
+    name: "Mortar (81mm)"
+  mosin:
+    desc: "Old long wood-stocked rifle. Cheap and powerful"
+    name: "Mosin-Nagant M91/30"
+  mp443:
+    desc: "18-round military pistol"
+    name: "MP-443 Grach"
+  mp5a5:
+    desc: "Classic high-accuracy submachine gun"
+    name: "MP5A5"
+  mp5sd:
+    desc: "Integrally suppressed. Quiet with low recoil"
+    name: "MP5SD6"
+  mp7a1:
+    desc: "Small 4.6mm PDW with good penetration"
+    name: "MP7A1"
+  mp9:
+    desc: "Palm-sized polymer SMG with a snappy fire rate"
+    name: "B&T MP9"
+  mpx:
+    desc: "Fast-firing 9mm with AR-style controls"
+    name: "SIG MPX"
+  mrap:
+    desc: "V-hull heavy armor. Blast resistant but sluggish"
+    name: "MRAP"
+  negev:
+    desc: "Machine gun that stays controllable from the hip"
+    name: "Negev NG-7"
+  night_vision:
+    name: "Night Vision Helmet"
+  nlaw:
+    desc: "Anti-tank round that locks on and homes"
+    name: "NLAW"
+  p220:
+    desc: "Older issue single-stack with a comfortable grip"
+    name: "9mm Pistol (P220)"
+  p226:
+    desc: "Accurate pistol favored by special forces"
+    name: "SIG P226"
+  p90:
+    desc: "Ergonomic PDW with a top-mounted 50-round magazine"
+    name: "P90"
+  pantsir:
+    desc: "Air defense vehicle with guns and short-range missiles"
+    name: "Pantsir-S1"
+  pdw:
+    desc: "Compact gun with a high-capacity magazine"
+    name: "Personal Defense Weapon (PDW)"
+  pistol:
+    desc: "Quick-draw standard pistol"
+    name: "Pistol"
+  pistol_mag:
+    name: "Pistol Magazine"
+  pkm:
+    desc: "Machine gun with a green ammo box slung lower right"
+    name: "PKM"
+  pkp:
+    desc: "Upgraded PK with a thick cooling jacket and handle"
+    name: "PKP Pecheneg"
+  plate_carrier:
+    name: "Heavy Ballistic Vest"
+  pp19:
+    desc: "Cylindrical 64-round helical magazine"
+    name: "PP-19 Bizon"
+  ppsh41:
+    desc: "Old hand with a 71-round drum. Heavy and loud"
+    name: "PPSh-41"
+  puma:
+    desc: "Pricey IFV with thick armor and airburst rounds"
+    name: "Puma IFV"
+  pzf3:
+    desc: "Fat warhead that cracks heavy armor"
+    name: "Panzerfaust 3"
+  qbu88:
+    desc: "Bullpup sniper support rifle"
+    name: "QBU-88"
+  qbz191:
+    desc: "New rifle with a long top rail"
+    name: "QBZ-191"
+  qbz95:
+    desc: "Bullpup with a tall carry handle"
+    name: "QBZ-95"
+  railgun:
+    desc: "Next-gen weapon with extreme projectile speed"
+    name: "Portable Railgun"
+  recon_bike:
+    desc: "Fastest two-seat scout bike. Unarmed"
+    name: "Recon Motorcycle"
+  recon_drone:
+    desc: "Small craft that spots enemies from above"
+    name: "Recon Drone"
+  repair_kit:
+    name: "Repair Kit"
+  rifle_mag:
+    name: "Rifle Magazine"
+  robot_dog:
+    name: "Military Robot Dog"
+  rocket_ammo:
+    name: "Rockets"
+  rocket_launcher:
+    desc: "Unguided anti-tank rocket"
+    name: "Rocket Launcher"
+  rocket_technical:
+    desc: "Improvised salvo truck with a 12-tube 107mm launcher"
+    name: "Rocket Pickup"
+  rpd:
+    desc: "Classic machine gun with a round drum underneath"
+    name: "RPD"
+  rpg7:
+    desc: "Tandem warhead. Great on armor but drops"
+    name: "RPG-7V2"
+  rpk74:
+    desc: "AK-pattern squad support with long barrel and bipod"
+    name: "RPK-74"
+  saiga12:
+    desc: "AK-style box-fed shotgun. Fast reload"
+    name: "Saiga-12"
+  sam_launcher:
+    name: "SAM Launcher"
+  sam_truck:
+    desc: "Long-range 4-cell launcher. No close self-defense"
+    name: "SAM Launch Vehicle"
+  scarh:
+    desc: "Large-caliber version of the modular rifle"
+    name: "SCAR-H"
+  scarl:
+    desc: "Modular special forces rifle with a two-part receiver"
+    name: "SCAR-L"
+  sfp9:
+    desc: "Modern polymer pistol with a comfortable grip"
+    name: "SFP9"
+  sg550:
+    desc: "Renowned for accuracy. Fitted with a bipod"
+    name: "SIG SG 550"
+  shotgun:
+    desc: "Pump-action that dominates up close"
+    name: "Shotgun"
+  shotgun_shells:
+    name: "Shotgun Shells"
+  sks:
+    desc: "Veteran fixed-magazine carbine. Light and cheap"
+    name: "SKS"
+  smg:
+    desc: "Light, fast-firing gun for close range"
+    name: "Submachine Gun"
+  smoke_grenade:
+    name: "Smoke Grenade"
+  sniper_mag:
+    name: "Sniper Magazine"
+  sniper_rifle:
+    desc: "Bolt-action for one-shot kills at long range"
+    name: "Sniper Rifle"
+  sp_howitzer:
+    desc: "Shells distant targets with a 155mm gun"
+    name: "Self-Propelled Howitzer"
+  spaag:
+    desc: "Guards low altitude with twin autocannons"
+    name: "Self-Propelled AA Gun"
+  spas12:
+    desc: "Combat shotgun with heat shield and top-fold stock"
+    name: "SPAS-12"
+  strike_drone:
+    desc: "Loiters for long periods and strikes precisely"
+    name: "Strike Drone"
+  stryker:
+    desc: "Solid, fast 8-wheeled carrier with a remote turret"
+    name: "Stryker"
+  su25:
+    desc: "Heavily armored low-level ground attacker"
+    name: "Su-25 Grach"
+  su27:
+    desc: "Large twin-engine fighter with many long missiles"
+    name: "Su-27 Flanker"
+  svch:
+    desc: "New support sniper with rails and adjustable stock"
+    name: "SVCh Chukavin"
+  svd:
+    desc: "Semi-auto sniper with a skeleton wooden stock"
+    name: "SVD Dragunov"
+  t72b3:
+    desc: "Cheap to mass-produce. Poor depression, ample firepower"
+    name: "T-72B3"
+  t90m:
+    desc: "Low profile and reactive armor. Fires missiles too"
+    name: "T-90M"
+  t91:
+    desc: "Distinctive boxy handguard and carry handle"
+    name: "T91 Infantry Rifle"
+  tactical_pants:
+    name: "Combat Pants"
+  tank:
+    desc: "Balanced tank in firepower, armor and speed"
+    name: "Main Battle Tank"
+  tb2:
+    desc: "Long-loitering UAV that drops small guided bombs"
+    name: "Bayraktar TB2"
+  technical:
+    desc: "Heavy MG in the bed. Cheap and fast but fragile"
+    name: "Armed Pickup"
+  thompson:
+    desc: "Wood and steel .45. Heavy and steady"
+    name: "Thompson M1A1"
+  transport_heli:
+    desc: "Airlifts troops"
+    name: "Transport Helicopter"
+  trg42:
+    desc: "Competition-grade precision rifle"
+    name: "Sako TRG-42"
+  truck:
+    desc: "Carries many troops but has no armor"
+    name: "Transport Truck"
+  tt33:
+    desc: "High-velocity 7.62mm built for penetration"
+    name: "Tokarev TT-33"
+  type10:
+    desc: "Small, light and agile. Autoloader fires fast"
+    name: "Type 10 Tank"
+  type20:
+    desc: "New rifle made of polymer and light alloy"
+    name: "Type 20 5.56mm Rifle"
+  type64:
+    desc: "Heavy rifle with a bipod and tight grouping"
+    name: "Type 64 7.62mm Rifle"
+  type89:
+    desc: "Rifle with a bipod and a 3-round burst"
+    name: "Type 89 5.56mm Rifle"
+  type96:
+    desc: "8-wheeled troop carrier with a 40mm automatic grenade launcher"
+    name: "Type 96 Wheeled APC"
+  ugv:
+    name: "Unmanned Ground Vehicle"
+  ultimax:
+    desc: "Very low recoil machine gun with a 100-round drum"
+    name: "Ultimax 100"
+  ump45:
+    desc: "Large-caliber polymer SMG. Slow but heavy rounds"
+    name: "UMP45"
+  usp45:
+    desc: "Big, quiet .45. Suppressed model"
+    name: "USP45"
+  uzi:
+    desc: "A classic masterpiece with the magazine in the grip"
+    name: "UZI"
+  vector:
+    desc: "Unique action that redirects recoil downward"
+    name: "KRISS Vector"
+  vhs2:
+    desc: "Bullpup marked by its tall sight bridge"
+    name: "VHS-2"
+  vityaz:
+    desc: "9mm with AK controls. Well-mannered"
+    name: "PP-19-01 Vityaz"
+  vss:
+    desc: "Integrally suppressed. Quiet close-to-mid sniping"
+    name: "VSS Vintorez"
+  x95:
+    desc: "Short, quick-to-aim bullpup. Great indoors"
+    name: "Tavor X95"
+  xm7:
+    desc: "New 6.8mm rifle with high penetration"
+    name: "XM7 (MCX Spear)"
+item-lore:
+  binoculars: "Right-click: look through  Enemies glow while viewing"
+  c4: "Left-click: detonate all placed C4"
+  controller:
+    connect: "Right-click drone: link  Right-click air: take control"
+    disconnect: "Sneak (while flying): unlink"
+  damaged: "Damaged: HP {0} / {1}"
+  gear:
+    body: "Armor {0}  Bullet damage -{1}%"
+    gas-mask: "Blocks smoke, flash and poison"
+    head: "Armor {0}  Headshot damage -{1}%"
+    night-vision: "Night vision"
+    safe-fall: "Softens hard landings"
+  gun:
+    ammo: "  Ammo: {0}"
+    controls: "Left-click: fire  Right-click: aim  F: reload"
+    controls-sneak: "Sneak+F: fire mode  Sneak+Q: gunsmith"
+    fire: "Fire: {0}"
+    homing: "Aim and hold on a target to lock on"
+    mode-sep: ", "
+  medkit: "Right-click: treat yourself for a few seconds to heal"
+  melee: "Damage {0}  2x from behind"
+  mine: "Right-click ground: place  Sneak on own mine: pick up"
+  repair:
+    fix: "Right-click vehicle or robot: repair"
+    store: "Sneak+right-click: stow your vehicle"
+  supply: "Right-click: resupply ammo for you and nearby allies (not vehicles)"
+  throwable: "Right-click: throw  Sneak+right-click: roll at feet"
+  used-ammo: "Ammo partly used"
+  vehicle:
+    armor: "  Armor {0}"
+    auto: "Attacks enemies automatically"
+    health: "HP {0}"
+    place: "Right-click ground: place"
+    remote: "Flown with the drone controller"
+    seats: "  Seats {0}"
+    weapon: "・{0}"
 kind:
   aa: "Anti-air vehicle"
   artillery: "Artillery"
@@ -60,6 +881,330 @@ kit:
   support:
     desc: "Suppresses with light machine guns, supplies ammo and smoke"
     name: "Support"
+lobby:
+  hit: "Damage {0}&f  Distance {1}m"
+  hit-down: "Damage {0}&f  Distance {1}m&c  Down"
+  nothing: "You have no vehicles out"
+  occupied: "Can't remove: someone is aboard"
+  removed: "Removed {0}"
+  removed-count: "Vehicles removed: {0}"
+  sign:
+    range: "&6&lShooting range\n&r&fHit targets to see damage and distance"
+    world: "&6&lLobby\n&r&fEveryone joins automatically when a match starts\n&7Star: host or join   Chest: armory (free here)   Door: go back"
+    yard: "&6&lVehicle yard\n&r&fUse /mw menu to try vehicles (inside this yard only)\n&7Remove: sneak+right-click your vehicle, or \"Remove vehicles\""
+  tool:
+    armory: "Armory"
+    armory-desc: "Take guns, gear and vehicles (free here)"
+    kit-desc: "Set primary and launcher per class; carried into matches"
+    label: "{0}&7 (right-click)"
+    leave: "Go back"
+    leave-desc: "Your items are restored too"
+    party-desc: "Play in one squad with friends; NPC fill is optional"
+    play: "Match"
+    tidy: "Remove vehicles"
+    tidy-desc: "Removes all your vehicles and robot dogs"
+  use-leave: "Use /mw leave to exit the lobby"
+  welcome: "Welcome to the lobby. Try guns on the range; right-click the star to start a match"
+  welcome-playing: "Welcome to the lobby. &eA match is running; right-click the star to join"
+  yard-only: "Vehicles only in the vehicle yard: take the east exit and follow the path"
+lock:
+  locked: "Locked: {0}"
+  none: "No target"
+  searching: "Locking {0}%"
+log:
+  core:
+    bad-material: "{0}: unknown material {1}"
+    bad-slot: "attachments.yml: {0} has an unknown slot"
+    gun-no-model: "guns.yml: ignoring gun without a model: {0}"
+    gun-no-stats: "items.yml: gun {0} has no stats in weapons.yml"
+    loaded: "Loaded {0} weapons / {1} vehicles and emplacements / {2} items"
+    loadouts-save: "Could not save loadouts.yml"
+    nms-downed: "Cannot show downed players lying on their back"
+    nms-recoil: "View recoil is unavailable"
+    nms-respawn: "Falling back to the API for respawning"
+    nms-sidebar: "Cannot show the sidebar (minimap)"
+    nms-tab: "Cannot show the TAB scoreboard"
+    nms-title: "Shadowless titles are unavailable"
+    nms-tracking: "Could not change the soldier tracking range"
+    old-config: "Old config.yml: using new defaults for players, vehicle counts and match length ({0} per team, up to {1} min)"
+    pack-missing: "No resource pack is bundled"
+    pack-no-address: "Cannot determine the pack address. Set resource-pack.builtin.public-host"
+    pack-player-failed: "{0} could not download the resource pack: {1}"
+    pack-port-failed: "Cannot open the resource pack port ({0}). Check resource-pack in config.yml"
+    pack-prepare-failed: "Could not prepare the resource pack"
+    pack-serving: "Serving the resource pack: port {0}{1}"
+    shutdown-failed: "Shutdown step failed"
+    step:
+      ballistics: "Ballistics"
+      dogs: "Robot dogs"
+      game: "Match"
+      guns: "Guns"
+      items: "Items"
+      stance: "Stance"
+      throwables: "Throwables"
+      vehicles: "Vehicles"
+    step-failed: "{0} processing failed"
+    unreadable: "Cannot read {0}; using the bundled defaults"
+    vehicle-bad-weapon: "vehicles.yml: weapon {1} of {0} is not in weapons.yml"
+    vehicle-no-model: "vehicles.yml: ignoring vehicle without a model: {0}"
+  game:
+    load-broken: "Could not read the saved inventory; keeping it as: {0}"
+    lobby-renew: "Rebuilding the lobby world with the new terrain"
+    lobby-renew-failed: "Could not rebuild the lobby world: {0}"
+    lobby-version: "Could not record the lobby world version: {0}"
+    restore-blocked: "Could not return to the old location; keeping the inventory saved: {0}"
+    store-failed: "Could not save the inventory: {0}"
+    temp-delete: "Could not delete the saved inventory file: {0}"
+    world-close: "Could not close the match world: {0}"
+  match:
+    bad-pad: "Cannot read vehicle pad in config.yml: {0}"
+    few-bays: "{0}: point {1} has only {2} vehicle bays"
+  vehicle:
+    save-failed: "Cannot save vehicle data"
+    unreadable: "Skipped {0} vehicles with a missing world or type (kept in the save data)"
+map:
+  levant:
+    desc: "White coastal city, concrete walls, a hilltop old town and farms"
+    flag:
+      A: "Seaside Promenade"
+      B: "White Apartments"
+      C: "Checkpoint"
+      D: "Greenhouse Farm"
+      E: "Interceptor Site"
+      F: "Old Hill Town"
+      G: "Harbor Market"
+    name: "Mediterranean Shore"
+    sector:
+      1: "Coastal City"
+      2: "Wall District"
+      3: "Farms and Hills"
+  steppe:
+    desc: "Wheat fields, trenches, towns and ruins. Open country for vehicles"
+    flag:
+      A: "Sunflower Village"
+      B: "Train Station"
+      C: "Apartment Blocks"
+      D: "Steelworks Ruins"
+      E: "Trench Hill"
+      F: "North Collective Farm"
+      G: "Grain Silos"
+    name: "Black Soil Plains"
+    sector:
+      1: "Plains Gateway"
+      2: "Blocks and Farmland"
+      3: "Industrial Far Bank"
+  strait:
+    desc: "Cross the strait to beaches, wharves, hills and an airport. Fierce CQB"
+    flag:
+      A: "Landing Beach"
+      B: "Container Wharf"
+      C: "Downtown"
+      D: "Tea Field Hill"
+      E: "Airport Terminal"
+      F: "Fishing Port Temples"
+      G: "Coastal Power Plant"
+    name: "Strait Island"
+    sector:
+      1: "Coastline"
+      2: "Downtown"
+      3: "Hills and Airport"
+  zagros:
+    desc: "Three rocky valleys around a bazaar. Fight over passes and high ground"
+    flag:
+      A: "Oil Refinery"
+      B: "Mudbrick Town"
+      C: "Bazaar"
+      D: "Underground Facility"
+      E: "Dam"
+      F: "Caravan Fort"
+      G: "Quarry"
+    name: "Arid Canyons"
+    sector:
+      1: "Valley Entrance"
+      2: "Three Valleys"
+      3: "Mountain Stronghold"
+match:
+  base: "Base"
+  breakthrough: "Sector taken"
+  capture-reward: "Captured point {0}"
+  capturing: "Capturing"
+  capturing-reward: "Capturing point {0}"
+  contested: "Contested"
+  dead: "KIA {0}"
+  defeat: "Defeat"
+  defending: "Defend"
+  deploy-in: "Deploy in {0}s"
+  deploy-ready: "Sneak: deploy menu&7  (auto deploy in {0}s)"
+  depot:
+    desc: "Infantry: stand near for ammo  Vehicles: park beside to repair and rearm"
+    title: "Supply point"
+  died: "{0}&7 died"
+  downed-by: "by {0}"
+  enemy-took: "The enemy captured point {0} ({1})"
+  explosive: "Explosive"
+  flag: "Point {0} {1}"
+  flag-lost: "We lost point {0} ({1})"
+  flag-taken: "We captured point {0} ({1})"
+  join-failed: "Could not teleport to the arena; join cancelled"
+  kill-reward: "Killed {0}"
+  moved-side: "Moved to {0}"
+  next-sector: "Next: {0}  Blue reinforced"
+  order-kill: "Order kill"
+  out-of-bounds: "Out of bounds"
+  preparing: "Preparing {0}. You will be moved automatically"
+  preparing-bar: "Preparing {0}"
+  rearming: "Rearming {0}%"
+  repairing: "Repairing {0}%"
+  result-own: "You: {0} pts  {1} K / {2} D / {3} caps  (returning shortly)"
+  result-title: "―― Results: {0} / {1} ――"
+  return-in: "Return within {0}s"
+  ride:
+    all-used: "All in use"
+    blocked: "The bay is blocked"
+    contested: "Point contested"
+    failed: "Could not prepare the vehicle"
+    gone: "That vehicle is no longer available"
+    in-combat: "Not available while in combat"
+    leave-first: "Exit your current vehicle first"
+    limit: "Your team is at its limit of {0}"
+    no-teleport: "Could not move you there"
+    not-now: "You cannot deploy right now"
+    refill: "Restock in {0}s"
+    too-far: "Collect it near {0} (within 60m)"
+    wait: "Available in {0}s"
+  sector: "Sector {0}/{1}"
+  side-cooldown: "You cannot switch sides for {0}s"
+  side-locked: "You just switched sides, so you are back on {0}"
+  squad-number: "No. {0}"
+  squadmate: "Squadmate {0}"
+  stats: "{0} pts  {1} kills / {2} deaths / {3} captures"
+  stop-both: "Stop to repair and rearm"
+  stop-rearm: "Stop to start rearming"
+  stop-repair: "Stop to start repairing"
+  supplied: "Repair and rearm complete"
+  victory: "Victory"
+  winner: "{0}&f wins"
+material:
+  blaze_powder: "Blaze Powder"
+  coal: "Coal"
+  copper_ingot: "Copper Ingot"
+  diamond: "Diamond"
+  glass: "Glass"
+  glowstone_dust: "Glowstone Dust"
+  golden_apple: "Golden Apple"
+  gunpowder: "Gunpowder"
+  iron_block: "Block of Iron"
+  iron_ingot: "Iron Ingot"
+  leather: "Leather"
+  oak_planks: "Oak Planks"
+  redstone: "Redstone Dust"
+  redstone_block: "Block of Redstone"
+  stick: "Stick"
+  string: "String"
+  tnt: "TNT"
+  white_wool: "White Wool"
+menu:
+  armory:
+    current: "You deploy as this class"
+    title: "Weapons per class"
+    use: "Click to use this class"
+  deploy:
+    again: "Or click the map marker again"
+    back: "To deploy screen"
+    change: "Click to change"
+    flag: "Point {0} {1}"
+    flag-blocked: "Can't deploy from a contested point"
+    flag-closed: "Not in play right now"
+    flag-contested: "Contested: can't deploy here"
+    flag-enemy: "Held by the enemy"
+    flag-neutral: "Neither army holds it"
+    gone: "That spawn is unavailable now"
+    gone-desc: "Wait, or pick another marker"
+    here: "Deploy here"
+    kit: "Class: {0}"
+    lost: "You can no longer deploy there"
+    mate: "Squadmate {0}"
+    mate-busy: "In combat or airborne"
+    mate-down: "Downed"
+    pick: "Click to select"
+    selected: "Selected - click again to deploy"
+    title: "Deploy - {0}, {1}"
+    wait: "Deploy in {0}s"
+  gun:
+    parts: "Sneak+Q holding the gun to change parts (saved)"
+    pick-launcher: "Click to choose launcher"
+    pick-main: "Click to choose primary"
+    title-launcher: "{0} launcher  {1}/{2}"
+    title-main: "{0} primary  {1}/{2}"
+  help:
+    line1: "Pick a map marker to see"
+    line2: "ways out (foot, vehicle) on the right"
+    line3: "Flag=point  Head=squad  Bed=base"
+    name: "How to use"
+  host:
+    denied: "You can't host matches"
+    fewer: "Fewer players"
+    more: "More players"
+    npc-fill: "NPCs fill in when players are few"
+    size: "{0} per team"
+    size-npc: "{0} per team (NPCs fill the rest)"
+    start: "Click to start {0}"
+    title: "Start a match"
+  join:
+    attack: "Attackers"
+    auto: "Auto join"
+    auto-desc: "Joins the side with fewer players"
+    defend: "Defenders"
+    players: "Players: {0}"
+    side: "Join {0}"
+    title: "Join match - {0} / {1}"
+  kit:
+    desc: "Set primary and launcher per class"
+    name: "Choose class and weapons"
+  kits:
+    title: "Choose a class"
+  leave:
+    desc: "Restores your location and items"
+    name: "Leave match"
+  motorpool:
+    refresh: "Refresh"
+    title: "Vehicles (depots within 60m)"
+  open:
+    desc: "Host or join"
+    name: "To the match menu"
+  radio:
+    squads: "Squad screen"
+    title: "Radio"
+    title-leader: "Radio (squad leader)"
+    to-side: "To your whole army"
+    to-squad: "To your squad"
+  ride:
+    click: "Click to deploy in it"
+    left: "{0} / {1} left"
+  squad:
+    attack: "Order to attack"
+    button: "Squad"
+    cancel: "Cancel order"
+    count: "{0} squad {1}/4"
+    defend: "Order to defend"
+    downed: "You can't switch squads while downed"
+    follow: "NPC squadmates follow you"
+    full: "Full"
+    go: "Go to point {0} {1}"
+    goal: "Objective: {0} {1}"
+    hint: "Switch squads, leader orders"
+    join: "Click to join"
+    join-swap: "Click to join (replaces an NPC)"
+    leader-only: "Only the squad leader gives orders"
+    member: "Your squad"
+    name: "{0} squad"
+    no-npc: "No NPCs"
+    order: "Order: {0} {1}"
+    ordered: "[Squad] Leader's order: point {0} {1}"
+    score: "{0} pts"
+    switch-side: "Switch to {0}"
+    switch-warn: "Counts as a death if you're deployed"
+    title: "Squads - {0}"
 mode:
   breakthrough:
     desc: "Blue breaks through sector by sector; Red holds the line"
@@ -67,6 +1212,121 @@ mode:
   conquest:
     desc: "Fight over the points and drain the enemy tickets first"
     name: "Conquest"
+pack:
+  declined: "Without the resource pack, weapons look like paper or are invisible. Get it again with /mw pack"
+  failed: "Could not download the resource pack. Contact a server admin"
+  prompt: "3D models for ModernWarfare weapons and gear"
+party:
+  busy: "You can't reorganize squads during a match"
+  create: "Create squad"
+  create-desc: "You become the squad leader"
+  created: "Squad created"
+  desc: "Play in one squad with friends"
+  disbanded: "That squad was disbanded"
+  fill: "NPCs fill empty slots"
+  fill-button: "Fill empty slots with NPCs"
+  filling: "NPCs will fill empty slots"
+  full: "That squad is full"
+  help:
+    fill: "Fill: NPCs take empty seats up to 4"
+    no-fill: "No fill: members only in this squad"
+    scope: "Only this squad goes without NPCs."
+    team: "Team size is unchanged; NPCs form other squads"
+  joined: "{0} joined the squad"
+  kick: "Click to remove from squad"
+  leader-only: "Only the leader can change this"
+  leader-role: "★ Squad leader"
+  leave: "Leave squad"
+  left: "{0} left the squad"
+  left-self: "You left the squad"
+  member-role: "Squad member"
+  name: "Form a squad"
+  no-fill: "No NPC fill"
+  not-filling: "This squad won't use NPC fill"
+  of: "{0}'s squad ({1}/{2})"
+  prefix: "[Squad] "
+  prefix-named: "[{0}] "
+  promoted: "{0} is now the squad leader"
+  removed: "{0} was removed from the squad"
+  toggle: "Click to toggle"
+radio:
+  bearing: "(bearing {0})"
+  call-ammo:
+    text: "Need ammo"
+  call-armor:
+    desc: "Marks the enemy vehicle you look at"
+    text: "Enemy vehicle"
+  call-attack:
+    desc: "Send to the point you look at (leader)"
+    text: "Attack point"
+  call-backup:
+    desc: "Marks your position"
+    text: "Cover me"
+  call-danger:
+    text: "Danger, fall back"
+  call-defend:
+    desc: "Guard the point you look at (leader)"
+    text: "Defend point"
+  call-enemy:
+    desc: "Marks the enemy you look at; NPCs react"
+    text: "Enemy spotted"
+  call-follow:
+    desc: "NPC squadmates follow you (leader)"
+    text: "Follow me"
+  call-here:
+    desc: "Marks where you are looking"
+    text: "Regroup here"
+  call-medic:
+    desc: "Marks your position"
+    text: "Medic!"
+  call-nice:
+    text: "Nice"
+  call-no:
+    text: "Negative"
+  call-ride:
+    text: "Need a ride"
+  call-sorry:
+    text: "Sorry"
+  call-thanks:
+    text: "Thanks"
+  call-wait:
+    text: "Hold on"
+  call-yes:
+    text: "Roger"
+  dir:
+    east: "E"
+    north: "N"
+    northeast: "NE"
+    northwest: "NW"
+    south: "S"
+    southeast: "SE"
+    southwest: "SW"
+    west: "W"
+  near: "(near point {0})"
+  no-flag: "No point to contest"
+  tag-side: "[Radio]"
+  tag-squad: "[{0} squad]"
+  wait: "Wait a moment before sending"
+remote:
+  busy: "Another operator is using it"
+  lost: "Signal lost"
+  no-drone: "No drone to connect to (right-click a drone to connect)"
+  not-yours: "You cannot connect to another player's drone"
+  out-of-range: "Out of signal range"
+  piloting: "Piloting  Shift: disconnect  F: weapon  LMB: fire"
+  weak: "Signal weak"
+rescue:
+  ally-down: "[Squad] &f{0}&c is downed&7  Sneak up to revive"
+  being-revived: "{0} is reviving you {1}"
+  bleeding: "Bleeding out {0}s&7  Waiting for a squadmate or medic"
+  downed: "Downed"
+  give-up: "Give up and redeploy"
+  radio: "Radio"
+  revive-reward: "Revived {0}"
+  revived-by: "{0} revived you"
+  reviving: "Reviving {0} {1}"
+  right-click: "{0}&7 (right-click)"
+  seconds: "{0}s"
 side:
   blue: "Blue Army"
   red: "Red Army"
@@ -94,3 +1354,180 @@ squad:
     november: "November"
     oscar: "Oscar"
     papa: "Papa"
+stance:
+  prone: "Prone  (sneak or jump: get up)"
+stat:
+  accuracy: "ACC"
+  armor: "ARM"
+  blast: " blast {0}"
+  damage: "DMG"
+  durability: "DUR"
+  mag: "MAG"
+  mobility: "MOB"
+  mobility-good: "good"
+  people: "{0}"
+  per-second: "{0}/s"
+  range: "RNG"
+  rate: "ROF"
+  recoil: "recoil {0}"
+  reload: "RLD"
+  rounds: "{0} rds"
+  rpm: "{0} rpm"
+  seats: "CAP"
+  seconds: "{0} s"
+  speed: "SPD"
+  spread: "{0}°/ADS {1}°"
+  stability: "STB"
+  turn: "TRN"
+  turn-rate: "{0}°/s"
+  vs-infantry: "INF"
+  vs-vehicle: "VEH"
+tab:
+  alive: "Alive {0}/{1}"
+  columns: "Columns: kills/deaths  score"
+  defend: "Defending"
+  ended: "Over"
+  legend: "&a●&7 Alive  &e✚&7 Downed (ally)  &8✖&7 Dead/waiting  ● Preparing"
+  loading: "Preparing"
+  lobby: "Lobby"
+  no-party: "No squad\n&eRight-click the white flag (form a squad) or use /mw squad"
+  page: "Page {0}/{1} (auto)"
+  party: "Squad: &f{0}\n&7{1}"
+  players: "{0} players"
+  tickets: "Tickets {0}"
+  time: "Time left {0}:{1}"
+  winner: "{0}&f wins"
+  you: "You: {0} kills / {1} deaths / {2} pts / {3} captures"
+throwable:
+  detonate: "Detonating ({0})"
+  no-c4: "No C4 planted"
+vehicle:
+  ammo-infantry: "Ammo boxes are for infantry"
+  ammo-infantry-arena: "Ammo boxes are for infantry. Park at a supply point to rearm"
+  auto-status: "{0}: on auto guard  HP {1}"
+  captured: "You captured an enemy {0}"
+  eject: "Ejected: parachute deployed"
+  enemy-aboard: "An enemy is aboard"
+  full: "No free seats"
+  help:
+    exit: "Shift: exit"
+    ground: "W/S: drive  A/D: turn  Look: turret  LMB/Space: fire  RMB: sight  F: weapon"
+    gun: "Look: aim  LMB/Space: fire  RMB: sight"
+    plane: "W/S: throttle  Look: steer  Look up at speed to take off  LMB/Space: fire  RMB: sight  F: weapon"
+    rotor: "W/S/A/D: move  Look: turn  Space: up  Ctrl (sprint): down  LMB: fire  RMB: sight  F: weapon"
+  hud:
+    altitude: "Alt {0}"
+    detonate: "LMB to detonate"
+    distance: "Range {0}"
+    elevation: "Elev {0}°"
+    missile: "Missile incoming!"
+    reloading: "Reload {0}%"
+    stall: "Stall"
+    thrust: "Thrust {0}%"
+  land-first: "Land before packing up"
+  match-only: "This vehicle is for matches"
+  max: "Placement limit reached ({0})"
+  no-pack-match: "Match vehicles cannot be packed up"
+  no-place-match: "Cannot place during a match"
+  no-room: "Not enough room in front of you. Try an open, flat area"
+  not-drone: "This is not a drone"
+  occupied: "Cannot pack up while occupied"
+  owner-only: "Only the owner can pack this up"
+  repaired: "Repair: HP {0} / {1}"
+  target: "This is a practice target"
+  too-tight: "Not enough space here"
+  undamaged: "No damage"
+  use-controller: "Right-click with a drone controller to connect"
+weapon:
+  aa_autocannon:
+    name: "Twin AA Autocannon"
+  air_to_air:
+    name: "Air-to-Air Missile"
+  air_to_air_lr:
+    name: "Long-Range AA Missile"
+  air_to_ground:
+    name: "Air-to-Ground Missile"
+  autocannon:
+    name: "35mm Autocannon"
+  autocannon_2a42:
+    name: "30mm Autocannon"
+  autocannon_abm:
+    name: "30mm Airburst Autocannon"
+  btr_30mm:
+    name: "30mm Autocannon (2A72)"
+  cannon_125:
+    name: "125mm Smoothbore Gun"
+  cannon_auto120:
+    name: "120mm Autoloading Gun"
+  cannon_l55:
+    name: "120mm Long Smoothbore Gun"
+  cannon_rifled120:
+    name: "120mm Rifled Gun (HESH)"
+  chaingun_25:
+    name: "25mm Chain Gun"
+  ciws_gatling:
+    name: "20mm Close-In Gun"
+  coax_mg:
+    name: "7.62mm Coaxial MG"
+  dog_gun:
+    name: "6.8mm Machine Gun"
+  door_mg:
+    name: "7.62mm Machine Gun"
+  drone_grenade:
+    name: "Dropped Grenade"
+  field_howitzer:
+    name: "105mm Howitzer"
+  flare:
+    name: "Flare"
+  gatling_30:
+    name: "30mm Gatling Gun"
+  glide_bomb:
+    name: "500 lb Bomb"
+  gmg_40:
+    name: "40mm Grenade Machine Gun"
+  gun_atgm_125:
+    name: "Gun-Launched Missile"
+  gunship_105:
+    name: "105mm Aircraft Gun"
+  gunship_40:
+    name: "40mm Autocannon"
+  heli_cannon:
+    name: "30mm Autocannon"
+  heli_rocket:
+    name: "70mm Rocket"
+  himars_rocket:
+    name: "227mm Guided Rocket"
+  hmg:
+    name: "12.7mm Heavy MG"
+  howitzer_155:
+    name: "155mm Howitzer"
+  jet_cannon:
+    name: "25mm Autocannon"
+  laser_beam:
+    name: "High-Energy Laser"
+  long_sam:
+    name: "Long-Range SAM"
+  mgs_cannon:
+    name: "105mm Rifled Gun"
+  micro_munition:
+    name: "Small Guided Bomb"
+  minigun_762:
+    name: "7.62mm Minigun"
+  mlrs_rocket:
+    name: "227mm Rocket"
+  mortar_81:
+    name: "81mm Mortar"
+  pantsir_cannon:
+    name: "30mm AA Autocannon"
+  pantsir_missile:
+    name: "Short-Range SAM"
+  rocket_107:
+    name: "107mm Rocket"
+  tank_cannon:
+    name: "120mm Smoothbore Gun"
+  vehicle_atgm:
+    name: "Anti-Tank Guided Missile"
+  vehicle_sam:
+    name: "Surface-to-Air Missile"
+  warhead:
+    name: "Self-Destruct Warhead"

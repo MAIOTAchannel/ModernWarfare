@@ -8,3 +8,6 @@ __pycache__/
 /resourcepack/
 /tools/briefs/
 /src/main/resources/ModernWarfare-ResourcePack.zip
+
+# 見本のアドオンの生成物
+.gradle/
