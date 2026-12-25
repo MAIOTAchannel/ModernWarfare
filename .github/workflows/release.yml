@@ -1,0 +1,119 @@
+# main へのマージでリリースする。pom.xml の版のタグがまだ無いときだけ公開する(説明の直しなどでは何も出さない)
+# main への Pull Request では、公開せずに組み立てまで試す
+name: Release
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: v
+        run: |
+          v=$(sed -n 's:^    <version>\(.*\)</version>.*:\1:p' pom.xml | tr -d '\r' | head -1)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::pom.xml の版が x.y.z ではない: $v"; exit 1; }
+          if [ -n "$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/v$v")" ]; then
+            new=false; echo "v$v は公開済み。リリースはしない" >> "$GITHUB_STEP_SUMMARY"
+          else
+            new=true; echo "v$v をリリースする" >> "$GITHUB_STEP_SUMMARY"
+            [ -s "docs/releases/$v.md" ] || { echo "::error::docs/releases/$v.md (リリースの説明)が無い"; exit 1; }
+            for f in README.md README.ja.md docs/API.md docs/API.ja.md; do
+              grep -qF "$v" "$f" || { echo "::error::$f に版 $v が無い(古い版のまま)"; exit 1; }
+            done
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"; echo "new=$new" >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: check
+    if: github.event_name == 'pull_request' || needs.check.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends ffmpeg fonts-dejavu-core
+          pip install numpy==2.5.3 pillow==12.2.0 markdown==3.10.3
+      - name: Build the resource pack
+        run: |
+          python tools/build.py --no-preview
+          git diff --stat --exit-code -- src || { echo "::error::生成物がコミットと違う。tools/build.py を実行してコミットする"; exit 1; }
+      - name: Build the plugin
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          python tools/lang.py check
+          python tools/site.py build/site
+          mvn -B -q package
+          mkdir out
+          cp "target/ModernWarfare-$VERSION.jar" src/main/resources/ModernWarfare-ResourcePack.zip out/
+          unzip -p "out/ModernWarfare-$VERSION.jar" ModernWarfare-ResourcePack.zip | cmp - out/ModernWarfare-ResourcePack.zip
+          ls -l out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: out/
+          retention-days: 14
+          if-no-files-found: error
+
+  publish:
+    needs: [check, package]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -n release -D out
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          gh release create "v$VERSION" out/* --target "$GITHUB_SHA" --title "ModernWarfare $VERSION" --notes-file "docs/releases/$VERSION.md"
+      - name: Ask JitPack to build the API
+        continue-on-error: true
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          u="https://jitpack.io/com/github/MAIOTAchannel/ModernWarfare/v$VERSION/ModernWarfare-v$VERSION"
+          for i in 1 2 3 4 5 6; do curl -sf -m 280 -o /dev/null "$u.pom" && break; sleep 20; done
+          curl -sfI -o /dev/null "$u-api.jar" || { echo "::warning::JitPack から API の jar を取れない"; exit 1; }
+
+  gate:
+    name: Release gate
+    needs: [check, package, publish]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: '[[ "$RESULTS" != *failure* && "$RESULTS" != *cancelled* ]]'
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

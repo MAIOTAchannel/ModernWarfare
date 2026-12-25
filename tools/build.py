@@ -49,7 +49,7 @@ def load():
 
 
 def font(sz):
-    for n in ("meiryo.ttc", "YuGothM.ttc", "arial.ttf"):
+    for n in ("meiryo.ttc", "YuGothM.ttc", "arial.ttf", "DejaVuSans.ttf"):      # 最後は Linux(GitHub Actions)用。英字の形と位置が meiryo に近い
         try:
             return ImageFont.truetype(n, sz)
         except OSError:

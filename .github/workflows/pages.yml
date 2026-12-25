@@ -1,8 +1,9 @@
 name: Pages
 on:
-  push:
+  workflow_run:                # リリースの後に、main の内容でサイトを作り直す
+    workflows: [Release]
+    types: [completed]
     branches: [main]
-    paths: ['docs/**', 'README.md', 'README.ja.md', 'pom.xml', 'tools/site.py', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions: {}
@@ -12,7 +13,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     permissions:
       contents: read
