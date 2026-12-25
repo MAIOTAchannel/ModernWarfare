@@ -2,9 +2,12 @@
 使い方: python tools/build.py [--sheets] [--no-preview] [id ...]
  --sheets : 三面図(blueprints/<id>.png)だけ作る(BLUEPRINTS が必要。モデル本体より先に実行)
 """
+import functools
 import hashlib
 import importlib
 import json
+import re
+import shutil
 import sys
 import zipfile
 from concurrent.futures import ProcessPoolExecutor
@@ -19,6 +22,21 @@ from mwkit import FACES, MC, NS, PACK, ROOT, Model, bake, fit_scale, rot_zyx, wr
 
 A = PACK / "assets" / NS
 ALL = {**V, **S}
+CONTEXTS = ("thirdperson_righthand", "firstperson_righthand", "gui", "ground")
+
+
+def _gun_classes():
+    from gun_table import GUNS
+    out = {i: g["cls"] for i, g in GUNS.items()}
+    for line in (ROOT / "src" / "main" / "resources" / "items.yml").read_text(encoding="utf-8").splitlines():
+        i, c = re.match(r"(\w+):", line), re.search(r"class:\s*(\w+)", line)
+        if i and c:
+            out[i[1]] = c[1]
+    return out
+
+
+GUN_CLASS = _gun_classes()
+from models.attachments import SLOT as PART_SLOT                             # noqa: E402
 
 
 def load():
@@ -247,45 +265,82 @@ def left_hand(m, spec):
     return (0, u[0] if u else min(ys, default=0), z)
 
 
-def gun_item(id, spec, k, disp, ads, m):
-    """腰だめ/構え/ダッシュ と 部品(照準器・銃口・下部・側面)を custom_model_data で切り替える"""
-    from models.arms import BUILD_ARMS
+IDENT = {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}
+
+
+@functools.lru_cache(None)
+def part_classes():
+    """attachments.yml: 部品 → 付けられる分類(空=すべて)"""
+    out = {}
+    for line in (ROOT / "src" / "main" / "resources" / "attachments.yml").read_text(encoding="utf-8").splitlines():
+        i = re.match(r"(\w+):", line)
+        if i:
+            c = re.search(r"classes:\s*\[([^\]]*)\]", line)
+            out[i[1]] = {v.strip() for v in c[1].split(",")} if c else set()
+    return out
+
+
+@functools.lru_cache(None)
+def slot_scale(slot):
+    """同じ取付位置の部品は同じ縮尺で書き出す。銃の側の変換が部品によらず1つで済む"""
     from models.attachments import BUILD as PARTS, SLOT
+    return min(fit_scale(PARTS[n]()) for n, (sl, _) in SLOT.items() if sl == slot)
+
+
+def gun_item(id, spec, k, disp, ads, m):
+    """腰だめ/構え/ダッシュ と 部品(照準器・銃口・下部・側面)を custom_model_data で切り替える。
+    部品と両手のモデルは全部の銃で共用し(表示の変換を持たない)、銃ごとの違いはここの transformation だけで表す"""
+    from models.arms import BUILD_ARMS
+    from models.attachments import SLOT
+    cls = GUN_CLASS.get(id, "")
+    can = part_classes()
     model = lambda n, t=None: {"type": "minecraft:model", "model": f"{NS}:item/{n}", **({"transformation": t} if t else {})}   # noqa: E731
-    kids, arms = [model(id)], []
-    for n, at in (("hand_r", (0, 0, 0)), ("hand_l", left_hand(m, spec))):
-        q = k / fit_scale(BUILD_ARMS[n]())
-        write_json(A / "models" / "item" / "gun" / f"{id}_{n}.json", {"parent": f"{NS}:item/{n}", "display": disp})
-        t = [round(float(c * k / 16 + .5 - .5 * q), 5) for c in at]
-        arms.append(model(f"gun/{id}_{n}", {"translation": t, "left_rotation": [0, 0, 0, 1], "scale": [round(q, 5)] * 3, "right_rotation": [0, 0, 0, 1]}))
+
+    def place(at, q):
+        return {"translation": [round(float(c * k / 16 + .5 - .5 * q), 5) for c in at], "left_rotation": [0, 0, 0, 1], "scale": [round(q, 5)] * 3, "right_rotation": [0, 0, 0, 1]}
+
+    arms = [model(n, place(at, k / fit_scale(BUILD_ARMS[n]()))) for n, at in (("hand_r", (0, 0, 0)), ("hand_l", left_hand(m, spec)))]
     mounts = {a: v for a, v in spec.get("mounts", {}).items() if v}
-    for i, slot in enumerate(("optic", "muzzle", "under", "side")):
-        if slot not in mounts:
-            continue
-        x, y, z = ([0] + list(mounts[slot])) if len(mounts[slot]) == 2 else mounts[slot]
-        cases = []
-        for n, (sl, _) in SLOT.items():
-            if sl != slot:
+
+    def parts(height=None):
+        """height を渡すと、その高さで覗く照準器だけを入れる"""
+        out = []
+        for i, slot in enumerate(("optic", "muzzle", "under", "side")):
+            if slot not in mounts:
                 continue
-            q = k / fit_scale(PARTS[n]())
-            write_json(A / "models" / "item" / "gun" / f"{id}_{n}.json", {"parent": f"{NS}:item/{n}", "display": disp})
-            t = [round(float(c * k / 16 + .5 - .5 * q), 5) for c in (x, y, z)]
-            cases.append({"when": n, "model": model(f"gun/{id}_{n}", {"translation": t, "left_rotation": [0, 0, 0, 1], "scale": [round(q, 5)] * 3, "right_rotation": [0, 0, 0, 1]})})
-        kids.append({"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": i, "cases": cases, "fallback": {"type": "minecraft:empty"}})
-    pose = lambda t=None, hands=True: {"type": "minecraft:composite", "models": kids + (arms if hands else []), **({"transformation": t} if t else {})}      # noqa: E731
-    f, t3 = disp["firstperson_righthand"], disp["thirdperson_righthand"]
-    small, hs = max(spec["dims"]) < .4, f["scale"][0]
+            names = [n for n, (sl, h) in SLOT.items() if sl == slot and (not can.get(n) or cls in can[n]) and (slot != "optic" or height is None or h == height)]
+            if names:
+                at = ([0] + list(mounts[slot])) if len(mounts[slot]) == 2 else mounts[slot]
+                out.append({"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": i, "transformation": place(at, k / slot_scale(slot)),
+                            "cases": [{"when": n, "model": model(f"fit/{n}")} for n in names], "fallback": {"type": "minecraft:empty"}})
+        return out
+
+    def pose(ctx, d=None, hands=False, height=None):
+        """d=この姿勢の表示変換(無ければ ctx の既定)"""
+        kids = parts(height) + (arms if hands else [])
+        gun = model(id, local(disp[ctx], d) if d else None)
+        if not kids:
+            return gun
+        return {"type": "minecraft:composite", "models": [gun, {"type": "minecraft:composite", "models": kids, "transformation": local(IDENT, d or disp[ctx])}]}
+
+    fp, tp = "firstperson_righthand", "thirdperson_righthand"
+    small, hs = max(spec["dims"]) < .4, disp[fp]["scale"][0]
     run = view((.17, -.21, -.34), (28, 24, 6), hs) if small else view((.20, -.235, -.25), (16, 38, 14), hs)
-    run3 = tr([72, 0, 58] if not small else [50, 0, 20], (0, 1.2, -.4), t3["scale"][0])
-    aim = pose(local(f, ads["firstperson_righthand"]))
+    run3 = tr([72, 0, 58] if not small else [50, 0, 20], (0, 1.2, -.4), disp[tp]["scale"][0])
+    aim = pose(fp, ads[fp], True, 0)
     if "optic" in mounts:
-        aim = {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "fallback": aim, "cases": [
-            {"when": n, "model": pose(local(f, aim_view(spec, hs, mounts["optic"], h)))} for n, (sl, h) in SLOT.items() if h]}
+        cases = []
+        for h in sorted({h for sl, h in SLOT.values() if h}):           # 覗く高さが同じ照準器は1つの姿勢にまとめる
+            names = [n for n, (sl, v) in SLOT.items() if v == h and (not can.get(n) or cls in can[n])]
+            if names:
+                cases.append({"when": names, "model": pose(fp, aim_view(spec, hs, mounts["optic"], h), True, h)})
+        aim = {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "fallback": aim, "cases": cases}
     flag = lambda i, a, b: {"type": "minecraft:condition", "property": "minecraft:custom_model_data", "index": i, "on_true": a, "on_false": b}     # noqa: E731
-    return {"type": "minecraft:select", "property": "minecraft:display_context", "fallback": pose(None, False), "cases": [
+    return {"type": "minecraft:select", "property": "minecraft:display_context", "fallback": model(id), "cases": [
         # 旗: 0=構え 1=ダッシュ 2=スコープを覗いている(銃は描かない)
-        {"when": ["firstperson_righthand", "firstperson_lefthand"], "model": flag(2, {"type": "minecraft:empty"}, flag(0, aim, flag(1, pose(local(f, run)), pose())))},
-        {"when": ["thirdperson_righthand", "thirdperson_lefthand"], "model": flag(1, pose(local(t3, run3), False), pose(None, False))}]}
+        {"when": fp, "model": flag(2, {"type": "minecraft:empty"}, flag(0, aim, flag(1, pose(fp, run, True), pose(fp, None, True))))},
+        {"when": tp, "model": flag(1, pose(tp, run3), pose(tp))},
+        {"when": "gui", "model": pose("gui")}, {"when": "ground", "model": pose("ground")}]}
 
 
 def export_one(args):
@@ -348,7 +403,7 @@ def export_one(args):
             count += len(els)
         k = K
     else:
-        k = K
+        k = K = slot_scale(PART_SLOT[id][0]) if id in PART_SLOT else K
         els, img = bake(whole, id, k, dens, 256)
         elements, textures, count = els, {"0": save_tex(img, id)}, len(els)
         info["scale"] = round(16 / k, 6)
@@ -364,6 +419,8 @@ def export_one(args):
             d["ground"] = tr([0, 0, 0], (0, 3, 0), min(4, 16 / k * min(1, .7 / big)))
             d["fixed"] = fitted(shifted, k, ry(90) if spec["kind"] in ("gun", "melee") else ry(180), 15)
     write_json(A / "models" / "item" / f"{id}.json", model_json(elements, textures, disp))
+    if id in PART_SLOT:                                              # 銃に付けて描く時に使う、表示の変換が無い写し
+        write_json(A / "models" / "item" / "fit" / f"{id}.json", {"parent": f"{NS}:item/{id}", "display": {c: IDENT for c in CONTEXTS}})
     item = {"model": {"type": "minecraft:model", "model": f"{NS}:item/{id}"}, "hand_animation_on_swap": False}
     if ads:
         item["model"] = gun_item(id, spec, k, disp, ads, whole)
@@ -438,6 +495,8 @@ def main():
     missing = [i for i in ALL if i not in build]
     nosheet = [i for i in todo if not (ROOT / "blueprints" / f"{i}.png").exists()]
     export_arms()
+    if not ids:
+        shutil.rmtree(A / "models" / "item" / "gun", ignore_errors=True)       # 以前の版が書いた、銃×部品ごとの写し
     infos, ng = {}, 0
     with ProcessPoolExecutor(max_workers=min(8, len(todo))) as ex:
         for id, info, n, warn in ex.map(export_one, [(i, "--no-preview" not in args) for i in todo]):

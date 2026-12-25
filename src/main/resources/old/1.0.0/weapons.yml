@@ -1,0 +1,79 @@
+# damage=生物への威力  vehicle=車両への威力(車両の armor 以下は無効)  explosion=爆発の強さ(0=なし)
+# speed=弾速(ブロック/tick)  gravity=落下(ブロック/tick^2)  spread=散布(度)  rpm=毎分発射数  life=寿命(tick)
+# recoil=1発ごとの跳ね上がり(度)  modes=射撃モード(auto/burst/semi/bolt/pump、左端が初期)
+# mag=装弾数  reload=再装填(tick)  homing=none/air/ground  lock=捕捉距離  turn=誘導の旋回(度/tick)
+# model=飛翔体の見た目  sound/pitch/volume=発射音(標準の音も指定可。volume×16 ブロックまで届く)
+
+# ---- 個人火器 ----
+assault_rifle:      {recoil: 0.6, modes: [auto, semi], damage: 6,  vehicle: 3,  speed: 14, gravity: 0.012, spread: 1.4, rpm: 700, mag: 30, reload: 45, life: 14, sound: 'modernwarfare:gun.rifle', pitch: 1, volume: 3}
+battle_rifle:       {recoil: 0.95, modes: [auto, semi], damage: 7.5,vehicle: 4,  speed: 13, gravity: 0.014, spread: 2.0, rpm: 600, mag: 30, reload: 50, life: 14, sound: 'modernwarfare:gun.battle_rifle', pitch: 1, volume: 3}
+marksman_rifle:     {recoil: 1.6, modes: [semi], damage: 11, vehicle: 6,  speed: 17, gravity: 0.010, spread: 0.5, rpm: 220, mag: 20, reload: 50, life: 18, sound: 'modernwarfare:gun.marksman', pitch: 1, volume: 4}
+sniper_rifle:       {recoil: 3, modes: [bolt], damage: 19, vehicle: 10, speed: 22, gravity: 0.008, spread: 0.15, rpm: 40, mag: 5, reload: 65, life: 22, sound: 'modernwarfare:gun.sniper', pitch: 1, volume: 6}
+anti_material_rifle: {recoil: 4, modes: [semi], damage: 34, vehicle: 70, speed: 24, gravity: 0.008, spread: 0.2, rpm: 30, mag: 5, reload: 80, life: 24, sound: 'modernwarfare:gun.anti_material', pitch: 1, volume: 6}
+smg:                {recoil: 0.5, modes: [auto, semi], damage: 4.2,vehicle: 1,  speed: 9,  gravity: 0.018, spread: 2.4, rpm: 850, mag: 30, reload: 38, life: 11, sound: 'modernwarfare:gun.smg', pitch: 1, volume: 2}
+pdw:                {recoil: 0.45, modes: [auto, semi], damage: 4,  vehicle: 2,  speed: 11, gravity: 0.016, spread: 2.1, rpm: 950, mag: 50, reload: 48, life: 11, sound: 'modernwarfare:gun.pdw', pitch: 1, volume: 2}
+pistol:             {recoil: 1, modes: [semi], damage: 5,  vehicle: 1,  speed: 9,  gravity: 0.018, spread: 1.6, rpm: 300, mag: 15, reload: 28, life: 10, sound: 'modernwarfare:gun.pistol', pitch: 1, volume: 2}
+heavy_pistol:       {recoil: 2.4, modes: [semi], damage: 11, vehicle: 3,  speed: 10, gravity: 0.016, spread: 1.5, rpm: 140, mag: 7,  reload: 34, life: 11, sound: 'modernwarfare:gun.magnum', pitch: 1, volume: 3}
+shotgun:            {recoil: 3, modes: [pump], damage: 3.2,vehicle: 1,  speed: 8,  gravity: 0.03,  spread: 5.0, rpm: 75, mag: 8, reload: 60, life: 5, pellets: 9, sound: 'modernwarfare:gun.shotgun', pitch: 1, volume: 4}
+light_mg:           {recoil: 0.8, modes: [auto], damage: 6.5,vehicle: 4,  speed: 14, gravity: 0.012, spread: 2.2, rpm: 800, mag: 100, reload: 110, life: 16, sound: 'modernwarfare:gun.lmg', pitch: 1, volume: 4}
+grenade_launcher:   {recoil: 2, modes: [semi], damage: 6,  vehicle: 45, explosion: 2.2, speed: 2.6, gravity: 0.05, spread: 1.0, rpm: 110, mag: 6, reload: 90, life: 120, model: shell, model-scale: 0.6, sound: 'modernwarfare:gun.grenade', pitch: 1, volume: 3}
+rocket_launcher:    {recoil: 3, modes: [semi], damage: 20, vehicle: 260, explosion: 3.2, speed: 3.2, gravity: 0.015, spread: 0.7, rpm: 60, mag: 1, reload: 70, life: 100, model: rocket, trail: true, sound: 'modernwarfare:gun.rocket', pitch: 1, volume: 5}
+guided_launcher:    {recoil: 2, modes: [semi], damage: 25, vehicle: 480, explosion: 3.6, speed: 2.4, gravity: 0, spread: 0, rpm: 30, mag: 1, reload: 110, life: 160, model: missile, model-scale: 0.6, trail: true, homing: ground, lock: 160, turn: 7, sound: 'modernwarfare:gun.missile', pitch: 1, volume: 5}
+aa_launcher:        {recoil: 2, modes: [semi], damage: 20, vehicle: 420, explosion: 3.0, speed: 4.2, gravity: 0, spread: 0, rpm: 30, mag: 1, reload: 100, life: 140, model: missile, model-scale: 0.6, trail: true, homing: air, lock: 220, turn: 9, sound: 'modernwarfare:gun.missile', pitch: 1.12, volume: 5}
+railgun:            {recoil: 3, modes: [semi], damage: 40, vehicle: 180, speed: 48, gravity: 0, spread: 0.05, rpm: 24, mag: 4, reload: 80, life: 5, beam: electric, sound: 'modernwarfare:gun.railgun', pitch: 1, volume: 3}
+
+# ---- 車載・固定 ----
+tank_cannon:        {name: 120mm滑腔砲, damage: 40, vehicle: 420, explosion: 4.0, speed: 7.5, gravity: 0.02, spread: 0.15, rpm: 60, mag: 1, reload: 70, total: 40, life: 80, model: shell, sound: 'modernwarfare:gun.tank', pitch: 1, volume: 8}
+mgs_cannon:         {name: 105mm施条砲, damage: 34, vehicle: 330, explosion: 3.5, speed: 7, gravity: 0.02, spread: 0.2, rpm: 60, mag: 1, reload: 55, total: 40, life: 80, model: shell, sound: 'modernwarfare:gun.tank', pitch: 1.1, volume: 8}
+autocannon:         {name: 35mm機関砲, damage: 14, vehicle: 42, explosion: 1.0, speed: 9, gravity: 0.015, spread: 0.6, rpm: 200, mag: 40, reload: 80, total: 400, life: 40, sound: 'modernwarfare:gun.autocannon', pitch: 1, volume: 6}
+aa_autocannon:      {name: 連装対空機関砲, damage: 12, vehicle: 38, explosion: 1.0, speed: 11, gravity: 0.008, spread: 0.9, rpm: 480, mag: 100, reload: 90, total: 800, life: 28, airburst: 3, sound: 'modernwarfare:gun.autocannon', pitch: 1.12, volume: 6}
+coax_mg:            {name: 7.62mm同軸機銃, damage: 6.5, vehicle: 3, speed: 14, gravity: 0.012, spread: 1.0, rpm: 700, mag: 200, reload: 100, total: 2000, life: 16, sound: 'modernwarfare:gun.lmg', pitch: 0.95, volume: 4}
+hmg:                {name: 12.7mm重機関銃, damage: 13, vehicle: 18, speed: 15, gravity: 0.010, spread: 0.8, rpm: 520, mag: 100, reload: 100, total: 1000, life: 20, sound: 'modernwarfare:gun.hmg', pitch: 1, volume: 5}
+vehicle_atgm:       {name: 対戦車誘導弾, damage: 25, vehicle: 480, explosion: 3.6, speed: 2.8, gravity: 0, spread: 0, rpm: 40, mag: 2, reload: 160, total: 8, life: 160, model: missile, model-scale: 0.7, trail: true, homing: ground, lock: 200, turn: 7, sound: 'modernwarfare:gun.missile', pitch: 1, volume: 6}
+vehicle_sam:        {name: 地対空誘導弾, damage: 25, vehicle: 460, explosion: 3.6, speed: 4.8, gravity: 0, spread: 0, rpm: 80, mag: 4, reload: 200, total: 16, life: 160, model: missile, trail: true, homing: air, lock: 320, turn: 10, sound: 'modernwarfare:gun.missile', pitch: 0.9, volume: 8}
+mlrs_rocket:        {name: 227mmロケット弾, damage: 30, vehicle: 260, explosion: 4.5, speed: 4.2, gravity: 0.045, spread: 1.8, rpm: 150, mag: 6, reload: 300, total: 24, life: 260, model: rocket, trail: true, sound: 'modernwarfare:gun.rocket', pitch: 0.8, volume: 8}
+howitzer_155:       {name: 155mm榴弾砲, damage: 45, vehicle: 400, explosion: 6.0, speed: 5.5, gravity: 0.05, spread: 0.5, rpm: 60, mag: 1, reload: 110, total: 30, life: 300, model: shell, model-scale: 1.4, sound: 'modernwarfare:gun.howitzer', pitch: 1, volume: 10}
+field_howitzer:     {name: 105mm榴弾砲, damage: 38, vehicle: 330, explosion: 4.8, speed: 5, gravity: 0.05, spread: 0.5, rpm: 60, mag: 1, reload: 80, total: 40, life: 300, model: shell, sound: 'modernwarfare:gun.howitzer', pitch: 1.15, volume: 9}
+mortar_81:          {name: 81mm迫撃砲, damage: 30, vehicle: 200, explosion: 4.0, speed: 2.6, gravity: 0.05, spread: 0.7, rpm: 60, mag: 1, reload: 40, total: 40, life: 400, model: mortar_bomb, sound: 'modernwarfare:gun.mortar', pitch: 1, volume: 6}
+heli_cannon:        {name: 30mm機関砲, damage: 14, vehicle: 36, explosion: 1.0, speed: 9, gravity: 0.012, spread: 1.1, rpm: 420, mag: 100, reload: 100, total: 800, life: 36, sound: 'modernwarfare:gun.autocannon', pitch: 1.05, volume: 6}
+heli_rocket:        {name: 70mmロケット弾, damage: 18, vehicle: 130, explosion: 2.6, speed: 4.5, gravity: 0.01, spread: 1.2, rpm: 240, mag: 14, reload: 160, total: 56, life: 90, model: rocket, model-scale: 0.7, trail: true, sound: 'modernwarfare:gun.rocket', pitch: 1.1, volume: 6}
+jet_cannon:         {name: 25mm機関砲, damage: 14, vehicle: 40, explosion: 1.0, speed: 14, gravity: 0.008, spread: 0.7, rpm: 900, mag: 120, reload: 120, total: 960, life: 28, sound: 'modernwarfare:gun.gatling', pitch: 1.1, volume: 6}
+gatling_30:         {name: 30mmガトリング砲, damage: 18, vehicle: 62, explosion: 1.4, speed: 13, gravity: 0.008, spread: 1.0, rpm: 1100, mag: 150, reload: 140, total: 1200, life: 28, sound: 'modernwarfare:gun.gatling', pitch: 0.85, volume: 8}
+air_to_air:         {name: 空対空誘導弾, damage: 25, vehicle: 440, explosion: 3.2, speed: 6, gravity: 0, spread: 0, rpm: 60, mag: 2, reload: 200, total: 8, life: 140, model: missile, trail: true, homing: air, lock: 350, turn: 11, sound: 'modernwarfare:gun.missile', pitch: 1.1, volume: 6}
+air_to_ground:      {name: 空対地誘導弾, damage: 28, vehicle: 480, explosion: 4.0, speed: 5, gravity: 0, spread: 0, rpm: 60, mag: 2, reload: 200, total: 8, life: 140, model: missile, trail: true, homing: ground, lock: 260, turn: 8, sound: 'modernwarfare:gun.missile', pitch: 1, volume: 6}
+glide_bomb:         {name: 500ポンド爆弾, damage: 45, vehicle: 450, explosion: 7.0, speed: 0, gravity: 0.05, spread: 0, rpm: 60, mag: 2, reload: 240, total: 6, life: 400, model: bomb, drop: true, sound: 'modernwarfare:gun.release', pitch: 1, volume: 3}
+flare:              {name: フレア, flare: true, rpm: 60, mag: 1, reload: 240, total: 20, sound: 'modernwarfare:gun.flare', pitch: 1, volume: 4}
+door_mg:            {name: 7.62mm機銃, damage: 6.5, vehicle: 4, speed: 14, gravity: 0.012, spread: 1.6, rpm: 700, mag: 200, reload: 100, total: 1000, life: 16, sound: 'modernwarfare:gun.lmg', pitch: 1.05, volume: 4}
+
+# ---- 次世代兵器 ----
+ciws_gatling:       {name: 20mm近接防御砲, damage: 8, vehicle: 20, speed: 14, gravity: 0.004, spread: 0.9, rpm: 1200, mag: 300, reload: 120, total: 6000, life: 14, sound: 'modernwarfare:gun.gatling', pitch: 1, volume: 6}
+laser_beam:         {name: 高出力レーザー, damage: 9, vehicle: 30, speed: 60, gravity: 0, spread: 0, rpm: 120, mag: 60, reload: 100, total: 6000, life: 2, beam: laser, burn: 60, sound: 'modernwarfare:gun.laser', pitch: 1, volume: 2}
+dog_gun:            {name: 6.8mm機銃, damage: 5, vehicle: 4, speed: 14, gravity: 0.012, spread: 1.4, rpm: 300, mag: 60, reload: 80, total: 100000, life: 10, sound: 'modernwarfare:gun.smg', pitch: 0.95, volume: 3}
+drone_grenade:      {name: 投下擲弾, damage: 10, vehicle: 90, explosion: 2.4, speed: 0, gravity: 0.05, spread: 0, rpm: 60, mag: 1, reload: 60, total: 4, life: 300, model: mortar_bomb, drop: true, sound: 'modernwarfare:gun.release', pitch: 1.3, volume: 1}
+warhead:            {name: 自爆弾頭, damage: 30, vehicle: 420, explosion: 4.0, suicide: true, rpm: 60, mag: 1, reload: 20, total: 1, sound: 'modernwarfare:gun.arm', pitch: 1, volume: 2}
+
+# ---- 追加: 装軌車両 ----
+cannon_l55:         {name: 120mm長砲身滑腔砲, damage: 40, vehicle: 450, explosion: 3.8, speed: 8.5, gravity: 0.018, spread: 0.1, rpm: 60, mag: 1, reload: 75, total: 40, life: 80, model: shell, sound: 'modernwarfare:gun.tank', pitch: 0.95, volume: 8}
+cannon_auto120:     {name: 120mm自動装填砲, damage: 38, vehicle: 400, explosion: 3.8, speed: 7.8, gravity: 0.02, spread: 0.15, rpm: 60, mag: 1, reload: 55, total: 36, life: 80, model: shell, sound: 'modernwarfare:gun.tank', pitch: 1.08, volume: 8}
+cannon_125:         {name: 125mm滑腔砲, damage: 44, vehicle: 430, explosion: 4.4, speed: 7.5, gravity: 0.02, spread: 0.28, rpm: 60, mag: 1, reload: 65, total: 40, life: 80, model: shell, sound: 'modernwarfare:gun.tank', pitch: 0.9, volume: 8}
+cannon_rifled120:   {name: 120mm施条砲(粘着榴弾), damage: 46, vehicle: 400, explosion: 5.0, speed: 6.6, gravity: 0.024, spread: 0.08, rpm: 60, mag: 1, reload: 80, total: 45, life: 100, model: shell, sound: 'modernwarfare:gun.tank', pitch: 0.85, volume: 8}
+gun_atgm_125:       {name: 砲発射ミサイル, damage: 22, vehicle: 420, explosion: 3.0, speed: 3.6, gravity: 0, spread: 0, rpm: 30, mag: 1, reload: 180, total: 4, life: 160, model: missile, model-scale: 0.6, trail: true, homing: ground, lock: 220, turn: 6, sound: 'modernwarfare:gun.missile', pitch: 0.95, volume: 7}
+chaingun_25:        {name: 25mmチェーンガン, damage: 12, vehicle: 38, explosion: 0.7, speed: 10, gravity: 0.013, spread: 0.4, rpm: 220, mag: 75, reload: 90, total: 600, life: 40, sound: 'modernwarfare:gun.autocannon', pitch: 1.18, volume: 6}
+autocannon_2a42:    {name: 30mm機関砲, damage: 13, vehicle: 34, explosion: 1.0, speed: 9, gravity: 0.015, spread: 1.0, rpm: 330, mag: 80, reload: 100, total: 500, life: 40, sound: 'modernwarfare:gun.autocannon', pitch: 0.92, volume: 6}
+autocannon_abm:     {name: 30mm空中炸裂機関砲, damage: 14, vehicle: 40, explosion: 1.2, speed: 9.5, gravity: 0.013, spread: 0.45, rpm: 200, mag: 50, reload: 90, total: 400, life: 40, airburst: 3, sound: 'modernwarfare:gun.autocannon', pitch: 1.05, volume: 6}
+
+# ---- 追加: 装輪車両 ----
+btr_30mm:        {name: 30mm機関砲(2A72), damage: 12, vehicle: 34, explosion: 0.9, speed: 9, gravity: 0.015, spread: 0.8, rpm: 320, mag: 60, reload: 100, total: 360, life: 36, sound: 'modernwarfare:gun.autocannon', pitch: 0.95, volume: 6}
+gmg_40:          {name: 40mm自動擲弾銃, damage: 9, vehicle: 50, explosion: 2.0, speed: 3.2, gravity: 0.045, spread: 1.2, rpm: 250, mag: 32, reload: 90, total: 192, life: 140, model: shell, model-scale: 0.6, sound: 'modernwarfare:gun.grenade', pitch: 0.95, volume: 4}
+rocket_107:      {name: 107mmロケット弾, damage: 20, vehicle: 150, explosion: 3.0, speed: 3.8, gravity: 0.045, spread: 3.8, rpm: 300, mag: 12, reload: 260, total: 48, life: 220, model: rocket, model-scale: 0.7, trail: true, sound: 'modernwarfare:gun.rocket', pitch: 1.0, volume: 7}
+himars_rocket:   {name: 227mm誘導ロケット弾, damage: 40, vehicle: 340, explosion: 5.0, speed: 5.0, gravity: 0.045, spread: 0.5, rpm: 60, mag: 6, reload: 420, total: 18, life: 280, model: rocket, trail: true, sound: 'modernwarfare:gun.rocket', pitch: 0.75, volume: 9}
+pantsir_cannon:  {name: 30mm対空機関砲, damage: 9, vehicle: 26, explosion: 0.8, speed: 12, gravity: 0.008, spread: 1.3, rpm: 900, mag: 140, reload: 120, total: 700, life: 24, airburst: 2.5, sound: 'modernwarfare:gun.gatling', pitch: 1.2, volume: 6}
+pantsir_missile: {name: 短距離地対空ミサイル, damage: 20, vehicle: 380, explosion: 3.0, speed: 5.4, gravity: 0, spread: 0, rpm: 60, mag: 2, reload: 140, total: 12, life: 90, model: missile, model-scale: 0.8, trail: true, homing: air, lock: 220, turn: 12, sound: 'modernwarfare:gun.missile', pitch: 1.05, volume: 6}
+long_sam:        {name: 長距離地対空ミサイル, damage: 30, vehicle: 560, explosion: 4.5, speed: 5.6, gravity: 0, spread: 0, rpm: 30, mag: 4, reload: 360, total: 8, life: 180, model: missile, model-scale: 1.2, trail: true, homing: air, lock: 480, turn: 8, sound: 'modernwarfare:gun.missile', pitch: 0.75, volume: 10}
+
+# ---- 追加: 航空機 ----
+air_to_air_lr:  {name: 長射程空対空誘導弾, damage: 25, vehicle: 420, explosion: 3.4, speed: 7, gravity: 0, spread: 0, rpm: 30, mag: 2, reload: 280, total: 4, life: 160, model: missile, trail: true, homing: air, lock: 480, turn: 7, sound: 'modernwarfare:gun.missile', pitch: 0.95, volume: 7}
+gunship_105:    {name: 105mm機載砲, damage: 38, vehicle: 300, explosion: 5.0, speed: 6, gravity: 0.03, spread: 0.4, rpm: 60, mag: 1, reload: 100, total: 40, life: 200, model: shell, sound: 'modernwarfare:gun.howitzer', pitch: 1.1, volume: 10}
+gunship_40:     {name: 40mm機関砲, damage: 15, vehicle: 50, explosion: 1.6, speed: 8, gravity: 0.015, spread: 0.6, rpm: 120, mag: 32, reload: 100, total: 320, life: 80, sound: 'modernwarfare:gun.autocannon', pitch: 0.9, volume: 8}
+minigun_762:    {name: 7.62mmミニガン, damage: 5.5, vehicle: 3, speed: 14, gravity: 0.012, spread: 1.9, rpm: 1800, mag: 300, reload: 140, total: 2400, life: 16, sound: 'modernwarfare:gun.lmg', pitch: 1.3, volume: 4}
+micro_munition: {name: 小型誘導爆弾, damage: 20, vehicle: 340, explosion: 2.8, speed: 3.2, gravity: 0, spread: 0, rpm: 40, mag: 4, reload: 300, total: 8, life: 200, model: missile, model-scale: 0.5, trail: true, homing: ground, lock: 240, turn: 9, sound: 'modernwarfare:gun.release', pitch: 1.2, volume: 3}

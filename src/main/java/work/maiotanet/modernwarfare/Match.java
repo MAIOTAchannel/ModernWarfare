@@ -1204,6 +1204,7 @@ final class Match {
             if (at == null) return "置き場がふさがっています";
             v = plugin.vehicles().deploy(r.type(), at, t.side);
             if (v == null) return "車両を用意できませんでした";
+            v.refit(game.loadouts().gear(p.getUniqueId(), r.type()));
             v.kind = r.kind();
             d.out.put(v, plugin.now());
             d.type = null;
@@ -1213,6 +1214,11 @@ final class Match {
         if (!plugin.vehicles().enter(p, v)) p.teleport(scatter(new Spawn("ride", "", seat, null)));
         if (!r.kind().equals("light")) rideAt.put(t.id, plugin.now() + plugin.getConfig().getInt("game.vehicle-cooldown", 60) * 20);
         return null;
+    }
+
+    /** 本拠地の置き場にある車両は、最初に乗る人が選んだ装備に替える */
+    void outfit(Player p, Vehicle v) {
+        for (Garage g : garages) if (g.vehicle == v && g.side == plugin.game().side(p) && v.location().distanceSquared(ground(g.pad.x(), g.pad.z())) < 20 * 20) v.refit(game.loadouts().gear(p.getUniqueId(), v.def().id()));
     }
 
     /** (x,z) に置けるなら、車体が収まる向きを付けて返す */

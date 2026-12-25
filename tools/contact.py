@@ -39,9 +39,10 @@ def resolve(node, ctx, flags, strings, T):
     if k == "empty":
         return []
     if k == "select":
+        T = T @ trans(node.get("transformation"))
         v = ctx if node["property"].endswith("display_context") else strings[node["index"]]
         for c in node["cases"]:
-            if v == c["when"] or v in c["when"] and isinstance(c["when"], list):
+            if v == c["when"] or isinstance(c["when"], list) and v in c["when"]:
                 return resolve(c["model"], ctx, flags, strings, T)
         return resolve(node["fallback"], ctx, flags, strings, T)
     if k == "condition":
@@ -54,14 +55,15 @@ def resolve(node, ctx, flags, strings, T):
 
 def item_quads(id, ctx, pose=0, parts=("", "", "", "")):
     """手に持った状態の面(display 適用後、px)"""
-    M, t, s = disp(id, ctx)
-    D = np.eye(4)
-    D[:3, :3], D[:3, 3] = M * s, t / 16
     C = np.eye(4)
     C[:3, 3] = -.5
     for n, T in resolve(json.loads((A / "items" / f"{id}.json").read_text(encoding="utf-8"))["model"], ctx, (pose == 1, pose == 2, pose == 3), parts, np.eye(4)):
         f = A / "models/item" / f"{n}.json"
-        par = json.loads(f.read_text(encoding="utf-8")).get("parent")
+        j = json.loads(f.read_text(encoding="utf-8"))
+        par, D = j.get("parent"), np.eye(4)
+        if ctx in j.get("display", {}):                                 # 表示の変換はモデルごとに自分の物を使う
+            M, t, s = disp(n, ctx)
+            D[:3, :3], D[:3, 3] = M * s, t / 16
         if par:
             f = A / "models/item" / f"{par.split(':item/')[1]}.json"
         X = D @ C @ T

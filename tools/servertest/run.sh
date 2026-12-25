@@ -1,6 +1,6 @@
 #!/bin/bash
 # 使い方: tools/servertest/run.sh <段階...>  (reload は auto の後に自動で実行)
-#   ground air guns auto dog / arms0〜3 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false) / squad (ロビーの分隊と TAB の成績表)
+#   ground air guns auto dog / arms0〜9 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false) / gear (車両の装備) / squad (ロビーの分隊と TAB の成績表)
 # run/spigot-26.3.jar が必要。段階ごとに別フォルダ・別ポートで同時に動かす。 MW_LOBBY=1 で、ほかの段階でも待機ワールドを使う(フォルダを渡すと mw_lobby として写す)。
 set -e
 cd "$(dirname "$0")/../.."
@@ -17,6 +17,15 @@ one() {
   [[ "$ph" = cam* ]] && sed -i "s/^view-distance=.*/view-distance=24/" "$d/server.properties"
   printf 'resource-pack:\n  send: true\n  required: false\n  url: ""\n  builtin: {enabled: true, bind: 127.0.0.1, port: %s, public-host: ""}\nbreak-blocks: false\nautonomous: {target-players: false}\nremote: {range: 400}\nvehicles: {max-per-player: 0}\nlobby: {enabled: %s, on-join: %s}\n' $((port+1000)) $([[ "$ph" = lobby* || "$ph" = squad || -n "$MW_LOBBY" ]] && echo true || echo false) $([ "$ph" = lobby ] && echo true || echo false) > "$d/plugins/ModernWarfare/config.yml"
   cp target/ModernWarfare-1.0.3.jar build/MWTest.jar "$d/plugins/"
+  if [ "$ph" = update ]; then           # 1.0.0 の設定ファイルを、値を変えて置いておく
+    local c="$d/plugins/ModernWarfare" r=src/main/resources/old/1.0.0
+    sed '/^assault_rifle:/s/damage: 6,/damage: 9,/' $r/weapons.yml > "$c/weapons.yml"; echo "my_cannon: {name: 'うちの砲: 改', damage: 33, vehicle: 44, modes: [semi], mag: 3}" >> "$c/weapons.yml"
+    sed '/^m4a1:/s/damage: 5.8,/damage: 7.7,/; /^hk416:/d' $r/guns.yml > "$c/guns.yml"
+    sed '/^medkit:/s/heal: 12,/heal: 20,/; /^medkit:/s/WHITE_WOOL: 2/WHITE_WOOL: 5/' $r/items.yml > "$c/items.yml"
+    cp $r/attachments.yml $r/vehicles.yml "$c/"
+    git show v1.0.3:src/main/resources/config.yml | sed "s/port: 8163/port: $((port+1000))/; s/bind: 0.0.0.0/bind: 127.0.0.1/; s/^  on-join: true/  on-join: false/; s/^  team-size: 64/  team-size: 40/" > "$c/config.yml"
+  fi
+  if [ -n "$MW_OLD" ]; then cp "$MW_OLD"/{weapons,guns,attachments,vehicles,items}.yml "$d/plugins/ModernWarfare/"; fi      # 手元の古い設定ファイルで試す
   if [ -n "$MW_LOBBY" ] && [ -d "$MW_LOBBY" ]; then cp -r "$MW_LOBBY" "$d/mw_lobby"; fi
   start "$ph" "$d"
   if [ "$ph" = auto ]; then start reload "$d"; fi

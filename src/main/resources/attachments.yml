@@ -23,3 +23,109 @@ extended_mag:   {name: 拡張弾倉, slot: mag, desc: 装弾数が増えるが�
 quick_mag:      {name: 高速装填弾倉, slot: mag, desc: 装填が速い, reload: 0.7}
 ap_ammo:        {name: 徹甲弾, slot: mag, desc: 車両に強いが対人威力が下がる, vehicle: 2.2, damage: 0.93, speed: 1.05}
 hollow_point:   {name: 拡張弾頭, slot: mag, desc: 対人威力が上がるが弾速と射程が落ちる, damage: 1.12, speed: 0.85, vehicle: 0.4}
+
+# --- 照準器(素通し)
+micro_dot:          {name: 超小型ドットサイト, slot: optic, desc: 軽くて移動しやすいが覗いた安定は控えめ, zoom: 0.35, aim: 0.92, move: 1.18}
+tube_dot:           {name: 長筒ドットサイト, slot: optic, desc: 反動が落ち着くが構えた移動が少し鈍い, zoom: 0.5, aim: 0.85, recoil: 0.92, move: 0.92}
+open_reflex:        {name: 開放型反射サイト, slot: optic, desc: 腰だめもしやすいが散布がやや増える, zoom: 0.35, hip: 0.88, spread: 1.06}
+panorama_holo:      {name: 広角ホロサイト, slot: optic, desc: 構えの散布が小さいが重くて足が鈍る, zoom: 0.45, aim: 0.75, move: 0.9, slow: 0.01}
+boxed_reflex:       {name: 遮光フード反射サイト, slot: optic, desc: 構えが安定するが腰だめは荒くなる, zoom: 0.42, aim: 0.82, hip: 1.1}
+ring_dot:           {name: 大口径円環サイト, slot: optic, desc: 構えて素早く動けるが腰だめは荒くなる, zoom: 0.3, aim: 0.88, move: 1.25, hip: 1.15}
+ghost_ring:         {name: ゴーストリング照準器, slot: optic, desc: 腰だめと移動に強い金属照準。倍率は低い, classes: [shotgun, smg, battle], zoom: 0.3, hip: 0.85, aim: 0.95, move: 1.1}
+peep_sight:         {name: 覗き穴式照準器, slot: optic, desc: 小さな覗き穴で精密。腰だめは苦手, classes: [assault, battle, marksman, lmg], zoom: 0.5, aim: 0.8, hip: 1.12}
+tritium_irons:      {name: 蓄光金属照準器, slot: optic, desc: 素早く構えられるが倍率がごく低い, classes: [pistol, smg, assault], zoom: 0.3, aim: 0.93, move: 1.15, recoil: 0.97, spread: 1.04}
+bead_rib:           {name: 照星つき通気リブ, slot: optic, desc: 腰だめが良いが構えの精度は落ちる, classes: [shotgun], zoom: 0.3, hip: 0.8, aim: 1.1}
+pistol_mini:        {name: 拳銃用小型反射サイト, slot: optic, desc: 拳銃を軽快に扱えるが反動が少し増える, classes: [pistol], zoom: 0.35, aim: 0.85, move: 1.1, recoil: 1.08}
+pistol_closed:      {name: 拳銃用密閉型ドット, slot: optic, desc: 構えの精度が高いが移動が鈍る, classes: [pistol], zoom: 0.45, aim: 0.75, move: 0.88}
+pistol_target:      {name: 拳銃用競技照門, slot: optic, desc: 散布が小さいが構えて動きにくい, classes: [pistol], zoom: 0.5, spread: 0.85, move: 0.82}
+aa_ring:            {name: 対空環型照準器, slot: optic, desc: 動きながら撃ち続けやすいが精密さは落ちる, classes: [lmg], zoom: 0.3, hip: 0.82, move: 1.2, aim: 1.12}
+chevron_reflex:     {name: 矢印表示反射サイト, slot: optic, desc: 散布が少し減るが視界は狭め, classes: [assault, smg, battle], zoom: 0.55, spread: 0.92, aim: 0.88, move: 0.95}
+solar_dot:          {name: 集光式ドットサイト, slot: optic, desc: 腰だめと移動が良いが反動は増える, classes: [assault, smg, lmg, shotgun], zoom: 0.4, hip: 0.85, move: 1.08, recoil: 1.1}
+leaf_sight:         {name: 起立式距離照門, slot: optic, desc: 弾道を読みやすいが腰だめと移動が悪い, classes: [launcher], zoom: 0.45, speed: 1.08, aim: 0.85, hip: 1.18, move: 0.92}
+
+# --- 照準器(覗き込み)
+prism_scope:        {name: 2倍プリズムスコープ, slot: optic, desc: 扱いやすい低倍率。腰だめは少し荒い, zoom: 0.55, scope: optic, aim: 0.8, hip: 1.05, move: 0.97}
+compact_3x:         {name: 3倍短型スコープ, slot: optic, desc: 中距離を狙えるが反動がやや強まる, zoom: 0.65, scope: optic, aim: 0.7, recoil: 1.08}
+scope_6x:           {name: 6倍スコープ, slot: optic, desc: 中長距離向け。移動と腰だめが鈍る, classes: [battle, marksman, sniper, lmg], zoom: 0.85, scope: optic, aim: 0.55, hip: 1.12, move: 0.82}
+scope_10x:          {name: 10倍スコープ, slot: optic, desc: 遠距離で非常に精密。重くて遅い, classes: [sniper, marksman], zoom: 0.94, scope: optic, aim: 0.42, hip: 1.25, move: 0.75, slow: 0.02}
+scope_12x:          {name: 12倍遮光筒スコープ, slot: optic, desc: 最も遠くを狙えるが取り回しが最悪, classes: [sniper], zoom: 0.95, scope: optic, aim: 0.4, hip: 1.4, move: 0.75, slow: 0.04}
+variable_scope:     {name: 可変倍率スコープ, slot: optic, desc: 倍率の割に動けるが重くなる, classes: [assault, battle, marksman, sniper], zoom: 0.75, scope: optic, aim: 0.7, move: 1.05, slow: 0.02}
+scout_scope:        {name: 長瞳距離スコープ, slot: optic, desc: 素早く覗けて動きやすいが精度は控えめ, classes: [battle, marksman, sniper], zoom: 0.6, scope: optic, aim: 0.9, move: 1.2, hip: 0.95}
+wide_scope:         {name: 広角集光スコープ, slot: optic, desc: 視界が広く反動を見やすいが腰だめが荒い, zoom: 0.65, scope: optic, aim: 0.75, recoil: 0.92, hip: 1.18, move: 0.9}
+compact_thermal:    {name: 小型熱源照準器, slot: optic, desc: 軽めの熱源表示。倍率と精度は低い, zoom: 0.5, scope: ir, aim: 0.95, move: 0.9, slow: 0.01}
+long_thermal:       {name: 長距離熱源スコープ, slot: optic, desc: 高倍率の熱源表示。非常に重い, classes: [sniper, marksman], zoom: 0.9, scope: ir, aim: 0.55, hip: 1.25, move: 0.75, slow: 0.05}
+lmg_scope:          {name: 機関銃用箱型照準鏡, slot: optic, desc: 連射の反動を抑えるが移動が遅い, classes: [lmg], zoom: 0.65, scope: optic, recoil: 0.85, aim: 0.8, move: 0.8, slow: 0.02}
+launcher_computer:  {name: 弾道計算照準器, slot: optic, desc: 弾が速くまっすぐ飛ぶが装填が遅くなる, classes: [launcher], zoom: 0.7, scope: optic, aim: 0.7, speed: 1.2, reload: 1.15, slow: 0.02}
+
+# --- 銃口
+short_suppressor:   {name: 短型サプレッサー, slot: muzzle, desc: 軽い消音器。消音は弱く威力が少し落ちる, sound: 'modernwarfare:gun.suppressed', volume: 0.55, damage: 0.96, speed: 0.96}
+long_suppressor:    {name: 長型サプレッサー, slot: muzzle, desc: ほぼ聞こえず反動も減るが重くて弾が遅い, sound: 'modernwarfare:gun.suppressed', volume: 0.2, recoil: 0.88, speed: 0.85, damage: 0.92, move: 0.85, slow: 0.02}
+square_suppressor:  {name: 角型サプレッサー, slot: muzzle, desc: 構えが安定する消音器。散布が少し増える, sound: 'modernwarfare:gun.suppressed', volume: 0.4, aim: 0.9, spread: 1.08, damage: 0.95}
+wrapped_suppressor: {name: 布巻きサプレッサー, slot: muzzle, desc: 静かで反動が穏やかだが腰だめが荒れる, sound: 'modernwarfare:gun.suppressed', volume: 0.25, recoil: 0.95, hip: 1.18, speed: 0.92, damage: 0.94}
+pistol_suppressor:  {name: 細身サプレッサー, slot: muzzle, desc: 小口径向けの消音器。移動は軽いが威力が落ちる, classes: [pistol, smg], sound: 'modernwarfare:gun.suppressed', volume: 0.3, move: 1.05, damage: 0.88}
+heavy_suppressor:   {name: 大口径サプレッサー, slot: muzzle, desc: 威力を保つ消音器。非常に重い, classes: [sniper, marksman], sound: 'modernwarfare:gun.suppressed', volume: 0.45, recoil: 0.85, move: 0.75, slow: 0.04}
+side_brake:         {name: 横孔式マズルブレーキ, slot: muzzle, desc: 縦の反動が減るが音が遠くへ響く, recoil: 0.78, volume: 1.3}
+twin_brake:         {name: 二室大型ブレーキ, slot: muzzle, desc: 反動を大きく抑えるが音と重さが増す, classes: [sniper, marksman, battle], recoil: 0.75, volume: 1.6, move: 0.85, slow: 0.01}
+port_comp:          {name: 多孔コンペンセイター, slot: muzzle, desc: 腰だめの反動処理が良いが弾速が落ちる, classes: [smg, pistol], recoil: 0.82, hip: 0.95, speed: 0.9}
+linear_comp:        {name: 前方指向コンペンセイター, slot: muzzle, desc: 散布が減るが反動は少し増える, spread: 0.85, recoil: 1.1, volume: 0.85}
+birdcage:           {name: 籠型消炎器, slot: muzzle, desc: 癖のない軽い制御。音がやや響く, recoil: 0.93, spread: 0.95, volume: 1.15}
+prong_hider:        {name: 三叉消炎器, slot: muzzle, desc: 弾道が素直になるが腰だめが荒れる, spread: 0.9, speed: 1.05, hip: 1.12}
+cone_hider:         {name: 円錐消炎器, slot: muzzle, desc: 腰だめがまとまるが構えの精度は落ちる, hip: 0.82, aim: 1.15}
+muzzle_weight:      {name: 銃口ウェイト, slot: muzzle, desc: 反動が減るが動きが鈍る, recoil: 0.8, aim: 0.95, move: 0.8, slow: 0.02}
+barrel_extension:   {name: 延長銃身, slot: muzzle, desc: 弾が速く散りにくいが腰だめと移動が悪い, speed: 1.25, spread: 0.92, hip: 1.2, move: 0.88, slow: 0.01}
+full_choke:         {name: 全絞りチョーク, slot: muzzle, desc: 散弾が強くまとまるが腰だめで外しやすい, classes: [shotgun], spread: 0.75, hip: 1.2, speed: 1.05}
+half_choke:         {name: 半絞りチョーク, slot: muzzle, desc: 程よく散弾がまとまるが反動が少し増える, classes: [shotgun], spread: 0.87, recoil: 1.08}
+duckbill:           {name: 水平拡散器, slot: muzzle, desc: 腰だめで当てやすいが構えた散布が広がる, classes: [shotgun], hip: 0.75, spread: 1.2, aim: 1.15}
+breacher:           {name: 突入用銃口器, slot: muzzle, desc: 近距離の威力が増すが弾が遅く散る, classes: [shotgun], damage: 1.1, speed: 0.8, spread: 1.15}
+recoil_booster:     {name: 反動利用器, slot: muzzle, desc: 弾が速く威力も増すが反動と音が大きい, classes: [lmg], speed: 1.12, damage: 1.05, recoil: 1.2, volume: 1.25}
+
+# --- 下部
+short_vgrip:        {name: 短型垂直グリップ, slot: under, desc: 軽く反動を抑えるが腰だめが少し荒れる, recoil: 0.9, move: 1.05, hip: 1.06}
+long_vgrip:         {name: 長型垂直グリップ, slot: under, desc: 反動が大きく減るが重くなる, recoil: 0.75, move: 0.88, slow: 0.02}
+thumb_stop:         {name: 親指掛け, slot: under, desc: 構えがわずかに安定し反動は少し増える, aim: 0.88, recoil: 1.07}
+hand_stop:          {name: ハンドストップ, slot: under, desc: 構えて動きやすいが腰だめは荒れる, move: 1.25, hip: 1.1}
+canted_grip:        {name: 前傾グリップ, slot: under, desc: 腰だめが良くなるが構えの精度は落ちる, hip: 0.78, aim: 1.12}
+skeleton_grip:      {name: 肉抜きグリップ, slot: under, desc: 軽快だが反動が少し増える, move: 1.2, hip: 0.92, recoil: 1.08}
+ball_grip:          {name: 球形グリップ, slot: under, desc: 腰だめで扱いやすいが散布が少し増える, hip: 0.76, recoil: 0.95, spread: 1.08}
+wide_grip:          {name: 幅広前部握り, slot: under, desc: 散布が減るが移動がやや鈍る, spread: 0.9, recoil: 0.92, move: 0.9}
+weight_rail:        {name: 重り付き下部レール, slot: under, desc: 弾が安定するが足がかなり鈍る, recoil: 0.82, spread: 0.92, move: 0.8, slow: 0.04}
+bipod_grip:         {name: 脚内蔵グリップ, slot: under, desc: しゃがみで安定するが立ちの腰だめは荒れる, bipod: true, recoil: 0.95, hip: 1.1, slow: 0.02}
+short_bipod:        {name: 短二脚, slot: under, desc: 低姿勢で安定する軽い脚。腰だめが少し荒れる, bipod: true, hip: 1.05, slow: 0.02}
+heavy_bipod:        {name: 大型二脚, slot: under, desc: 低姿勢で強く安定するが非常に重い, classes: [sniper, lmg, marksman], bipod: true, spread: 0.85, move: 0.75, slow: 0.05}
+low_tripod:         {name: 小型三脚, slot: under, desc: 据えて撃つと安定し反動も減るが遅い, classes: [lmg], bipod: true, recoil: 0.85, hip: 1.25, move: 0.75, slow: 0.05}
+monopod:            {name: 一脚, slot: under, desc: 精密射撃を支えるが反動抑制は弱い, classes: [sniper, marksman], bipod: true, aim: 0.85, recoil: 1.05, slow: 0.01}
+sandbag_rest:       {name: 依託用砂袋, slot: under, desc: 据えた射撃が安定するがかさばる, classes: [sniper, marksman, lmg], bipod: true, recoil: 0.9, aim: 0.92, move: 0.8, slow: 0.04}
+pistol_weight:      {name: 拳銃用下部ウェイト, slot: under, desc: 反動が減るが動きが少し鈍る, classes: [pistol], recoil: 0.76, move: 0.9, slow: 0.01}
+wood_forend:        {name: 木製の太い前床, slot: under, desc: 反動を受け止めるが装填が少し遅い, classes: [shotgun], recoil: 0.82, hip: 0.92, reload: 1.12}
+launcher_grip:      {name: 発射器用支持握り, slot: under, desc: 構えが安定するが装填が遅い, classes: [launcher], aim: 0.8, hip: 0.9, reload: 1.15}
+
+# --- 側面(range 0 は光を出さない)
+ir_laser:           {name: 不可視レーザー, slot: side, desc: 光点を出さず腰だめを補助。構えはやや荒れる, hip: 0.77, aim: 1.08, range: 0}
+ir_illuminator:     {name: 不可視照射器, slot: side, desc: 腰だめと構えを補助するが重い, hip: 0.82, aim: 0.92, move: 0.88, slow: 0.02, range: 0}
+mini_light:         {name: 超小型ライト, slot: side, desc: 軽くて動けるが距離が短く腰だめが少し荒れる, move: 1.05, hip: 1.05, range: 6}
+strong_light:       {name: 大光量ライト, slot: side, desc: 遠くの敵の視界も奪うが重い, hip: 1.08, move: 0.85, slow: 0.02, range: 14}
+strobe_light:       {name: 点滅ライト, slot: side, desc: 中距離を眩ませるが手元がぶれやすい, recoil: 1.1, spread: 1.06, range: 11}
+pistol_light:       {name: 拳銃用ライト, slot: side, desc: 腰だめも少し助ける短射程の灯り, classes: [pistol, smg], hip: 0.9, aim: 1.05, range: 7}
+rangefinder:        {name: 側面距離計, slot: side, desc: 構えの精度が上がるが移動が鈍る, aim: 0.82, move: 0.88, range: 0}
+ballistic_unit:     {name: 携帯弾道計算機, slot: side, desc: 弾が速く届くが腰だめは荒れる, speed: 1.1, hip: 1.12, range: 0}
+side_weight:        {name: 側面重り, slot: side, desc: 反動が減るが重くなる, recoil: 0.88, move: 0.85, slow: 0.01, range: 0}
+shell_holder:       {name: 予備弾ホルダー, slot: side, desc: 装填が速いが構えて動きにくい, classes: [shotgun], reload: 0.8, move: 0.88, range: 0}
+sling_loop:         {name: 負い紐留め, slot: side, desc: 構えて素早く動けるが反動が増える, move: 1.3, recoil: 1.1, range: 0}
+palm_plate:         {name: 側面握り板, slot: side, desc: 腰だめが安定するが構えの精度は落ちる, hip: 0.85, recoil: 0.95, aim: 1.15, range: 0}
+
+# --- 弾倉・弾薬
+drum_mag:           {name: ドラム弾倉, slot: mag, desc: 装弾が倍になるが装填も移動も遅い, classes: [assault, smg, shotgun, lmg], mag: 2, reload: 1.6, move: 0.8, slow: 0.04}
+box_mag:            {name: 大型箱弾倉, slot: mag, desc: 長く撃ち続けられるが非常に重い, classes: [lmg], mag: 1.8, reload: 1.35, hip: 1.2, slow: 0.05}
+coupled_mag:        {name: 連結弾倉, slot: mag, desc: 少し多く速く装填できるが取り回しが悪い, mag: 1.25, reload: 0.85, move: 0.82, slow: 0.02}
+pull_mag:           {name: 引き紐付き弾倉, slot: mag, desc: 抜きやすく装填が早いが構えが少し荒れる, reload: 0.82, move: 1.12, aim: 1.08}
+tracer_ammo:        {name: 曳光弾, slot: mag, desc: 狙いを直しやすいが音が響き威力が落ちる, spread: 0.82, volume: 1.4, damage: 0.93}
+subsonic_ammo:      {name: 亜音速弾, slot: mag, desc: 静かで反動が小さいが弾がとても遅い, volume: 0.75, recoil: 0.9, speed: 0.75}
+velocity_ammo:      {name: 高初速弾, slot: mag, desc: 遠くへ速く届くが反動が増す, speed: 1.35, recoil: 1.18}
+light_ammo:         {name: 軽装薬弾, slot: mag, desc: 反動がとても軽いが威力と弾速が落ちる, recoil: 0.75, damage: 0.9, speed: 0.9}
+heavy_ammo:         {name: 強装弾, slot: mag, desc: 威力が高いが反動と音が大きい, damage: 1.1, recoil: 1.3, volume: 1.2}
+match_ammo:         {name: 競技用精密弾, slot: mag, desc: 散布が小さいが装填に時間がかかる, spread: 0.78, reload: 1.18}
+frangible_ammo:     {name: 破砕弾, slot: mag, desc: 対人向けで反動は軽いが車両にほぼ効かない, damage: 1.06, recoil: 0.88, vehicle: 0.25, speed: 0.95}
+pistol_ext_mag:     {name: 拳銃用長弾倉, slot: mag, desc: 装弾数が大きく増えるが腰だめが荒れる, classes: [pistol], mag: 1.7, reload: 1.15, hip: 1.12}
+slug_shell:         {name: 一粒弾(スラッグ), slot: mag, desc: 散らばらず遠くに届くが威力は落ちる, classes: [shotgun], spread: 0.35, speed: 1.15, damage: 0.8, hip: 1.15}
+buck_shell:         {name: 大粒散弾, slot: mag, desc: 威力が高いが散りやすく反動が強い, classes: [shotgun], damage: 1.2, spread: 1.3, recoil: 1.25}
+flechette_shell:    {name: 矢型散弾, slot: mag, desc: 弾が速く車両にも刺さるが対人威力は低め, classes: [shotgun], speed: 1.3, vehicle: 1.5, damage: 0.88}

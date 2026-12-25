@@ -104,7 +104,7 @@ final class Lobby implements Listener {
         for (int x = -28; x <= 76; x += 16) for (int z = -32; z <= 120; z += 16) world.addPluginChunkTicket(x >> 4, z >> 4, plugin);      // 標的が消えないよう読み込んだままにする
         text(0.5, 3.6, -0.5, 1.6f, ChatColor.GOLD + "" + ChatColor.BOLD + "射撃場\n" + ChatColor.RESET + ChatColor.WHITE + "標的を撃つと威力と距離が出ます");
         text(0.5, 3.4, -20.5, 1.4f, ChatColor.GOLD + "" + ChatColor.BOLD + "待機ワールド\n" + ChatColor.RESET + ChatColor.WHITE + "試合が始まると全員が自動で参加します\n" + ChatColor.GRAY + "星: 対戦の開催・参加   箱: 兵器庫(ここでは無料)   扉: 元の場所へ戻る");
-        text(26.5, 3.6, 5.5, 1.4f, ChatColor.GOLD + "" + ChatColor.BOLD + "車両区画\n" + ChatColor.RESET + ChatColor.WHITE + "/mw menu で車両を出して試乗できます(この区画の中だけ)\n" + ChatColor.GRAY + "消す: 自分の車両をしゃがみ+右クリック、または「車両を片付ける」");
+        text(26.5, 3.6, 5.5, 1.4f, ChatColor.GOLD + "" + ChatColor.BOLD + "車両区画\n" + ChatColor.RESET + ChatColor.WHITE + "/mw menu で車両を出して試乗できます(この区画の中だけ)\n" + ChatColor.AQUA + "装備: 乗ったまま Q、または /mw garage。その場で付け替わります\n" + ChatColor.GRAY + "消す: 自分の車両をしゃがみ+右クリック、または「車両を片付ける」");
         for (Location l : LobbyWorld.vehicleTargets(world)) for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) world.addPluginChunkTicket((l.getBlockX() >> 4) + x, (l.getBlockZ() >> 4) + z, plugin);
         for (int r : LobbyWorld.RANGES) text(-19.0, 1.4, r + 0.5, 2.2f, ChatColor.YELLOW + "" + r + "m");
         for (int i = 0; i < LobbyWorld.LANES.length; i++) for (int j = 0; j < LobbyWorld.RANGES.length; j++) {
@@ -237,7 +237,7 @@ final class Lobby implements Listener {
         inv.setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
         inv.setItem(1, plugin.items().create("pistol"));
         inv.setItem(2, tool(Material.WHITE_BANNER, "party", "分隊を組む", "仲間と同じ分隊で試合に出る。NPC で補うかも選べます"));
-        inv.setItem(4, tool(Material.SMITHING_TABLE, "kit", "兵科と武器を選ぶ", "兵科ごとに主武器と発射器を決める。対戦に引き継がれます"));
+        inv.setItem(4, tool(Material.SMITHING_TABLE, "kit", "兵科・武器・車両の装備を選ぶ", "兵科ごとの武器と、車両ごとの装備を決める。対戦に引き継がれます"));
         second(p, kit);
         inv.setItem(5, tool(Material.BARRIER, "tidy", "車両を片付ける", "自分が出した車両とロボット犬をすべて消す"));
         inv.setItem(6, tool(Material.CHEST, "armory", "兵器庫", "銃・装備・車両を取り出す(ここでは無料)"));

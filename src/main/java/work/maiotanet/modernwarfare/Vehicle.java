@@ -60,7 +60,7 @@ public final class Vehicle {
     }
 
     private final ModernWarfarePlugin plugin;
-    private final Defs.VehicleDef def;
+    private Defs.VehicleDef def;         // 装備を替えると入れ替わる
     private final UUID id, owner;
     private Location home;             // 実体が無い間の位置
     private ArmorStand root;
@@ -70,7 +70,8 @@ public final class Vehicle {
     private final List<UUID> riders = new ArrayList<>();
     private final List<Arm> arms = new ArrayList<>();
     private final Lock lock = new Lock();
-    private int selected, holdUntil = -1, warned = -100, flareUntil = -1;
+    private int selected, holdUntil = -1, warned = -100, flareUntil = -1, hurtAt = -200, apsAt;
+    private int smokeUntil = -1;
     private double health;
     private boolean sight;
     private float yaw, pitch, roll, turretYaw, gunPitch;     // turretYaw は車体からの相対(度)
@@ -279,14 +280,36 @@ public final class Vehicle {
     }
 
     void refill() { arms.forEach(Arm::refill); }
-    String ammo() { return String.join(",", arms.stream().map(a -> a.mag + "+" + a.reserve).toList()); }
+    String ammo() { return String.join(",", arms.stream().map(a -> a.w.id() + ":" + a.mag + "+" + a.reserve).toList()); }
+
+    /** 装備を替える。耐久の割合と、同じ武器の残弾は引き継ぐ */
+    void refit(String gear) {
+        Defs.VehicleDef d = plugin.defs().vehicle(def.id(), gear);
+        if (d == null || removed || d.gear().equals(def.gear())) return;
+        Player p = driver();
+        if (sight && p != null) sight(p, false);
+        String left = ammo();
+        health = d.health() * Math.min(1, health / def.health());
+        def = d;
+        arms.clear();
+        for (Defs.Weapon w : def.weapons()) arms.add(new Arm(w));
+        loadAmmo(left);
+        selected = 0;
+        holdUntil = -1;
+        lock.clear();
+    }
 
     void loadAmmo(String s) {
         if (s == null || s.isEmpty()) return;
         String[] am = s.split(",");
-        for (int i = 0; i < am.length && i < arms.size(); i++) {
-            String[] a = am[i].split("\\+");
-            if (a.length == 2) { arms.get(i).mag = Integer.parseInt(a[0]); arms.get(i).reserve = Integer.parseInt(a[1]); }
+        for (int i = 0; i < am.length && (i < arms.size() || am[i].indexOf(':') > 0); i++) {
+            int c = am[i].indexOf(':');                 // 以前の記録には武器の ID が無く、並び順で対応する
+            String id = c < 0 ? null : am[i].substring(0, c);
+            Arm to = id == null ? arms.get(i) : arms.stream().filter(x -> x.w.id().equals(id)).findFirst().orElse(null);
+            String[] a = am[i].substring(c + 1).split("\\+");
+            if (to == null || a.length != 2) continue;
+            to.mag = Math.min(to.w.mag(), Integer.parseInt(a[0]));
+            to.reserve = Math.min(Math.max(0, to.w.total() - to.w.mag()), Integer.parseInt(a[1]));
         }
     }
     boolean needsAmmo() { return arms.stream().anyMatch(a -> a.mag + a.reserve < Math.max(a.w.total(), a.w.mag())); }
@@ -314,6 +337,8 @@ public final class Vehicle {
         if (removed) return;
         shove(d);
         aim(d);
+        if (def.aps() > 0 && plugin.now() >= apsAt) protect();
+        if (def.regen() > 0 && plugin.now() % 20 == 0 && plugin.now() - hurtAt > 100) repair(def.regen());
         if (d != null && in != null && in.isJump() && !(def.drive() == Defs.Drive.HELI || def.drive() == Defs.Drive.QUAD)) press(1);
         weapons(d);
         if (removed) return;
@@ -734,6 +759,11 @@ public final class Vehicle {
         if (a.mag > 0) a.mag--;
         if (a.w.flare()) {
             flareUntil = now + 60;
+            if (a.w.smoke()) {
+                smokeUntil = flareUntil;
+                plugin.throwables().smoke(location().add(forward().multiply(def.len() / 2 + 1)), 6.5, 240, d);
+                return;
+            }
             world().playSound(root.getLocation(), a.w.sound(), SoundCategory.PLAYERS, a.w.volume(), a.w.pitch());
             return;
         }
@@ -776,6 +806,17 @@ public final class Vehicle {
         if (w != null) plugin.ballistics().explode(l, w.explosion(), shooter, w.vehicle(), null);
     }
 
+    /** 防護システム: 車体のすぐ外まで来た飛翔体を1発落とす */
+    private void protect() {
+        for (Ballistics.Shot s : plugin.ballistics().shots()) {
+            if (!s.interceptable() || s.world != world() || s.from == this || same(s.owner) || distance(s.pos) > 8) continue;
+            s.destroy();
+            apsAt = plugin.now() + (int) (def.aps() * 20);
+            for (Player p : riders()) p.sendMessage(ChatColor.AQUA + "防護システムが飛翔体を落としました。" + Items.num(def.aps()) + "秒後にまた使えます");
+            return;
+        }
+    }
+
     void warnMissile() { warned = plugin.now(); }
     boolean flareActive() { return plugin.now() < flareUntil; }
 
@@ -795,6 +836,7 @@ public final class Vehicle {
     private void damageRaw(double amount, Entity by) {
         if (removed) return;
         health -= amount;
+        hurtAt = plugin.now();
         if (health > 0) return;
         List<Player> crew = riders();
         Bot bot = this.crew;
@@ -857,7 +899,7 @@ public final class Vehicle {
         World w = world();
         Location l = root.getLocation();
         if (health < def.health() * 0.35 && now % 4 == 0) w.spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, l.clone().add(0, def.hei() * 0.8, 0), 1, 0.3, 0.1, 0.3, 0.02, null, true);
-        if (flareActive() && now % 3 == 0) w.spawnParticle(Particle.FIREWORK, l.clone().add(0, 0.4, 0), 8, 0.8, 0.2, 0.8, 0.15, null, true);
+        if (flareActive() && now >= smokeUntil && now % 3 == 0) w.spawnParticle(Particle.FIREWORK, l.clone().add(0, 0.4, 0), 8, 0.8, 0.2, 0.8, 0.15, null, true);
         if (def.drive() == Defs.Drive.PLANE && throttle > 0.3) {
             Vector back = vec(body().transform(new Vector3f(0, (float) (def.hei() * 0.4), (float) (-def.len() / 2))));
             if (!def.remote()) w.spawnParticle(Particle.FLAME, l.clone().add(back), 2, 0.15, 0.1, 0.15, 0.01, null, true);

@@ -618,7 +618,7 @@ public final class Guns implements Listener {
         Defs.Attachment mz = part(st, "muzzle");
         for (Player o : p.getWorld().getPlayers()) {
             if (o == p && aim || o.getLocation().distanceSquared(m) > 64 * 64) continue;        // 構えている本人には出さない(照準を隠すため)
-            if (mz == null || !mz.id().equals("suppressor")) o.spawnParticle(Particle.SMALL_FLAME, m, 2, 0.02, 0.02, 0.02, 0.01);
+            if (mz == null || !mz.data().contains("sound")) o.spawnParticle(Particle.SMALL_FLAME, m, 2, 0.02, 0.02, 0.02, 0.01);
             o.spawnParticle(Particle.SMOKE, m, 2, 0.02, 0.02, 0.02, 0.01);
         }
         if ("rocket".equals(w.model()) || w.homing() != Defs.Homing.NONE) {       // 後方噴射

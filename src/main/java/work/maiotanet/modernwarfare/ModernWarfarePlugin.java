@@ -15,6 +15,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     private RobotDogs dogs;
     private PackServer packServer;
     private Gunsmith gunsmith;
+    private Upgrade upgrade;
     private Game game;
     private Stance stance;
     Stance stance() { return stance; }
@@ -24,6 +25,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         modernize();
+        upgrade = new Upgrade(this);
         defs = new Defs(this);
         items = new Items(this);
         ballistics = new Ballistics(this);
@@ -35,7 +37,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         gunsmith = new Gunsmith(this);
         stance = new Stance(this);
         game = new Game(this);
-        for (Listener l : new Listener[]{items, ballistics, guns, throwables, vehicles, vehicles.remote(), dogs, packServer, gunsmith, stance, game}) {
+        for (Listener l : new Listener[]{items, ballistics, guns, throwables, vehicles, vehicles.remote(), dogs, packServer, gunsmith, stance, game, upgrade}) {
             getServer().getPluginManager().registerEvents(l, this);
         }
         Armory armory = new Armory(this);
@@ -47,6 +49,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         dogs.adoptLoaded();
         throwables.adoptLoaded();
         packServer.start();
+        upgrade.start();
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             tick++;
             step("用具", items::tick);
@@ -119,6 +122,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     public Vehicles vehicles() { return vehicles; }
     public RobotDogs dogs() { return dogs; }
     public Game game() { return game; }
+    Upgrade upgrade() { return upgrade; }
     public Gunsmith gunsmith() { return gunsmith; }
     public PackServer packServer() { return packServer; }
 }

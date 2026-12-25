@@ -26,7 +26,7 @@ final class Chart {
 
     /** 出撃画面の題。左 6×6 マスの下に地図の絵を敷く */
     static String title(MapDef d, String text) {
-        return ChatColor.WHITE + shift(-1) + (char) (0xEC08 + index(d)) + shift(-108) + ChatColor.RESET + text;
+        return ChatColor.WHITE + shift(-1) + (char) (0xEC40 + index(d)) + shift(-108) + ChatColor.RESET + text;
     }
 
     /** ミニマップの下地 */

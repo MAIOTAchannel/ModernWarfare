@@ -68,5 +68,15 @@ final class Loadouts {
         return st;
     }
 
+    /** 車両の装備「slot=id,…」。いまの設定で積めるものだけ */
+    String gear(UUID u, String vehicle) { return plugin.defs().gear(vehicle, y.getString(u + ".gear." + vehicle, "")); }
+
+    /** id が null なら外す */
+    void gear(UUID u, String vehicle, String slot, String id) {
+        Map<String, String> m = new LinkedHashMap<>(Items.parse(gear(u, vehicle)));
+        if (id == null) m.remove(slot); else m.put(slot, id);
+        set(u + ".gear." + vehicle, m.isEmpty() ? null : String.join(",", m.entrySet().stream().map(e -> e.getKey() + "=" + e.getValue()).toList()));
+    }
+
     void parts(UUID u, String gun, String att) { set(u + ".parts." + gun, att); }
 }

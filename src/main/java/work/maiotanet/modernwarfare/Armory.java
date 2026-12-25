@@ -77,7 +77,9 @@ public final class Armory implements Listener, TabExecutor {
 
     Armory(ModernWarfarePlugin plugin) { this.plugin = plugin; }
 
-    void open(Player p, String cat, String wish) {
+    void open(Player p, String cat, String wish) { open(p, cat, wish, 0); }
+
+    private void open(Player p, String cat, String wish, int page) {
         Menu m = new Menu();
         List<String> tabs = CLASSES.keySet().stream().filter(c -> plugin.defs().items.values().stream().anyMatch(d -> d.category().equals(cat) && c.equals(d.data().getString("class")))).toList();
         if (tabs.size() < 2) tabs = List.of();
@@ -113,8 +115,14 @@ public final class Armory implements Listener, TabExecutor {
         Defs.ItemDef held = plugin.items().held(p);
         List<Stats.Stat> base = held != null && held.type().equals("gun") ? Stats.gun(plugin, held.id(), plugin.items().attachments(p.getInventory().getItemInMainHand())) : null;
         int s = tabs.isEmpty() ? 9 : 18;
-        for (Defs.ItemDef d : plugin.defs().items.values()) {
-            if (!d.category().equals(cat) || s >= 54 || m.cls != null && !m.cls.equals(d.data().getString("class", CLASSES.keySet().iterator().next()))) continue;
+        List<Defs.ItemDef> all = plugin.defs().items.values().stream().filter(d -> d.category().equals(cat) && (m.cls == null || m.cls.equals(d.data().getString("class", CLASSES.keySet().iterator().next())))).toList();
+        if (all.size() > 54 - s) {                  // 入り切らないときは、最下段を頁送りに使う
+            int per = 45 - s, last = (all.size() - 1) / per, now = Math.max(0, Math.min(last, page));
+            if (now > 0) turn(m, 45, "前へ", now - 1, last);
+            if (now < last) turn(m, 53, "次へ", now + 1, last);
+            all = all.subList(now * per, Math.min(all.size(), (now + 1) * per));
+        }
+        for (Defs.ItemDef d : all) {
             ItemStack st = plugin.items().create(d.id());
             st.setAmount(Math.min(d.amount(), st.getMaxStackSize()));
             ItemMeta im = st.getItemMeta();
@@ -131,13 +139,26 @@ public final class Armory implements Listener, TabExecutor {
                 d.cost().forEach((k, n) -> lore.add((p.getInventory().containsAtLeast(new ItemStack(k), n) ? ChatColor.GREEN : ChatColor.RED) + "・" + materialName(k) + " ×" + n));
                 lore.add(ChatColor.YELLOW + "クリックで製造");
             }
-            if (d.type().equals("vehicle")) lore.add(ChatColor.AQUA + "Shift+クリックで目の前に出す");
+            if (d.type().equals("vehicle")) {
+                lore.add(ChatColor.AQUA + "Shift+クリックで目の前に出す");
+                if (plugin.defs().vehicles.get(d.id()).drive() != Defs.Drive.DOG) lore.add(ChatColor.AQUA + "右クリックで装備を選ぶ");
+            }
             im.setLore(lore);
             st.setItemMeta(im);
             m.slots.put(s, d.id());
             m.inv.setItem(s++, st);
         }
         p.openInventory(m.inv);
+    }
+
+    private static void turn(Menu m, int slot, String name, int to, int last) {
+        ItemStack st = new ItemStack(Material.ARROW);
+        ItemMeta im = st.getItemMeta();
+        im.setItemName(ChatColor.WHITE + name);
+        im.setLore(List.of(ChatColor.GRAY + "" + (to + 1) + " / " + (last + 1) + " 頁"));
+        st.setItemMeta(im);
+        m.slots.put(slot, "%" + to);
+        m.inv.setItem(slot, st);
     }
 
     private static String materialName(Material m) {
@@ -177,9 +198,14 @@ public final class Armory implements Listener, TabExecutor {
         String id = m.slots.get(e.getSlot());
         if (id == null) return;
         if (id.startsWith("#")) { open(p, id.substring(1), null); return; }
+        if (id.startsWith("%")) { open(p, m.cat, m.cls, Integer.parseInt(id.substring(1))); return; }
         if (id.startsWith("@")) { open(p, m.cat, id.substring(1)); return; }
         Defs.ItemDef d = plugin.defs().items.get(id);
         if (d == null) return;
+        if (e.isRightClick() && !e.isShiftClick() && d.type().equals("vehicle") && plugin.defs().vehicles.get(id).drive() != Defs.Drive.DOG) {
+            Bukkit.getScheduler().runTask(plugin, () -> plugin.game().menu().outfit(p, id, null));
+            return;
+        }
         if (!free(p)) {
             for (Map.Entry<Material, Integer> c : d.cost().entrySet()) {
                 if (!p.getInventory().containsAtLeast(new ItemStack(c.getKey()), c.getValue())) {
@@ -250,9 +276,21 @@ public final class Armory implements Listener, TabExecutor {
                 if (!p.hasPermission("modernwarfare.use")) return msg(s, "権限がありません");
                 plugin.gunsmith().open(p);
             }
+            case "garage" -> {
+                if (!(s instanceof Player p)) return msg(s, "ゲーム内で使ってください");
+                if (!p.hasPermission("modernwarfare.use")) return msg(s, "権限がありません");
+                Vehicle v = plugin.vehicles().controlling(p);
+                String want = a.length > 1 ? a[1] : v == null ? null : v.def().id();
+                if (want != null && !plugin.defs().vehicles.containsKey(want)) return msg(s, "その車両はありません: " + want);
+                if (want == null) plugin.game().menu().garage(p, null); else plugin.game().menu().outfit(p, want, null);
+            }
             case "pack" -> {
                 if (!(s instanceof Player p)) return msg(s, "ゲーム内で使ってください");
                 if (!plugin.packServer().send(p)) return msg(s, "リソースパックの配布が無効です");
+            }
+            case "update" -> {
+                if (!admin) return msg(s, "権限がありません");
+                plugin.upgrade().command(s, a.length > 1 ? a[1].toLowerCase() : "");
             }
             case "give", "spawn", "list", "clear", "reload" -> {
                 if (!admin) return msg(s, "権限がありません");
@@ -331,8 +369,8 @@ public final class Armory implements Listener, TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         boolean admin = s.hasPermission("modernwarfare.admin");
         Stream<String> o = switch (a.length) {
-            case 1 -> admin ? Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "stop", "pack", "give", "spawn", "list", "clear", "reload") : Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "pack");
-            case 2 -> a[0].equals("join") ? Stream.of("blue", "red") : !admin ? Stream.empty() : a[0].equals("give") ? plugin.defs().items.keySet().stream() : a[0].equals("spawn") ? plugin.defs().vehicles.keySet().stream() : Stream.empty();
+            case 1 -> admin ? Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "garage", "stop", "pack", "give", "spawn", "list", "clear", "reload", "update") : Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "garage", "pack");
+            case 2 -> a[0].equals("garage") ? plugin.defs().vehicles.keySet().stream() : a[0].equals("join") ? Stream.of("blue", "red") : !admin ? Stream.empty() : a[0].equals("update") ? Stream.of("keep", "reset", "skip") : a[0].equals("give") ? plugin.defs().items.keySet().stream() : a[0].equals("spawn") ? plugin.defs().vehicles.keySet().stream() : Stream.empty();
             case 3 -> admin && a[0].equals("give") ? Bukkit.getOnlinePlayers().stream().map(Player::getName) : Stream.empty();
             default -> Stream.empty();
         };

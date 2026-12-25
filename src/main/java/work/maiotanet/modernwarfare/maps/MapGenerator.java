@@ -1,21 +1,26 @@
 package work.maiotanet.modernwarfare.maps;
 
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Registry;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /** 地図の地形と建物を作る。配置計画は地図ごとに一度だけ作り、各チャンクは重なる部品だけを描く */
 public final class MapGenerator extends ChunkGenerator {
-    private static final Map<String, Plan> PLANS = new ConcurrentHashMap<>();
+    /** 作った配置計画の控え。1枚で約20MBあるので、直近の2枚だけ残す */
+    private static final Map<String, Plan> PLANS = new LinkedHashMap<>(8, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Plan> e) { return size() > 2; }
+    };
     private static final int CR = Plan.R / 16, CN = CR * 2;
 
     private final MapDef def;
@@ -24,13 +29,11 @@ public final class MapGenerator extends ChunkGenerator {
 
     public MapGenerator(MapDef def) {
         this.def = def;
-        plan = PLANS.computeIfAbsent(def.id(), id -> switch (id) {
-            case "steppe" -> new Steppe(def);
-            case "zagros" -> new Zagros(def);
-            case "strait" -> new Strait(def);
-            case "levant" -> new Levant(def);
-            default -> throw new IllegalArgumentException(id);
-        });
+        synchronized (PLANS) {
+            Plan p = PLANS.get(def.id());
+            if (p == null) PLANS.put(def.id(), p = Maps.entry(def.id()).plan().apply(def));
+            plan = p;
+        }
     }
 
     /** 歩ける地面の y(その上が空気)。建物内は1階の床、橋は橋の上、トンネルは中の床。水面では水の y。壁の中では屋根など最初に立てる所 */
@@ -66,7 +69,7 @@ public final class MapGenerator extends ChunkGenerator {
     }
 
     @Override public BiomeProvider getDefaultBiomeProvider(WorldInfo w) {
-        Biome b = switch (def.id()) { case "steppe" -> Biome.PLAINS; case "zagros" -> Biome.DESERT; case "strait" -> Biome.FOREST; default -> Biome.SAVANNA; };
+        Biome b = Registry.BIOME.getOrThrow(NamespacedKey.minecraft(Maps.entry(def.id()).biome()));
         List<Biome> l = List.of(b);
         return new BiomeProvider() {
             @Override public Biome getBiome(WorldInfo i, int x, int y, int z) { return b; }
