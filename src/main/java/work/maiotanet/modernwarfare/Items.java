@@ -38,6 +38,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** アイテムの生成・判定と、装備の効果 */
 public final class Items implements Listener {
@@ -59,7 +60,7 @@ public final class Items implements Listener {
         ItemStack st = new ItemStack(Material.PAPER);
         ItemMeta m = st.getItemMeta();
         m.setItemName(ChatColor.WHITE + d.name());
-        m.setItemModel(plugin.key(id));
+        m.setItemModel(plugin.defs().look(id));
         m.setMaxStackSize(d.stack());
         m.getPersistentDataContainer().set(idKey, PersistentDataType.STRING, id);
         m.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
@@ -132,7 +133,7 @@ public final class Items implements Listener {
         EquipmentSlot slot = EquipmentSlot.valueOf(d.data().getString("slot", "HEAD"));
         EquippableComponent eq = m.getEquippable();
         eq.setSlot(slot);
-        if (slot != EquipmentSlot.HEAD) eq.setModel(plugin.key(d.id()));   // 頭は 3D モデルをそのまま被る
+        if (slot != EquipmentSlot.HEAD) eq.setModel(plugin.defs().look(d.id()));   // 頭は 3D モデルをそのまま被る
         eq.setEquipOnInteract(false);
         m.setEquippable(eq);
         EquipmentSlotGroup g = slot.getGroup();
@@ -240,7 +241,7 @@ public final class Items implements Listener {
         ItemMeta m = st.getItemMeta();
         Map<String, String> cur = parse(attachments(st));
         if (id == null) cur.remove(slot); else cur.put(slot, id);
-        String att = String.join(",", Defs.SLOTS.keySet().stream().filter(cur::containsKey).map(k -> k + "=" + cur.get(k)).toList());
+        String att = String.join(",", Defs.SLOTS.stream().filter(cur::containsKey).map(k -> k + "=" + cur.get(k)).toList());
         m.getPersistentDataContainer().set(attKey, PersistentDataType.STRING, att);
         Integer n = m.getPersistentDataContainer().get(ammoKey, PersistentDataType.INTEGER);
         m.getPersistentDataContainer().set(ammoKey, PersistentDataType.INTEGER, Math.min(n == null ? 0 : n, plugin.defs().weapon(d.id(), att).mag()));
@@ -264,7 +265,7 @@ public final class Items implements Listener {
         Map<String, String> att = parse(m.getPersistentDataContainer().getOrDefault(attKey, PersistentDataType.STRING, ""));
         CustomModelDataComponent c = m.getCustomModelDataComponent();
         c.setFlags(List.of(pose == 1, pose == 2, pose == 3));
-        c.setStrings(List.of(att.getOrDefault("optic", ""), att.getOrDefault("muzzle", ""), att.getOrDefault("under", ""), att.getOrDefault("side", "")));
+        c.setStrings(Stream.of("optic", "muzzle", "under", "side").map(k -> plugin.defs().base(att.getOrDefault(k, ""))).toList());
         m.setCustomModelDataComponent(c);
     }
 

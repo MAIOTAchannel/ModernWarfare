@@ -6,8 +6,9 @@ import java.util.List;
 /** 最大4人の分隊。先頭が分隊長 */
 final class Squad {
     static final int SIZE = 4;
-    static final String[] NAMES = {"アルファ", "ブラボー", "チャーリー", "デルタ", "エコー", "フォックス", "ゴルフ", "ホテル",
-            "インディア", "ジュリエット", "キロ", "リマ", "マイク", "ノーベンバー", "オスカー", "パパ"};
+    static final List<String> CODES = List.of("alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel",
+            "india", "juliett", "kilo", "lima", "mike", "november", "oscar", "papa");
+    static String name(int i) { return Lang.t("squad.name." + CODES.get(i)); }
 
     final String name;
     final Side side;

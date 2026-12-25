@@ -1,0 +1,96 @@
+# 日本語。{0} {1} には値が入る。&a &7 などは色
+category:
+  air: "航空機"
+  emplacement: "固定兵器"
+  explosives: "投擲物・爆薬"
+  gear: "装備"
+  ground: "地上車両"
+  guns: "個人火器"
+  nextgen: "次世代兵器"
+  supply: "弾薬・道具"
+class:
+  aa: "対空車両"
+  apc: "装甲兵員輸送車"
+  artillery: "砲兵"
+  assault: "アサルトライフル"
+  attacker: "攻撃機"
+  battle: "バトルライフル"
+  bomber: "爆撃機・ガンシップ"
+  drone: "無人機"
+  fighter: "戦闘機"
+  heli: "ヘリコプター"
+  ifv: "歩兵戦闘車"
+  launcher: "発射器・特殊"
+  light: "軽車両"
+  lmg: "軽機関銃"
+  marksman: "マークスマンライフル"
+  pistol: "拳銃"
+  recon: "機動戦闘・偵察"
+  shotgun: "散弾銃"
+  smg: "サブマシンガン・PDW"
+  sniper: "狙撃銃"
+  tank: "戦車"
+  truck: "輸送車両"
+command:
+  lang-bad: "言語の書き方が正しくありません: {0}(例 fr_fr)"
+  lang-exported: "lang/{0}.yml に {1} 行を足しました。訳してから config.yml の language を {0} にし、/mw reload してください"
+  lang-failed: "lang/{0}.yml を書けませんでした。サーバーの記録を見てください"
+  lang-now: "言語: {0}。/mw lang <言語> で訳のファイルを書き出します"
+kind:
+  aa: "対空車両"
+  artillery: "砲兵車両"
+  heli: "ヘリコプター"
+  ifv: "歩兵戦闘車"
+  jet: "戦闘機"
+  light: "軽車両"
+  tank: "戦車"
+kit:
+  assault:
+    desc: "前線で戦い、救急キットで自分を治療する"
+    name: "突撃兵"
+  engineer:
+    desc: "ロケットと地雷で車両を壊し、味方の車両を直す"
+    name: "工兵"
+  medic:
+    desc: "倒れた味方なら分隊を問わず起こせる。早く、体力も半分まで戻る"
+    name: "衛生兵"
+  recon:
+    desc: "遠距離射撃と索敵、C4での破壊工作"
+    name: "偵察兵"
+  support:
+    desc: "軽機関銃で制圧し、煙幕と補給で支える"
+    name: "援護兵"
+mode:
+  breakthrough:
+    desc: "青軍は区画を順に突破、赤軍は守り抜く"
+    name: "ブレークスルー"
+  conquest:
+    desc: "拠点を奪い合い、先に相手の戦力を尽きさせる"
+    name: "コンクエスト"
+side:
+  blue: "青軍"
+  red: "赤軍"
+slot:
+  mag: "弾倉・弾薬"
+  muzzle: "銃口"
+  optic: "照準器"
+  side: "側面"
+  under: "下部"
+squad:
+  name:
+    alpha: "アルファ"
+    bravo: "ブラボー"
+    charlie: "チャーリー"
+    delta: "デルタ"
+    echo: "エコー"
+    foxtrot: "フォックス"
+    golf: "ゴルフ"
+    hotel: "ホテル"
+    india: "インディア"
+    juliett: "ジュリエット"
+    kilo: "キロ"
+    lima: "リマ"
+    mike: "マイク"
+    november: "ノーベンバー"
+    oscar: "オスカー"
+    papa: "パパ"

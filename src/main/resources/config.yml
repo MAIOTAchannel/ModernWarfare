@@ -1,3 +1,8 @@
+# 表示する言語。同梱は ja_jp(日本語)と en_us(English)。 / Display language
+# 訳を足す: /mw lang <言語> で plugins/ModernWarfare/lang/<言語>.yml ができる。訳して、下をその言語にし、/mw reload
+# To add a language: run /mw lang <code>, translate plugins/ModernWarfare/lang/<code>.yml, set it below, then /mw reload
+language: ja_jp
+
 # 爆発で地形を壊すか(着火はしない)
 break-blocks: false
 

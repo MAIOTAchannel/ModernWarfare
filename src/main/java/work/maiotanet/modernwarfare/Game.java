@@ -116,7 +116,7 @@ public final class Game implements Listener {
         Fighter f = fighter(by);
         if (v.side == null || f == null || f.side == v.side) return;
         match.reward(f, 150, v.def().name() + " を破壊");
-        if (f instanceof Trooper) match.log(f.side.chat + f.name + ChatColor.GRAY + " が " + v.side.chat + v.side.label + "の" + v.def().name() + ChatColor.GRAY + " を破壊");
+        if (f instanceof Trooper) match.log(f.side.chat + f.name + ChatColor.GRAY + " が " + v.side.chat + v.side.label() + "の" + v.def().name() + ChatColor.GRAY + " を破壊");
     }
 
     // ------------------------------------------------------------ 開催と参加
@@ -140,7 +140,7 @@ public final class Game implements Listener {
         w.setTime(map.time());
         w.setStorm(map.storm());
         match = new Match(plugin, this, map, mode, size, w, g);
-        Bukkit.broadcastMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + host.getName() + " が " + map.name() + " で「" + mode.label + "」を始めました。" + ChatColor.YELLOW + "/mw play で参加できます");
+        Bukkit.broadcastMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + host.getName() + " が " + Lang.map(map) + " で「" + mode.label() + "」を始めました。" + ChatColor.YELLOW + "/mw play で参加できます");
         join(host, null);
         if (match != null && plugin.getConfig().getBoolean("lobby.auto-join", true)) {
             Party own = party(host.getUniqueId());          // 主催者の分隊、ほかの分隊(人数の多い順)、残りの順に入れる
@@ -162,6 +162,7 @@ public final class Game implements Listener {
         if (match == null || match.fighter(p.getUniqueId()) != t) return;        // 試合場へ移れず取りやめた
         if (!t.entered && lobby.enabled() && !lobby.holds(p)) lobby.enter(p);       // 準備の間は待機ワールドで待つ
         p.sendMessage(t.side.text() + ChatColor.WHITE + " " + t.squad.name + "分隊に入りました。" + ChatColor.GRAY + "持ち物は試合後に戻ります。/mw squad で分隊、/mw leave で退出");
+        ApiImpl.call(new work.maiotanet.modernwarfare.api.event.MatchJoinEvent(match.view(), p, ApiImpl.team(t.side)));
     }
 
     /** 持ち物を退避して試合場へ移す。準備中は元のワールドで普段どおり動けるので、移る直前に行う */
@@ -206,6 +207,15 @@ public final class Game implements Listener {
     void close() {
         if (match == null) return;
         Match m = match;
+        if (closing) return;            // 退出のイベントの中から、もう一度閉じようとした
+        closing = true;
+        try { shut(m); } finally { closing = false; }
+    }
+
+    private boolean closing;
+
+    private void shut(Match m) {
+        if (m.phase == Match.Phase.PLAYING) ApiImpl.call(new work.maiotanet.modernwarfare.api.event.MatchEndEvent(m.view(), null));
         for (Trooper t : m.troopers()) {
             Player p = t.player();
             if (p != null) out(t, p); else m.leave(t);
@@ -455,7 +465,7 @@ public final class Game implements Listener {
             if (!p.isOnline() || fighter(p) != null || lobby.joined(p)) return;
             if (stored(p) && !p.isDead() && !lobby.leave(p)) restore(p);
         });
-        if (match != null && match.phase != Match.Phase.ENDED) p.sendMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + match.map.name() + " で対戦中です。" + ChatColor.YELLOW + "/mw play で参加できます");
+        if (match != null && match.phase != Match.Phase.ENDED) p.sendMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + Lang.map(match.map) + " で対戦中です。" + ChatColor.YELLOW + "/mw play で参加できます");
     }
 
     // ------------------------------------------------------------ ロビーの分隊

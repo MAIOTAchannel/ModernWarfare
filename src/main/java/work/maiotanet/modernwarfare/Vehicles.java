@@ -155,14 +155,15 @@ public final class Vehicles implements Listener {
         Side mine = plugin.game().side(p), was = v.side;
         if (v.side != null || plugin.game().arena(v.world())) {
             if (mine == null) { Items.hud(p, ChatColor.RED + "対戦用の車両です"); return false; }
-            if (v.side != mine) {                       // 敵軍や中立の車両も、誰も乗っていなければ奪える
-                if (v.crew != null || !v.riders().isEmpty()) { Items.hud(p, ChatColor.RED + "敵が乗っています"); return false; }
-                v.side = mine;
-                if (was != null) p.sendMessage(ChatColor.GREEN + "敵軍の " + v.def().name() + " を奪いました");
-            }
+            if (v.side != mine && (v.crew != null || !v.riders().isEmpty())) { Items.hud(p, ChatColor.RED + "敵が乗っています"); return false; }
+        }
+        if (v.full()) { Items.hud(p, ChatColor.RED + "満席です"); return false; }
+        if (ApiImpl.call(new work.maiotanet.modernwarfare.api.event.VehicleBoardEvent(plugin.api().view(v), p)).isCancelled() || v.removed()) return false;
+        if (mine != null && (v.side != null || plugin.game().arena(v.world())) && v.side != mine) {        // 敵軍や中立の車両も、誰も乗っていなければ奪える
+            v.side = mine;
+            if (was != null) p.sendMessage(ChatColor.GREEN + "敵軍の " + v.def().name() + " を奪いました");
         }
         if (v.crew != null) v.crew.leaveVehicle();      // 味方の NPC は席を譲る
-        if (v.full()) { Items.hud(p, ChatColor.RED + "満席です"); return false; }
         plugin.guns().stopAim(p);
         riding.put(p.getUniqueId(), v);
         if (!v.mount(p)) { riding.remove(p.getUniqueId()); v.side = was; return false; }
@@ -464,7 +465,20 @@ public final class Vehicles implements Listener {
     private File file() { return new File(plugin.getDataFolder(), "data/vehicles.yml"); }
 
     void load() {
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(file());
+        read(YamlConfiguration.loadConfiguration(file()));
+        if (!unreadable.isEmpty()) plugin.getLogger().warning("ワールドか種類が見つからない車両 " + unreadable.size() + " 台は、保存データに残したまま読み飛ばしました");
+    }
+
+    /** 種類が後から登録されたら、読み飛ばしていた車両を戻す */
+    void adopt() {
+        if (unreadable.isEmpty()) return;
+        YamlConfiguration y = new YamlConfiguration();
+        unreadable.forEach((k, m) -> y.createSection(k, m));
+        unreadable.clear();
+        read(y);
+    }
+
+    private void read(YamlConfiguration y) {
         for (String k : y.getKeys(false)) {
             ConfigurationSection s = y.getConfigurationSection(k);
             if (s == null) continue;
@@ -480,7 +494,6 @@ public final class Vehicles implements Listener {
             v.loadAmmo(s.getString("ammo"));
             all.put(v.id(), v);
         }
-        if (!unreadable.isEmpty()) plugin.getLogger().warning("ワールドか種類が見つからない車両 " + unreadable.size() + " 台は、保存データに残したまま読み飛ばしました");
     }
 
     void save() {

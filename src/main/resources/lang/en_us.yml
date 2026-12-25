@@ -1,0 +1,96 @@
+# English. {0} {1} are replaced with values. &a &7 are colors
+category:
+  air: "Aircraft"
+  emplacement: "Emplacements"
+  explosives: "Explosives"
+  gear: "Gear"
+  ground: "Ground vehicles"
+  guns: "Firearms"
+  nextgen: "Next-gen weapons"
+  supply: "Ammo and tools"
+class:
+  aa: "Anti-air"
+  apc: "APCs"
+  artillery: "Artillery"
+  assault: "Assault rifles"
+  attacker: "Attack aircraft"
+  battle: "Battle rifles"
+  bomber: "Bombers and gunships"
+  drone: "Drones"
+  fighter: "Fighters"
+  heli: "Helicopters"
+  ifv: "IFVs"
+  launcher: "Launchers and special"
+  light: "Light vehicles"
+  lmg: "Light machine guns"
+  marksman: "Marksman rifles"
+  pistol: "Pistols"
+  recon: "Mobile guns and recon"
+  shotgun: "Shotguns"
+  smg: "SMGs and PDWs"
+  sniper: "Sniper rifles"
+  tank: "Tanks"
+  truck: "Transport"
+command:
+  lang-bad: "Invalid language code: {0} (example: fr_fr)"
+  lang-exported: "Added {1} lines to lang/{0}.yml. Translate it, set language: {0} in config.yml, then /mw reload"
+  lang-failed: "Could not write lang/{0}.yml; see the server log"
+  lang-now: "Language: {0}. Use /mw lang <code> to write a file to translate"
+kind:
+  aa: "Anti-air vehicle"
+  artillery: "Artillery"
+  heli: "Helicopter"
+  ifv: "IFV"
+  jet: "Jet"
+  light: "Light vehicle"
+  tank: "Tank"
+kit:
+  assault:
+    desc: "Fights on the front line and heals with medkits"
+    name: "Assault"
+  engineer:
+    desc: "Destroys vehicles with rockets and mines, repairs friendly ones"
+    name: "Engineer"
+  medic:
+    desc: "Revives any downed ally, faster and with half health"
+    name: "Medic"
+  recon:
+    desc: "Long-range fire, spotting and C4 sabotage"
+    name: "Recon"
+  support:
+    desc: "Suppresses with light machine guns, supplies ammo and smoke"
+    name: "Support"
+mode:
+  breakthrough:
+    desc: "Blue breaks through sector by sector; Red holds the line"
+    name: "Breakthrough"
+  conquest:
+    desc: "Fight over the points and drain the enemy tickets first"
+    name: "Conquest"
+side:
+  blue: "Blue Army"
+  red: "Red Army"
+slot:
+  mag: "Magazine and ammo"
+  muzzle: "Muzzle"
+  optic: "Optic"
+  side: "Side rail"
+  under: "Underbarrel"
+squad:
+  name:
+    alpha: "Alpha"
+    bravo: "Bravo"
+    charlie: "Charlie"
+    delta: "Delta"
+    echo: "Echo"
+    foxtrot: "Foxtrot"
+    golf: "Golf"
+    hotel: "Hotel"
+    india: "India"
+    juliett: "Juliett"
+    kilo: "Kilo"
+    lima: "Lima"
+    mike: "Mike"
+    november: "November"
+    oscar: "Oscar"
+    papa: "Papa"

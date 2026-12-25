@@ -140,7 +140,7 @@ final class Tab {
             List<Fighter> l = teams.get(s);
             l.sort(Comparator.comparingInt((Fighter f) -> own && f.squad == me.squad ? 0 : 1).thenComparingInt(f -> -f.score).thenComparingInt(f -> -f.kills).thenComparing(f -> f.name));
             int end = out.size() + ROWS;
-            String head = s.chat + "" + ChatColor.BOLD + s.label + ChatColor.RESET + ChatColor.WHITE + (x.phase == Match.Phase.ENDED ? " " + l.size() + "人" : " 生存 " + l.stream().filter(f -> f.alive).count() + "/" + l.size());
+            String head = s.chat + "" + ChatColor.BOLD + s.label() + ChatColor.RESET + ChatColor.WHITE + (x.phase == Match.Phase.ENDED ? " " + l.size() + "人" : " 生存 " + l.stream().filter(f -> f.alive).count() + "/" + l.size());
             if (x.tickets.containsKey(s)) head += "  戦力 " + (x.mode == Match.Mode.BREAKTHROUGH && s == Side.RED ? "防衛" : String.valueOf((int) Math.ceil(x.tickets.get(s))));
             out.add(row(uuid("head" + s), null, 0, out.size(), head));
             int pages = 1, page = 0;
@@ -172,7 +172,7 @@ final class Tab {
             case PLAYING -> { int left = x.timeLeft(); yield "残り " + left / 60 + ":" + String.format("%02d", left % 60); }
             case ENDED -> x.winner == null ? "終了" : x.winner.text() + ChatColor.WHITE + " の勝ち";
         };
-        return ChatColor.GOLD + x.mode.label + ChatColor.WHITE + "  " + x.map.name() + "\n" + state;
+        return ChatColor.GOLD + x.mode.label() + ChatColor.WHITE + "  " + Lang.map(x.map) + "\n" + state;
     }
 
     private String foot(Trooper t) {

@@ -27,16 +27,16 @@ import java.util.stream.Stream;
 
 /** /mw コマンドと兵器庫メニュー */
 public final class Armory implements Listener, TabExecutor {
-    private static final Map<String, String[]> CATS = new LinkedHashMap<>();
+    private static final Map<String, String> CATS = new LinkedHashMap<>();
     static {
-        CATS.put("guns", new String[]{"個人火器", "assault_rifle"});
-        CATS.put("explosives", new String[]{"投擲物・爆薬", "frag_grenade"});
-        CATS.put("supply", new String[]{"弾薬・道具", "ammo_crate"});
-        CATS.put("gear", new String[]{"装備", "plate_carrier"});
-        CATS.put("ground", new String[]{"地上車両", "tank"});
-        CATS.put("air", new String[]{"航空機", "attack_heli"});
-        CATS.put("emplacement", new String[]{"固定兵器", "field_gun"});
-        CATS.put("nextgen", new String[]{"次世代兵器", "robot_dog"});
+        CATS.put("guns", "assault_rifle");
+        CATS.put("explosives", "frag_grenade");
+        CATS.put("supply", "ammo_crate");
+        CATS.put("gear", "plate_carrier");
+        CATS.put("ground", "tank");
+        CATS.put("air", "attack_heli");
+        CATS.put("emplacement", "field_gun");
+        CATS.put("nextgen", "robot_dog");
     }
 
     private static final class Menu implements InventoryHolder {
@@ -46,32 +46,34 @@ public final class Armory implements Listener, TabExecutor {
         @Override public Inventory getInventory() { return inv; }
     }
 
-    /** 分類の表示名と代表の品 */
-    static final Map<String, String[]> CLASSES = new LinkedHashMap<>();
+    /** 分類の代表の品 */
+    static final Map<String, String> CLASSES = new LinkedHashMap<>();
     static {
-        CLASSES.put("assault", new String[]{"アサルトライフル", "assault_rifle"});
-        CLASSES.put("battle", new String[]{"バトルライフル", "battle_rifle"});
-        CLASSES.put("marksman", new String[]{"マークスマンライフル", "marksman_rifle"});
-        CLASSES.put("sniper", new String[]{"狙撃銃", "sniper_rifle"});
-        CLASSES.put("smg", new String[]{"サブマシンガン・PDW", "smg"});
-        CLASSES.put("lmg", new String[]{"軽機関銃", "light_mg"});
-        CLASSES.put("shotgun", new String[]{"散弾銃", "shotgun"});
-        CLASSES.put("pistol", new String[]{"拳銃", "pistol"});
-        CLASSES.put("launcher", new String[]{"発射器・特殊", "rocket_launcher"});
-        CLASSES.put("tank", new String[]{"戦車", "tank"});
-        CLASSES.put("ifv", new String[]{"歩兵戦闘車", "ifv"});
-        CLASSES.put("apc", new String[]{"装甲兵員輸送車", "armored_car"});
-        CLASSES.put("recon", new String[]{"機動戦闘・偵察", "mobile_gun"});
-        CLASSES.put("aa", new String[]{"対空車両", "aa_missile_vehicle"});
-        CLASSES.put("artillery", new String[]{"砲兵", "mlrs"});
-        CLASSES.put("light", new String[]{"軽車両", "utility_vehicle"});
-        CLASSES.put("truck", new String[]{"輸送車両", "truck"});
-        CLASSES.put("fighter", new String[]{"戦闘機", "fighter"});
-        CLASSES.put("attacker", new String[]{"攻撃機", "attack_aircraft"});
-        CLASSES.put("bomber", new String[]{"爆撃機・ガンシップ", "ac130"});
-        CLASSES.put("heli", new String[]{"ヘリコプター", "attack_heli"});
-        CLASSES.put("drone", new String[]{"無人機", "strike_drone"});
+        CLASSES.put("assault", "assault_rifle");
+        CLASSES.put("battle", "battle_rifle");
+        CLASSES.put("marksman", "marksman_rifle");
+        CLASSES.put("sniper", "sniper_rifle");
+        CLASSES.put("smg", "smg");
+        CLASSES.put("lmg", "light_mg");
+        CLASSES.put("shotgun", "shotgun");
+        CLASSES.put("pistol", "pistol");
+        CLASSES.put("launcher", "rocket_launcher");
+        CLASSES.put("tank", "tank");
+        CLASSES.put("ifv", "ifv");
+        CLASSES.put("apc", "armored_car");
+        CLASSES.put("recon", "mobile_gun");
+        CLASSES.put("aa", "aa_missile_vehicle");
+        CLASSES.put("artillery", "mlrs");
+        CLASSES.put("light", "utility_vehicle");
+        CLASSES.put("truck", "truck");
+        CLASSES.put("fighter", "fighter");
+        CLASSES.put("attacker", "attack_aircraft");
+        CLASSES.put("bomber", "ac130");
+        CLASSES.put("heli", "attack_heli");
+        CLASSES.put("drone", "strike_drone");
     }
+
+    static String className(String c) { return Lang.or("class." + c, c); }
 
     private final ModernWarfarePlugin plugin;
 
@@ -83,13 +85,13 @@ public final class Armory implements Listener, TabExecutor {
         if (tabs.size() < 2) tabs = List.of();
         m.cat = cat;
         m.cls = tabs.isEmpty() ? null : tabs.contains(wish) ? wish : tabs.getFirst();
-        m.inv = Bukkit.createInventory(m, 54, "兵器庫 - " + CATS.get(cat)[0]);
+        m.inv = Bukkit.createInventory(m, 54, "兵器庫 - " + Lang.t("category." + cat));
         int i = 0;
-        for (Map.Entry<String, String[]> c : CATS.entrySet()) {
-            ItemStack st = plugin.items().create(c.getValue()[1]);
+        for (Map.Entry<String, String> c : CATS.entrySet()) {
+            ItemStack st = plugin.items().create(c.getValue());
             if (st == null) { i++; continue; }
             ItemMeta im = st.getItemMeta();
-            im.setItemName((c.getKey().equals(cat) ? ChatColor.GREEN + "▶ " : ChatColor.WHITE) + c.getValue()[0]);
+            im.setItemName((c.getKey().equals(cat) ? ChatColor.GREEN + "▶ " : ChatColor.WHITE) + Lang.t("category." + c.getKey()));
             im.setLore(null);
             if (c.getKey().equals(cat)) im.setEnchantmentGlintOverride(true);
             st.setItemMeta(im);
@@ -98,11 +100,10 @@ public final class Armory implements Listener, TabExecutor {
         }
         for (int k = 0; k < Math.min(9, tabs.size()); k++) {
             String c = tabs.get(k);
-            String[] n = CLASSES.get(c);
-            ItemStack st = plugin.items().create(n[1]);
+            ItemStack st = plugin.items().create(CLASSES.get(c));
             if (st == null) st = new ItemStack(Material.PAPER);
             ItemMeta im = st.getItemMeta();
-            im.setItemName((c.equals(m.cls) ? ChatColor.GREEN + "▶ " : ChatColor.WHITE) + n[0]);
+            im.setItemName((c.equals(m.cls) ? ChatColor.GREEN + "▶ " : ChatColor.WHITE) + className(c));
             im.setLore(null);
             if (c.equals(m.cls)) im.setEnchantmentGlintOverride(true);
             st.setItemMeta(im);
@@ -254,7 +255,7 @@ public final class Armory implements Listener, TabExecutor {
                 if (!(s instanceof Player p)) return msg(s, "ゲーム内で使ってください");
                 if (!plugin.packServer().send(p)) return msg(s, "リソースパックの配布が無効です");
             }
-            case "give", "spawn", "list", "clear", "reload" -> {
+            case "give", "spawn", "list", "clear", "reload", "lang" -> {
                 if (!admin) return msg(s, "権限がありません");
                 return admin(s, sub, a);
             }
@@ -307,6 +308,13 @@ public final class Armory implements Listener, TabExecutor {
                 }
                 return msg(s, "車両 " + plugin.vehicles().size() + " 台 / ロボット犬 " + plugin.dogs().count() + " 台(読み込み中のみ)");
             }
+            case "lang" -> {
+                if (a.length < 2) return msg(s, Lang.t("command.lang-now", Lang.code()));
+                String c = Lang.normalize(a[1]);
+                if (c == null) return msg(s, Lang.t("command.lang-bad", a[1]));
+                int n = Lang.export(plugin, c);
+                return msg(s, n < 0 ? Lang.t("command.lang-failed", c) : Lang.t("command.lang-exported", c, n));
+            }
             case "clear" -> {
                 if (a.length < 2 || !a[1].equals("confirm")) return msg(s, "すべての車両・ロボット犬・地雷を消します。実行するには /mw clear confirm");
                 return msg(s, "車両 " + plugin.vehicles().clear() + " / ロボット犬 " + plugin.dogs().clear() + " / 地雷 " + plugin.throwables().clearMines() + " を消しました");
@@ -331,8 +339,8 @@ public final class Armory implements Listener, TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         boolean admin = s.hasPermission("modernwarfare.admin");
         Stream<String> o = switch (a.length) {
-            case 1 -> admin ? Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "stop", "pack", "give", "spawn", "list", "clear", "reload") : Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "pack");
-            case 2 -> a[0].equals("join") ? Stream.of("blue", "red") : !admin ? Stream.empty() : a[0].equals("give") ? plugin.defs().items.keySet().stream() : a[0].equals("spawn") ? plugin.defs().vehicles.keySet().stream() : Stream.empty();
+            case 1 -> admin ? Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "stop", "pack", "give", "spawn", "list", "clear", "reload", "lang") : Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "pack");
+            case 2 -> a[0].equals("join") ? Stream.of("blue", "red") : !admin ? Stream.empty() : a[0].equals("give") ? plugin.defs().items.keySet().stream() : a[0].equals("spawn") ? plugin.defs().vehicles.keySet().stream() : a[0].equals("lang") ? Stream.of("ja_jp", "en_us") : Stream.empty();
             case 3 -> admin && a[0].equals("give") ? Bukkit.getOnlinePlayers().stream().map(Player::getName) : Stream.empty();
             default -> Stream.empty();
         };

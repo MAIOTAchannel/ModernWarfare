@@ -5,7 +5,6 @@ import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -60,7 +59,7 @@ final class Loadouts {
         String att = y.getString(u + ".parts." + gun);
         if (att == null) return st;
         Map<String, String> want = Items.parse(att);
-        for (String slot : new LinkedHashMap<>(Defs.SLOTS).keySet()) {
+        for (String slot : Defs.SLOTS) {
             Defs.Attachment a = plugin.defs().attachments.get(want.getOrDefault(slot, ""));
             plugin.items().attach(st, slot, a != null && a.slot().equals(slot) && plugin.defs().fits(gun, a) ? a.id() : null);
         }

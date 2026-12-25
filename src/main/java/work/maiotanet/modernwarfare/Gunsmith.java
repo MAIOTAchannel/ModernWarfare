@@ -21,11 +21,14 @@ import java.util.Map;
 
 /** 手に持った銃の性能表示と部品の付け替え */
 public final class Gunsmith implements Listener {
+    /** 1画面に並べる部品の数(2〜5段目)。6段目は頁送り */
+    private static final int PAGE = 36;
+
     private static final class Menu implements InventoryHolder {
         Inventory inv;
-        String gun;
-        int hand;
-        final Map<Integer, String[]> slots = new HashMap<>();       // [取付位置, 部品ID または null]
+        String gun, slot;                       // slot=開いている取付位置
+        int hand, page;
+        final Map<Integer, Runnable> act = new HashMap<>();
         @Override public Inventory getInventory() { return inv; }
     }
 
@@ -39,15 +42,21 @@ public final class Gunsmith implements Listener {
         plugin.guns().lower(p);
         Menu m = new Menu();
         m.gun = d.id();
+        m.slot = Defs.SLOTS.stream().filter(k -> !fit(d.id(), k).isEmpty()).findFirst().orElse("optic");
         m.hand = p.getInventory().getHeldItemSlot();
         m.inv = Bukkit.createInventory(m, 54, "銃の部品と性能 - " + d.name());
         fill(p, m);
         p.openInventory(m.inv);
     }
 
+    private List<Defs.Attachment> fit(String gun, String slot) {
+        return plugin.defs().attachments.values().stream().filter(a -> a.slot().equals(slot) && plugin.defs().fits(gun, a)).toList();
+    }
+
+    /** 上段=銃の性能と取付位置、2〜5段目=その位置に付く部品、下段=頁送り */
     private void fill(Player p, Menu m) {
         m.inv.clear();
-        m.slots.clear();
+        m.act.clear();
         ItemStack gun = p.getInventory().getItem(m.hand);
         String att = plugin.items().attachments(gun);
         Map<String, String> cur = Items.parse(att);
@@ -58,44 +67,74 @@ public final class Gunsmith implements Listener {
         if (!cur.isEmpty()) lore.add(ChatColor.DARK_GRAY + "▲▼ は部品なしとの差");
         sm.setLore(lore);
         show.setItemMeta(sm);
-        m.inv.setItem(4, show);
-        int row = 1;
-        for (Map.Entry<String, String> slot : Defs.SLOTS.entrySet()) {
-            int at = row++ * 9;
-            List<Defs.Attachment> fit = plugin.defs().attachments.values().stream().filter(a -> a.slot().equals(slot.getKey()) && plugin.defs().fits(m.gun, a)).toList();
-            ItemStack label = icon(Material.GRAY_STAINED_GLASS_PANE, null, ChatColor.YELLOW + slot.getValue(),
-                    List.of(ChatColor.GRAY + (fit.isEmpty() ? "この銃には付けられません" : cur.containsKey(slot.getKey()) ? "クリックで外す" : "なし")));
-            m.inv.setItem(at, label);
-            m.slots.put(at, new String[]{slot.getKey(), null});
-            for (Defs.Attachment a : fit) {
-                boolean on = a.id().equals(cur.get(slot.getKey()));
-                Map<String, String> with = new HashMap<>(cur);
-                with.put(slot.getKey(), a.id());
-                List<String> l = new ArrayList<>();
-                l.add(ChatColor.GRAY + a.desc());
-                if (a.data().contains("zoom")) l.add(ChatColor.GRAY + "倍率 " + Math.round(10 / Math.max(0.1, 1 - a.data().getDouble("zoom")) / 1.5) / 10.0 + "倍相当");
-                l.addAll(Stats.lines(Stats.gun(plugin, m.gun, join(with)), now).stream().filter(x -> x.contains("▲") || x.contains("▼")).toList());
-                l.add(on ? ChatColor.GREEN + "装着中" : ChatColor.YELLOW + "クリックで装着");
-                ItemStack st = icon(Material.PAPER, a.id(), (on ? ChatColor.GREEN : ChatColor.WHITE) + a.name(), l);
-                if (on) {
-                    ItemMeta im = st.getItemMeta();
-                    im.setEnchantmentGlintOverride(true);
-                    st.setItemMeta(im);
-                }
-                m.inv.setItem(++at, st);
-                m.slots.put(at, new String[]{slot.getKey(), a.id()});
-            }
+        m.inv.setItem(0, show);
+        int at = 2;
+        for (String slot : Defs.SLOTS) {
+            Defs.Attachment on = plugin.defs().attachments.get(cur.getOrDefault(slot, ""));
+            int n = fit(m.gun, slot).size();
+            boolean open = slot.equals(m.slot);
+            ItemStack tab = icon(on != null ? Material.PAPER : n == 0 ? Material.GRAY_STAINED_GLASS_PANE : Material.WHITE_STAINED_GLASS_PANE, on == null ? null : on.id(), (open ? ChatColor.GREEN + "▶ " : ChatColor.YELLOW) + Defs.slot(slot),
+                    List.of(ChatColor.GRAY + (n == 0 ? "この銃には付けられません" : on == null ? "なし" : "装着中: " + on.name()), ChatColor.DARK_GRAY + "選べる部品 " + n + " 種類"));
+            if (open) glint(tab);
+            m.inv.setItem(at, tab);
+            if (n > 0) m.act.put(at, () -> { m.slot = slot; m.page = 0; fill(p, m); });
+            at++;
         }
+        if (cur.containsKey(m.slot)) {
+            m.inv.setItem(8, icon(Material.BARRIER, null, ChatColor.RED + Defs.slot(m.slot) + "を外す", List.of()));
+            m.act.put(8, () -> put(p, m, null));
+        }
+        List<Defs.Attachment> all = fit(m.gun, m.slot);
+        for (int i = 0; i < PAGE && m.page * PAGE + i < all.size(); i++) {
+            Defs.Attachment a = all.get(m.page * PAGE + i);
+            boolean on = a.id().equals(cur.get(m.slot));
+            Map<String, String> with = new HashMap<>(cur);
+            with.put(m.slot, a.id());
+            List<String> l = new ArrayList<>();
+            l.add(ChatColor.GRAY + a.desc());
+            if (a.data().contains("zoom")) l.add(ChatColor.GRAY + "倍率 " + Math.round(10 / Math.max(0.1, 1 - a.data().getDouble("zoom")) / 1.5) / 10.0 + "倍相当");
+            l.addAll(Stats.lines(Stats.gun(plugin, m.gun, join(with)), now).stream().filter(x -> x.contains("▲") || x.contains("▼")).toList());
+            l.add(on ? ChatColor.GREEN + "装着中 - クリックで外す" : ChatColor.YELLOW + "クリックで装着");
+            ItemStack st = icon(Material.PAPER, a.id(), (on ? ChatColor.GREEN : ChatColor.WHITE) + a.name(), l);
+            if (on) glint(st);
+            m.inv.setItem(9 + i, st);
+            m.act.put(9 + i, () -> put(p, m, on ? null : a.id()));
+        }
+        int pages = Math.max(1, (all.size() + PAGE - 1) / PAGE);
+        if (m.page > 0) page(p, m, 45, "前へ", -1);
+        if (m.page + 1 < pages) page(p, m, 53, "次へ", 1);
+        if (pages > 1) m.inv.setItem(49, icon(Material.PAPER, null, ChatColor.WHITE + "" + (m.page + 1) + " / " + pages, List.of()));
     }
 
-    private static String join(Map<String, String> m) { return String.join(",", Defs.SLOTS.keySet().stream().filter(m::containsKey).map(k -> k + "=" + m.get(k)).toList()); }
+    private void page(Player p, Menu m, int slot, String name, int step) {
+        m.inv.setItem(slot, icon(Material.ARROW, null, ChatColor.WHITE + name, List.of()));
+        m.act.put(slot, () -> { m.page += step; fill(p, m); });
+    }
+
+    private static void glint(ItemStack st) {
+        ItemMeta im = st.getItemMeta();
+        im.setEnchantmentGlintOverride(true);
+        st.setItemMeta(im);
+    }
+
+    /** 開いている取付位置へ部品を付ける。null なら外す */
+    private void put(Player p, Menu m, String id) {
+        ItemStack gun = p.getInventory().getItem(m.hand);
+        plugin.items().attach(gun, m.slot, id);
+        p.getInventory().setItem(m.hand, gun);
+        if (plugin.game().fighter(p) != null || plugin.game().lobby().holds(p)) plugin.game().loadouts().parts(p.getUniqueId(), m.gun, plugin.items().attachments(gun));
+        p.playSound(p, "modernwarfare:gun.reload_in", SoundCategory.PLAYERS, 0.7f, 1.3f);
+        fill(p, m);
+    }
+
+    private static String join(Map<String, String> m) { return String.join(",", Defs.SLOTS.stream().filter(m::containsKey).map(k -> k + "=" + m.get(k)).toList()); }
 
     private ItemStack icon(Material mat, String model, String name, List<String> lore) {
         ItemStack st = new ItemStack(mat);
         ItemMeta m = st.getItemMeta();
         m.setItemName(name);
         m.setLore(lore);
-        if (model != null) m.setItemModel(plugin.key(model));
+        if (model != null) m.setItemModel(plugin.defs().look(model));
         st.setItemMeta(m);
         return st;
     }
@@ -108,16 +147,10 @@ public final class Gunsmith implements Listener {
         if (!(e.getInventory().getHolder() instanceof Menu m)) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != m.inv) return;
-        String[] s = m.slots.get(e.getSlot());
-        ItemStack gun = p.getInventory().getItem(m.hand);
-        Defs.ItemDef d = plugin.items().def(gun);
-        if (s == null) return;
+        Runnable r = m.act.get(e.getSlot());
+        if (r == null) return;
+        Defs.ItemDef d = plugin.items().def(p.getInventory().getItem(m.hand));
         if (d == null || !d.id().equals(m.gun) || p.getInventory().getHeldItemSlot() != m.hand) { p.closeInventory(); return; }
-        if (s[1] != null && s[1].equals(Items.parse(plugin.items().attachments(gun)).get(s[0]))) s = new String[]{s[0], null};
-        plugin.items().attach(gun, s[0], s[1]);
-        p.getInventory().setItem(m.hand, gun);
-        if (plugin.game().fighter(p) != null || plugin.game().lobby().holds(p)) plugin.game().loadouts().parts(p.getUniqueId(), m.gun, plugin.items().attachments(gun));
-        p.playSound(p, "modernwarfare:gun.reload_in", SoundCategory.PLAYERS, 0.7f, 1.3f);
-        fill(p, m);
+        r.run();
     }
 }

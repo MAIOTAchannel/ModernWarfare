@@ -127,7 +127,7 @@ final class Bot extends Fighter {
             s.setTexturePatch(plugin.key("entity/soldier/" + side.name().toLowerCase() + "_" + kit.name().toLowerCase()));
             p.setSkinPatch(s);
             m.setPlayerProfile(p);
-            m.setCustomName(side.chat + name + ChatColor.GRAY + " [" + kit.label + "]");
+            m.setCustomName(side.chat + name + ChatColor.GRAY + " [" + kit.label() + "]");
             m.setCustomNameVisible(true);
             m.addScoreboardTag("mw_bot");
         });

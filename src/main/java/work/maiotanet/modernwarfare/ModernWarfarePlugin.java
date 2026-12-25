@@ -7,6 +7,8 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 public final class ModernWarfarePlugin extends JavaPlugin {
     private Defs defs;
+    private Content content;
+    private ApiImpl api;
     private Items items;
     private Ballistics ballistics;
     private Guns guns;
@@ -24,6 +26,8 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     public void onEnable() {
         saveDefaultConfig();
         modernize();
+        content = new Content(this);
+        Lang.load(this);
         defs = new Defs(this);
         items = new Items(this);
         ballistics = new Ballistics(this);
@@ -35,7 +39,8 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         gunsmith = new Gunsmith(this);
         stance = new Stance(this);
         game = new Game(this);
-        for (Listener l : new Listener[]{items, ballistics, guns, throwables, vehicles, vehicles.remote(), dogs, packServer, gunsmith, stance, game}) {
+        api = new ApiImpl(this);
+        for (Listener l : new Listener[]{items, ballistics, guns, throwables, vehicles, vehicles.remote(), dogs, packServer, gunsmith, stance, game, api}) {
             getServer().getPluginManager().registerEvents(l, this);
         }
         Armory armory = new Armory(this);
@@ -47,6 +52,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         dogs.adoptLoaded();
         throwables.adoptLoaded();
         packServer.start();
+        getServer().getServicesManager().register(work.maiotanet.modernwarfare.api.ModernWarfareApi.class, api, this, org.bukkit.plugin.ServicePriority.Normal);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             tick++;
             step("用具", items::tick);
@@ -105,6 +111,12 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     public void reloadAll() {
         reloadConfig();
         modernize();
+        refresh();
+    }
+
+    /** 訳と性能データを組み直す */
+    void refresh() {
+        Lang.load(this);
         defs.load();
         guns.resetAll();
     }
@@ -112,6 +124,8 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     public NamespacedKey key(String s) { return new NamespacedKey(this, s); }
     public int now() { return tick; }
     public Defs defs() { return defs; }
+    Content content() { return content; }
+    ApiImpl api() { return api; }
     public Items items() { return items; }
     public Ballistics ballistics() { return ballistics; }
     public Guns guns() { return guns; }

@@ -560,6 +560,7 @@ public final class Guns implements Listener {
                 if (s.next < now - 1) s.next = now;
                 if (mode.equals("burst") && s.burst <= 0 && s.next < now + 1) s.burst = 3;
                 while (s.next < now + 1 && ammo > 0 && shots < 4) {
+                    if (ApiImpl.call(new work.maiotanet.modernwarfare.api.event.GunFireEvent(p, d.id())).isCancelled()) { s.burst = 0; s.press = s.holdUntil = -10; break; }
                     shoot(p, w, s, aim, st);
                     s.next += w.interval();
                     s.lastShot = now;

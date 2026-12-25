@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.util.Vector;
@@ -78,14 +79,8 @@ public final class Defs {
         double rate(String k) { return data.getDouble(k, 1); }
     }
 
-    public static final Map<String, String> SLOTS = new LinkedHashMap<>();
-    static {
-        SLOTS.put("optic", "照準器");
-        SLOTS.put("muzzle", "銃口");
-        SLOTS.put("under", "下部");
-        SLOTS.put("side", "側面");
-        SLOTS.put("mag", "弾倉・弾薬");
-    }
+    public static final List<String> SLOTS = List.of("optic", "muzzle", "under", "side", "mag");
+    static String slot(String s) { return Lang.t("slot." + s); }
 
     public final Map<String, Attachment> attachments = new LinkedHashMap<>();
     private final Map<String, Weapon> tuned = new HashMap<>();
@@ -113,7 +108,7 @@ public final class Defs {
         YamlConfiguration at = yaml("attachments.yml");
         for (String id : at.getKeys(false)) {
             ConfigurationSection s = section(at, id);
-            if (!SLOTS.containsKey(s.getString("slot", ""))) plugin.getLogger().warning("attachments.yml: " + id + " の slot が不明です");
+            if (!SLOTS.contains(s.getString("slot", ""))) plugin.getLogger().warning("attachments.yml: " + id + " の slot が不明です");
             else attachments.put(id, new Attachment(id, s.getString("name", id), s.getString("slot"), s.getString("desc", ""), s.getStringList("classes"), s));
         }
         YamlConfiguration w = yaml("weapons.yml");
@@ -227,7 +222,40 @@ public final class Defs {
         return out;
     }
 
+    /** 見た目を借りている兵器の ID。借りていなければ自分の ID */
+    String base(String id) {
+        ItemDef d = items.get(id);
+        Attachment a = d == null ? attachments.get(id) : null;
+        ConfigurationSection s = d != null ? d.data() : a != null ? a.data() : null;
+        return s == null ? id : s.getString("base-model", id);
+    }
+
+    /** 持ち物に出るモデル */
+    NamespacedKey look(String id) {
+        ItemDef d = items.get(id);
+        String m = d == null ? null : d.data().getString("item-model");
+        NamespacedKey k = m == null ? null : NamespacedKey.fromString(m, plugin);
+        return k != null ? k : plugin.key(base(id));
+    }
+
+    /** ファイルの内容に、API で登録されたものと訳を重ねる。同じ ID はファイルが優先 */
     private YamlConfiguration yaml(String name) {
+        YamlConfiguration y = file(name);
+        for (Content.Entry e : plugin.content().of(name)) if (!y.contains(e.id())) y.createSection(e.id(), e.data());
+        String kind = name.equals("weapons.yml") ? "weapon." : name.equals("attachments.yml") ? "attachment." : "item.";
+        for (String id : y.getKeys(false)) {
+            ConfigurationSection s = section(y, id);
+            for (String k : List.of("name", "desc")) {
+                String t = Lang.or(kind + id + "." + k, s.getString(k));
+                if (t != null) s.set(k, t);
+            }
+            ModelInfo m = models.get(s.getString("base-model", ""));
+            if (m != null && !models.containsKey(id)) models.put(id, new ModelInfo(id, m.kind, m.group, m.seat, m.scale, m.muzzle, m.sight, m.parts, m.mounts));
+        }
+        return y;
+    }
+
+    private YamlConfiguration file(String name) {
         File f = new File(plugin.getDataFolder(), name);
         if (!f.exists()) plugin.saveResource(name, false);
         YamlConfiguration y = YamlConfiguration.loadConfiguration(f);

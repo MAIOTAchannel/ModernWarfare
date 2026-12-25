@@ -799,6 +799,8 @@ public final class Vehicle {
         List<Player> crew = riders();
         Bot bot = this.crew;
         plugin.game().wrecked(this, by);
+        ApiImpl.call(new work.maiotanet.modernwarfare.api.event.VehicleDestroyEvent(plugin.api().view(this), by));
+        if (removed) return;            // 受け取った側が片付けた
         Location l = location().add(0, def.hei() / 2, 0);
         plugin.vehicles().discard(this);
         if (def.remote()) crew.forEach(plugin.vehicles().remote()::end);
