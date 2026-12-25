@@ -21,7 +21,7 @@ final class Taiga extends Plan {
         List<MapDef.Flag> f = List.of(Maps.flag("A", "製材所", -150, -145, 24), Maps.flag("B", "丸太の集積場", 150, -145, 24), Maps.flag("C", "丸太小屋の村", 0, -6, 22),
                 Maps.flag("D", "猟師の集落", -150, 145, 22), Maps.flag("E", "監視の丘", 150, 145, 22),
                 Maps.flag("F", "地下発射施設", -192, -8, 24), Maps.flag("G", "水車小屋", 192, -8, 22));
-        return Maps.def("taiga", "針葉樹の深森", "針葉樹の深い森と川。製材所と丸太小屋の村、屋根つきの木橋、サイロの蓋が並ぶ地下発射施設をめぐる、視界の短い森の戦い", f, Maps.Edge.NORTH, Maps.Edge.SOUTH,
+        return Maps.def("taiga", "針葉樹の深森", "針葉樹の深い森と川。製材所と丸太小屋の村、屋根つきの木橋、サイロの蓋が並ぶ地下発射施設をめぐる、視界の狭い森の戦い", f, Maps.Edge.NORTH, Maps.Edge.SOUTH,
                 new MapDef.Base(30, -94, 180, 7), new MapDef.Base(-34, -78, 0, 7), new MapDef.Base(-30, 112, 180, 7), new MapDef.Base(36, 98, 0, 7),
                 "森の入口", "川沿いの村", "南の丘", 7000, false, "SPRUCE_LOG");
     }

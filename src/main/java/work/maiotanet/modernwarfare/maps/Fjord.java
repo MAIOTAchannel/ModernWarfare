@@ -23,7 +23,7 @@ final class Fjord extends Plan {
         List<MapDef.Flag> f = List.of(Maps.flag("A", "南の赤い町", -145, 145, 22), Maps.flag("B", "魚の加工場", 145, 145, 24), Maps.flag("C", "橋の中島", 0, 0, 22),
                 Maps.flag("D", "北の黄色い町", -145, -145, 22), Maps.flag("E", "灯台の岬", 145, -145, 22),
                 Maps.flag("F", "漁港", -190, -2, 20), Maps.flag("G", "造船台", 190, 2, 20));
-        return Maps.def("fjord", "切り立つ入江", "深い入り江を大きな吊橋と2本の低い橋で渡る。赤と黄の木の家が並ぶ漁港、造船台、崖の砲台をめぐる水と高低差の戦い", f, Maps.Edge.SOUTH, Maps.Edge.NORTH,
+        return Maps.def("fjord", "切り立つ入江", "深い入り江を大きな吊橋と2本の低い橋で渡る。赤と黄の木の家が並ぶ漁港、造船台、崖の砲台をめぐる、海と高低差の戦い", f, Maps.Edge.SOUTH, Maps.Edge.NORTH,
                 new MapDef.Base(-38, 112, 0, 7), new MapDef.Base(40, 108, 180, 7), new MapDef.Base(38, -112, 0, 7), new MapDef.Base(-40, -108, 180, 7),
                 "南の岸", "入り江の両岸", "北の岸", 11500, true, "OAK_BOAT");
     }

@@ -25,7 +25,7 @@ gun("mp5k", "smg", "MP5K", "前方握把を持つ切り詰め型。抱えて撃�
     R("hk", -.24, .09, .098, col=K, rf=-.15, rb=.075, hg=("round", -.20, K), gr=("hk", K), mg=("curve", .150, G),
       mz="none", br=.0085, ex=[("vg", -.19, .010, K), b(-.014, .016, .06, .014, .060, .09, K)],
       fs=("hood", -.19), rr=("drum", .040)), pitch=1.12)
-gun("mp5a2", "smg", "MP5A2", "固定銃床で構えが安定する閉鎖式", (4.45, 780, 30, 41, 1.65, .36, 9.4),
+gun("mp5a2", "smg", "MP5A2", "固定銃床で構えが安定するクローズドボルト式", (4.45, 780, 30, 41, 1.65, .36, 9.4),
     R("hk", -.38, .33, .100, col=K, rf=-.15, hg=("poly", -.28, PG), st=("a2", PG), gr=("hk", PG),
       mg=("curve", .150, G), mz="rings", br=.0085, fs=("hood", -.31), rr=("drum", .045)), pitch=.97)
 gun("mp40", "smg", "MP40", "握り前の長い弾倉と折り畳み棒銃床", (4.9, 620, 32, 44, 2.3, .38, 8.6),
@@ -79,7 +79,7 @@ gun("micro_uzi", "smg", "マイクロ UZI", "拳銃並みの超小型。凄ま�
       mg=("straight", .160, D), magz=.028, magy=-.108, mz="none", br=.010,
       ex=[mm((0, .066, .06), (0, -.01, .085), .030, .008, S), b(-.004, -.040, -.115, .004, .008, -.10, "canvas")],
       fs=("guard", -.11), rr=("notch", .035)), zoom=.2, pitch=1.22)
-gun("tec9", "smg", "TEC-9", "穴あきの放熱筒を持つ軽い鉄砲", (4.7, 820, 32, 39, 3.4, .60, 8.6),
+gun("tec9", "smg", "TEC-9", "穴あきの放熱筒を持つ軽量な短機関銃", (4.7, 820, 32, 39, 3.4, .60, 8.6),
     R("poly", -.27, .08, .108, col=K, low=K, rf=-.14, rb=.06, hg=("holes", -.235, D), gr=("straight", K),
       mg=("straight", .170, G), magz=-.092, mz="none", br=.011,
       ex=[c(.040, .05, .040, .085, .014, G)], fs=("guard", -.22), rr=("notch", .03)), pitch=.98,
@@ -211,7 +211,7 @@ gun("m1919", "lmg", "M1919A6", "穴あき筒と肩当てを足した車載機銃
       mm((0, .088, -.02), (0, .130, -.02), .010, .010, G), b(-.008, .126, -.10, .008, .136, .02, W)],
       fs=("guard", -.62), rr=("peep", .07)), slow=.24, vehicle=6, sound="hmg", pitch=.86,
     cost=dict(IRON_INGOT=24, REDSTONE=3))
-gun("type99lmg", "lmg", "99式軽機関銃", "上の湾曲弾倉と下げ手を持つ機銃", (7.8, 800, 45, 64, 1.5, .76, 14.3),
+gun("type99lmg", "lmg", "99式軽機関銃", "上の湾曲弾倉と提げ手を持つ機銃", (7.8, 800, 45, 64, 1.5, .76, 14.3),
     R("smg", -.77, .36, .112, col=G, low=K, rf=-.18, hg=("none", -.18, G), st=("thumb", W), gr=("wrist", W),
       mz="cone", br=.011, ex=[c(.040, -.56, .040, -.20, .022, G), c(.040, -.52, .040, -.50, .028, D),
       c(.040, -.45, .040, -.43, .028, D), c(.040, -.38, .040, -.36, .028, D), c(.040, -.31, .040, -.29, .028, D),
@@ -235,7 +235,7 @@ gun("m250", "lmg", "M250", "6.8mm弾の新型機銃。貫通力が高い", (8.1,
       mg=("ammobag", .095, SD), mz="can", br=.012, ex=[("folded", -.44, .024, .16), ("vg", -.36, .012, T)],
       fs=("flip", -.44), rr=("flip", .06)), slow=.17, vehicle=6, sound="lmg", pitch=.83, volume=3,
     cost=dict(IRON_INGOT=26, REDSTONE=4, DIAMOND=1))
-gun("mg5", "lmg", "HK121 (MG5)", "高い下げ手を持つ重めの汎用機銃", (8.2, 770, 120, 134, 1.9, .82, 14.7),
+gun("mg5", "lmg", "HK121 (MG5)", "高い提げ手を持つ重めの汎用機銃", (8.2, 770, 120, 134, 1.9, .82, 14.7),
     R("lmg", -.77, .40, .136, col=D, low=K, rf=-.23, rb=.10, hg=("holes", -.44, D), st=("thumb", D), gr=("hk", K),
       mg=("ammobox", .125, K), mz="brake", br=.012, ex=[("folded", -.48, .024, -.16),
       mm((0, .086, -.20), (0, .150, -.17), .012, .014, K), mm((0, .086, -.04), (0, .150, -.07), .012, .014, K),
@@ -302,7 +302,7 @@ gun("nova", "shotgun", "ベネリ Nova", "銃床まで一体の樹脂製ポン�
     R("poly", -.66, .33, .104, col=OD, low=OD, rf=-.18, hg=("pump", -.43, OD), st=("thumb", OD), gr=("wrist", OD), mz="none",
       br=.012, ex=[b(-.005, .048, -.65, .005, .090, -.63, G), tube_(-.56, -.18), mm((0, .040, .05), (0, .020, .14), .036, .050, OD)], fs=("bead", -.64),
       rr=("peep", .04)), modes=["pump"], pitch=1.02)
-gun("m3super90", "shotgun", "ベネリ M3", "手動と自動を切り替える二式", (3.3, 130, 8, 76, 4.6, 2.9, 7.8),
+gun("m3super90", "shotgun", "ベネリ M3", "手動と自動を切り替えられる両用式", (3.3, 130, 8, 76, 4.6, 2.9, 7.8),
     R("pump", -.62, .31, .100, col=K, low=K, rf=-.18, hg=("pump", -.45, K), st=("skel", K), gr=("target", K), mz="rings",
       br=.012, ex=[tube_(-.57, -.18, .0125), b(-.010, .067, -.16, .010, .074, .05, G, "rail")], fs=("ears", -.57),
       rr=("drum", .045)), modes=["pump", "semi"], pitch=.98, cost=dict(IRON_INGOT=13, REDSTONE=1))
@@ -321,7 +321,7 @@ gun("striker", "shotgun", "ストライカー", "大きな回転ドラムの12�
       br=.013, ex=[("c", (0, -.012, -.155), (0, -.012, -.04), .070, D), c(-.012, -.17, -.012, -.155, .030, S),
                    ("vg", -.27, .016, K)], fs=("guard", -.32), rr=("peep", .045)), modes=["semi"], slow=.08, pitch=.94,
     cost=dict(IRON_INGOT=17, REDSTONE=3))
-gun("usas12", "shotgun", "USAS-12", "下げ手とドラムの重い全自動", (2.6, 290, 20, 92, 5.6, 2.2, 7.6),
+gun("usas12", "shotgun", "USAS-12", "提げ手とドラムの重い全自動", (2.6, 290, 20, 92, 5.6, 2.2, 7.6),
     R("poly", -.60, .36, .150, col=K, low=K, rf=-.20, hg=("round", -.40, K), st=("a2", K), gr=("ar", K),
       mg=("drum", .09, D), mz="cone", br=.014, ex=[("carry", -.12, .06, .130, K)], fs=("a", -.46), rr=("peep", .04)),
     modes=["auto", "semi"], slow=.14, pitch=.84, cost=dict(IRON_INGOT=22, REDSTONE=4))
@@ -341,7 +341,7 @@ gun("uts15", "shotgun", "UTS-15", "上に二本の弾倉管を持つ樹脂ブル
     modes=["pump"], slow=.04, pitch=1.06, cost=dict(IRON_INGOT=16, REDSTONE=1))
 gun("neostead", "shotgun", "ネオステッド", "銃身の上の弾倉管から交互に給弾", (3.1, 80, 12, 82, 4.1, 2.8, 7.9),
     X("neostead", sight=.122), pitch=1.14, cost=dict(IRON_INGOT=15, OAK_PLANKS=1))
-gun("spas15", "shotgun", "SPAS-15", "下げ手と箱弾倉の二式散弾銃", (3.15, 160, 8, 50, 5.4, 3.1, 7.5),
+gun("spas15", "shotgun", "SPAS-15", "提げ手と箱弾倉の切替式散弾銃", (3.15, 160, 8, 50, 5.4, 3.1, 7.5),
     R("poly", -.58, .31, .156, col=D, low=K, rf=-.19, hg=("pump", -.42, K), st=("skel", G), gr=("hk", K),
       mg=("boxmag", .130, G), mz="rings", br=.013, ex=[("carry", -.12, .05, .134, K)], fs=("a", -.45), rr=("peep", .03)),
     modes=["pump", "semi"], slow=.06, pitch=.9, cost=dict(IRON_INGOT=16, REDSTONE=2))
@@ -367,7 +367,7 @@ gun("glock26", "pistol", "グロック26", "手に隠れる小型版。取り回
 gun("luger", "pistol", "ルガー P08", "尺取り虫のように動く尾部と細い銃身", (5.3, 240, 8, 30, 1.0, 1.25, 10.0),
     P(-.185, col=G, low=G, slide="tt", ga=.046, gw=.022, gd=.036, panel=W, rail=False, dust=-.09, sf=-.09, guard="round",
       ex=[("c", (-.022, .047, .022), (.022, .047, .022), .011, G), b(-.008, .044, .004, .008, .056, .036, G)]), pitch=1.06)
-gun("p38", "pistol", "ワルサー P38", "露出した銃身と先駆の二段引き金", (5.4, 260, 8, 24, 1.25, 1.3, 9.2),
+gun("p38", "pistol", "ワルサー P38", "露出した銃身と初期のダブルアクション機構", (5.4, 260, 8, 24, 1.25, 1.3, 9.2),
     P(-.170, col=D, low=D, slide="open", hammer=True, ga=.030, panel="leather", rail=False, dust=-.12, serr=0,
       base=D, guard="round", ex=[b(-.009, .022, -.13, .009, .040, -.115, D)]), pitch=1.02)
 gun("ppk", "pistol", "ワルサー PPK", "薄く小さい護身用。軽い反動", (4.3, 320, 7, 20, 1.9, .82, 7.9),

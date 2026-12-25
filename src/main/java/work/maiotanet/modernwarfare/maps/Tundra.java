@@ -24,7 +24,7 @@ final class Tundra extends Plan {
         List<MapDef.Flag> f = List.of(Maps.flag("A", "レーダー群", -150, -135, 24), Maps.flag("B", "雪の居住棟", -150, 135, 22), Maps.flag("C", "中央観測所", 0, 0, 22),
                 Maps.flag("D", "通信アンテナ", 150, -135, 24), Maps.flag("E", "燃料集積所", 150, 135, 22),
                 Maps.flag("F", "滑走路跡", 0, -188, 24), Maps.flag("G", "氷湖の調査船", 0, 185, 24));
-        return Maps.def("tundra", "凍湖の観測基地", "雪原の観測基地。レーダードームと滑走路跡、雪に埋もれた居住棟、歩いて渡れる凍った湖と氷に閉ざされた調査船をめぐる見通しの戦い", f, Maps.Edge.WEST, Maps.Edge.EAST,
+        return Maps.def("tundra", "凍湖の観測基地", "雪原の観測基地。レーダードームと滑走路跡、雪に埋もれた居住棟、歩いて渡れる凍った湖と氷に閉ざされた調査船をめぐる、見通しの良い戦い", f, Maps.Edge.WEST, Maps.Edge.EAST,
                 new MapDef.Base(-86, 38, 90, 7), new MapDef.Base(-80, -44, -90, 7), new MapDef.Base(86, -38, 90, 7), new MapDef.Base(80, 44, -90, 7),
                 "西の雪原", "基地の中心", "東の施設群", 2500, false, "BLUE_ICE");
     }

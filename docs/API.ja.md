@@ -21,7 +21,7 @@ repositories {
 
 dependencies {
     compileOnly("org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT")
-    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.1.0:api")
+    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.1.1:api")
 }
 ```
 
@@ -36,7 +36,7 @@ repositories {
 
 dependencies {
     compileOnly 'org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT'
-    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.1.0:api'
+    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.1.1:api'
 }
 ```
 
@@ -54,7 +54,7 @@ dependencies {
     <dependency>
         <groupId>com.github.MAIOTAchannel</groupId>
         <artifactId>ModernWarfare</artifactId>
-        <version>v1.1.0</version>
+        <version>v1.1.1</version>
         <classifier>api</classifier>
         <scope>provided</scope>
     </dependency>
@@ -63,7 +63,7 @@ dependencies {
 
 ### 手元でビルドして使う
 
-このリポジトリで `mvn install` を実行し、`work.maiotanet:ModernWarfare:1.1.0:api` を使います（Gradle では `mavenLocal()` を加える）。
+このリポジトリで `mvn install` を実行し、`work.maiotanet:ModernWarfare:1.1.1:api` を使います（Gradle では `mavenLocal()` を加える）。
 
 ### plugin.yml
 
@@ -104,11 +104,11 @@ api.match().ifPresent(m -> getLogger().info("青軍の戦力 " + m.tickets(MwTea
 | `VehicleDestroyEvent` | 車両が壊された（届いた時点で車両はもう無く、`valid()` は false、乗員は空） | |
 | `GunFireEvent` | 手持ちの銃を1発撃とうとした | できる |
 
-取り消せるイベントはその場で起きます。**ほかのイベントは、処理が終わった次の tick に届きます**。そのため、受け取った中で `stopMatch()` を呼ぶ、アイテムを渡す、車両に被害を与えるといった操作をしても安全です。取り消せるイベントの中では、試合から抜けさせたり車両を消したりせず、次の tick に行ってください。
+取り消せるイベントはその場で起きます。**ほかのイベントは、処理が終わった次の tick に届きます**。そのため、イベントハンドラ内で `stopMatch()` を呼ぶ、アイテムを渡す、車両にダメージを与えるといった操作をしても安全です。取り消せるイベントの中では、試合から抜けさせたり車両を消したりせず、次の tick に行ってください。
 
 ## 言語
 
-プレイヤーは自分の言語でこのプラグインを見られます。`api.language(player)` はその人に使っている言語（`/mw lang` で選んだもの、クライアントの言語、サーバーの言語の順）、`api.language()` はサーバーの言語を返します。API が返す名前と `api.translate(...)` は、いつもサーバーの言語です。
+プレイヤーごとに自分の言語で表示できます。`api.language(player)` はその人に使っている言語（`/mw lang` で選んだもの、クライアントの言語、サーバーの言語の順）、`api.language()` はサーバーの言語を返します。API が返す名前と `api.translate(...)` は、いつもサーバーの言語です。
 
 ## 銃・車両などを足す
 

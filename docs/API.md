@@ -21,7 +21,7 @@ repositories {
 
 dependencies {
     compileOnly("org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT")
-    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.1.0:api")
+    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.1.1:api")
 }
 ```
 
@@ -36,7 +36,7 @@ repositories {
 
 dependencies {
     compileOnly 'org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT'
-    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.1.0:api'
+    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.1.1:api'
 }
 ```
 
@@ -54,7 +54,7 @@ dependencies {
     <dependency>
         <groupId>com.github.MAIOTAchannel</groupId>
         <artifactId>ModernWarfare</artifactId>
-        <version>v1.1.0</version>
+        <version>v1.1.1</version>
         <classifier>api</classifier>
         <scope>provided</scope>
     </dependency>
@@ -63,7 +63,7 @@ dependencies {
 
 ### From a local build
 
-Run `mvn install` in this repository and use `work.maiotanet:ModernWarfare:1.1.0:api` (with Gradle, add `mavenLocal()`).
+Run `mvn install` in this repository and use `work.maiotanet:ModernWarfare:1.1.1:api` (with Gradle, add `mavenLocal()`).
 
 ### plugin.yml
 
@@ -95,7 +95,7 @@ They are in `work.maiotanet.modernwarfare.api.event`. Listen with Bukkit's `@Eve
 
 | Event | Fired when | Cancellable |
 | --- | --- | --- |
-| `MatchStartEvent` / `MatchEndEvent` | Fighting begins / The match is decided or closed early (then `getWinner()` is empty) | |
+| `MatchStartEvent` / `MatchEndEvent` | Fighting begins / The match is decided or closed early (in which case `getWinner()` is empty) | |
 | `MatchJoinEvent` / `MatchLeaveEvent` | A player joins / leaves, including when the match closes | |
 | `FlagCaptureEvent` | A point is captured | |
 | `FighterKillEvent` | An enemy is taken down (once, when downed) | |
@@ -130,4 +130,4 @@ ModernWarfareApi.get().register(this, c -> {
 - If any entry is invalid, `IllegalArgumentException` is thrown and nothing is registered.
 - Content is removed when your plugin is disabled. Vehicles already placed keep working until the server stops but cannot be packed up. They stay in the save data and return the next time the type is registered.
 
-**Not supported**: new 3D models for vehicles (they reuse a built-in shape), new maps, new match rules, and new types of the robot dog.
+**Not supported**: new 3D models for vehicles (they reuse a built-in shape), new maps, new match rules, and new types of robot dog.

@@ -24,7 +24,7 @@ final class Alpine extends Plan {
                 Maps.flag("F", "スキー場", 0, -180, 24), Maps.flag("G", "大トンネル", 0, 150, 18));
         return Maps.def("alpine", "雪嶺の峠道", "雪山の峠。つづら折りを登る山荘町、斜面にリフトの並ぶスキー場、山を貫く道路トンネルの3筋を奪い合う高低差の大きい戦い", f, Maps.Edge.EAST, Maps.Edge.WEST,
                 new MapDef.Base(112, -34, -90, 7), new MapDef.Base(112, 40, 90, 7), new MapDef.Base(-112, 34, -90, 7), new MapDef.Base(-112, -40, 90, 7),
-                "東の山麓", "峠と坑道", "西の山麓", 3500, false, "SNOW_BLOCK");
+                "東の山麓", "峠とトンネル", "西の山麓", 3500, false, "SNOW_BLOCK");
     }
 
     Alpine(MapDef d) { super(d, 50, "stone", 81003); }
