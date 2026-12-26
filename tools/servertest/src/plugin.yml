@@ -1,6 +1,6 @@
 name: MWTest
 version: '1'
 main: mwtest.MWTest
-api-version: '26.3'
+api-version: '1.21.11'
 depend: [ModernWarfare]
 softdepend: [ExampleAddon]

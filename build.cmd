@@ -1,5 +1,5 @@
 @echo off
-REM ModernWarfare build script. Spigot 26.3 requires JDK 25 (portable install under C:\tools).
+REM ModernWarfare build script. Needs JDK 21 or later (uses the portable JDK 25 under C:\tools).
 REM NOTE: keep this file ASCII-only - cmd.exe reads it in the OEM codepage.
 if not defined MW_JDK set "MW_JDK=C:\tools\jdk-25.0.4+7"
 if not defined MW_MVN set "MW_MVN=C:\tools\apache-maven-3.9.16\bin\mvn.cmd"

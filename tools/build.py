@@ -459,8 +459,11 @@ def finalize(infos):
     old.update(infos)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps({k: old[k] for k in ALL if k in old}, ensure_ascii=False, indent=1), encoding="utf-8")
-    (PACK / "pack.mcmeta").write_text(json.dumps({"pack": {
-        "description": "ModernWarfare - 26.3", "min_format": [97, 0], "max_format": [97, 1]}}, ensure_ascii=False, indent=2), encoding="utf-8")
+    # 形式の番号: 1.21.11=75 / 26.1=84 / 26.2=88 / 26.3=97 / 26.4=104。最大は、確かめた一番新しい版(26.4.1)に合わせる
+    (PACK / "pack.mcmeta").write_text(json.dumps({
+        "pack": {"description": "ModernWarfare - 1.21.11 - 26.4", "min_format": 75, "max_format": 104},
+        "overlays": {"entries": [{"directory": "mc1_21_11", "min_format": 75, "max_format": 83}]}}, ensure_ascii=False, indent=2), encoding="utf-8")
+    importlib.import_module("legacy").build()
     try:
         importlib.import_module("extras").build()
     except ModuleNotFoundError:

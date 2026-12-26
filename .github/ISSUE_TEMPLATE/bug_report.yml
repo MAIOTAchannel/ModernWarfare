@@ -22,7 +22,7 @@ body:
     id: version
     attributes:
       label: ModernWarfare version / 版
-      placeholder: 1.1.1
+      placeholder: 1.2.0
     validations:
       required: true
   - type: input
@@ -30,7 +30,7 @@ body:
     attributes:
       label: Server / サーバー
       description: The output of /version, and other plugins if relevant. / /version の結果と、関係しそうなほかのプラグイン。
-      placeholder: Spigot 26.3, Java 25
+      placeholder: Spigot 26.4, Java 25
     validations:
       required: true
   - type: textarea

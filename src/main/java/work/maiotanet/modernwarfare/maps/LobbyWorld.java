@@ -85,7 +85,7 @@ public final class LobbyWorld extends ChunkGenerator {
         void box(int x1, int y1, int z1, int x2, int y2, int z2, String state) {
             int ax = Math.max(x1 - x, 0), az = Math.max(z1 - z, 0), bx = Math.min(x2 - x, 15), bz = Math.min(z2 - z, 15);
             if (ax > bx || az > bz) return;
-            BlockData b = Bukkit.createBlockData("minecraft:" + state);
+            BlockData b = Bukkit.createBlockData("minecraft:" + Pal.known(state));
             d.setRegion(ax, y1, az, bx + 1, y2 + 1, bz + 1, b);
         }
 

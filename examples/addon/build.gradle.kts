@@ -1,7 +1,7 @@
 plugins { java }
 
 val mwGroup = providers.gradleProperty("mwGroup").getOrElse("com.github.MAIOTAchannel")
-val mwVersion = providers.gradleProperty("mwVersion").getOrElse("v1.1.1")
+val mwVersion = providers.gradleProperty("mwVersion").getOrElse("v1.2.0")
 
 repositories {
     if (mwGroup == "work.maiotanet") mavenLocal()       // ModernWarfare を自分で mvn install した場合 / after a local mvn install
@@ -11,11 +11,11 @@ repositories {
 }
 
 dependencies {
-    compileOnly("org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT")
+    compileOnly("org.spigotmc:spigot-api:1.21.11-R0.2-SNAPSHOT")
     compileOnly("$mwGroup:ModernWarfare:$mwVersion:api")
 }
 
 tasks.compileJava {
-    options.release = 25
+    options.release = 21
     options.encoding = "UTF-8"
 }

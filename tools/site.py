@@ -22,9 +22,9 @@ T = {
     "en": dict(
         other="ja", other_name="日本語", readme="README.md", api="docs/API.md", skip="Skip to content",
         docs="Docs", download="Download", maps="Maps", source="GitHub", nav="Main", docnav="Documentation pages", toc="On this page", prev="Previous", next="Next", menu="All docs pages",
-        title="ModernWarfare: 64 vs 64 battles for Spigot", meta="A Spigot 26.3 plugin for 64 vs 64 battles with 20 maps, 342 guns and 64 vehicles. Players join with an unmodified client.",
+        title="ModernWarfare: 64 vs 64 battles for Spigot", meta="A Spigot plugin (1.21.11, 26.1 to 26.4) for 64 vs 64 battles with 20 maps, 342 guns and 64 vehicles. Players join with an unmodified client.",
         head="64 vs 64 on your Spigot server", lead="Tanks, jets, 342 guns and seven flags to fight over. Players join with an unmodified client, and NPC soldiers fill the empty slots, so you can start a match alone.",
-        get=f"Download {VERSION}", start="Read the install guide", need="Spigot 26.3, Java 25. Free and open source (MIT).",
+        get=f"Download {VERSION}", start="Read the install guide", need="Spigot 1.21.11 (Java 21) or 26.1 to 26.4 (Java 25). Free and open source (MIT).",
         pick="Choose a map", flags="Flags", blue="Blue base", red="Red base",
         trailer="Watch it in action", trailer_text="77 seconds, recorded in the game. The guns, vehicles, sounds and maps are original work, sent to players as a server resource pack.", video="ModernWarfare.mp4", video_link="Download the 1080p trailer",
         play_head="How a match plays out", play=[
@@ -44,9 +44,9 @@ T = {
     "ja": dict(
         other="en", other_name="English", readme="README.ja.md", api="docs/API.ja.md", skip="本文へ移動",
         docs="Docs", download="ダウンロード", maps="マップ", source="GitHub", nav="メイン", docnav="Docs のページ", toc="このページの内容", prev="前へ", next="次へ", menu="Docs のページ一覧",
-        title="ModernWarfare: Spigot で遊ぶ64対64の近代戦", meta="64対64で戦う Spigot 26.3 用プラグイン。マップ20枚、銃342種、車両64種。クライアントの改造は要りません。",
+        title="ModernWarfare: Spigot で遊ぶ64対64の近代戦", meta="64対64で戦う Spigot 用プラグイン（1.21.11、26.1〜26.4）。マップ20枚、銃342種、車両64種。クライアントの改造は要りません。",
         head="Spigot で、64対64の近代戦", lead="戦車、戦闘機、342種の銃で、7つの拠点を奪い合います。参加する人のクライアントに改造は要りません。空いた枠は NPC が埋めるので、1人でも試合を始められます。",
-        get=f"{VERSION} をダウンロード", start="導入のしかたを読む", need="Spigot 26.3、Java 25。無料で使えます（MIT ライセンス）。",
+        get=f"{VERSION} をダウンロード", start="導入のしかたを読む", need="Spigot 1.21.11（Java 21）、または 26.1〜26.4（Java 25）。無料で使えます（MIT ライセンス）。",
         pick="マップを選ぶ", flags="拠点", blue="青軍の本拠地", red="赤軍の本拠地",
         trailer="動画で見る", trailer_text="ゲーム内で撮影した77秒の映像です。銃・車両・音・マップはすべて自作で、サーバーのリソースパックとして配られます。", video="ModernWarfare-ja.mp4", video_link="1080p の動画をダウンロード",
         play_head="試合の流れ", play=[

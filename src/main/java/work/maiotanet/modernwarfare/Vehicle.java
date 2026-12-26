@@ -888,7 +888,7 @@ public final class Vehicle {
             float dy = (float) (d.getLocation().getY() - root.getLocation().getY());
             Vector3f t = new Vector3f(q.pos).sub(0, dy, 0);
             Transformation old = d.getTransformation();
-            if (old.getTranslation().distanceSquared(t) < 1e-6 && Math.abs(old.getLeftRotation().dot(q.rot)) > 0.999999f && old.getScale().x > 0.0001f && old.getScale().x == (float) p.scale()) continue;
+            if (old.getTranslation().distanceSquared(t) < 1e-6 && Math.abs(dot(old.getLeftRotation(), q.rot)) > 0.999999f && old.getScale().x > 0.0001f && old.getScale().x == (float) p.scale()) continue;
             d.setInterpolationDelay(0);
             d.setInterpolationDuration(2);
             d.setTransformation(new Transformation(t, new Quaternionf(q.rot), new Vector3f((float) p.scale()), new Quaternionf()));
@@ -1027,4 +1027,7 @@ public final class Vehicle {
         a %= 360;
         return a >= 180 ? a - 360 : a < -180 ? a + 360 : a;
     }
+
+    /** Quaternionf#dot は、サーバーに入っている JOML の版(26.2 までと 26.3 から)で引数の型が違い、どちらかで動かなくなるので使わない */
+    static float dot(Quaternionf a, Quaternionf b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
 }
