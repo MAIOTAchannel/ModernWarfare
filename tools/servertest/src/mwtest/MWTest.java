@@ -164,7 +164,7 @@ public final class MWTest extends JavaPlugin {
         }, 40, 1);
         w = Bukkit.getWorlds().getFirst();
         Bukkit.getServerTickManager().setTickRate(60);      // 判定はすべて tick 数で行うので、3倍速で回す
-        w.setGameRule(GameRule.SPAWN_MOBS, false);
+        w.setGameRule((GameRule<Boolean>) org.bukkit.Registry.GAME_RULE.get(NamespacedKey.minecraft("spawn_mobs")), false);         // 定数の名前は Paper と違う
         w.setTime(18000);
         mw = Bukkit.getPluginManager().getPlugin("ModernWarfare");
         for (String s : new String[]{"vehicles", "items", "dogs", "ballistics", "throwables"}) try { getClass().getDeclaredField(s).set(this, call(mw, s)); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
@@ -252,6 +252,12 @@ public final class MWTest extends JavaPlugin {
         return new ClientInformation(language, d.viewDistance(), d.chatVisibility(), d.chatColors(), d.modelCustomisation(), d.mainHand(), d.textFilteringEnabled(), d.allowsListing(), d.particleStatus());
     }
     void join() { join(true); }
+    /** 退出させる。Paper は偽の接続を閉じても退出の処理を呼ばないので、残っていれば自分で呼ぶ */
+    static void quit(Player x) {
+        x.kickPlayer("bye");
+        if (Bukkit.getPlayer(x.getUniqueId()) == x) ((org.bukkit.craftbukkit.entity.CraftPlayer) x).getHandle().connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(net.minecraft.network.chat.Component.literal("bye")));
+    }
+
     void join(boolean field) {
         then(1, () -> {
             MinecraftServer srv = MinecraftServer.getServer();
@@ -327,6 +333,8 @@ public final class MWTest extends JavaPlugin {
                 d.remove();
             }
             check("全アイテムの生成・保存往復", bad == 0 && n > 60, n);
+            ItemStack gun = (ItemStack) call(items, "create", "m4a1"); call(items, "setAmmo", gun, 3); String parts = gun.getItemMeta().getAsComponentString();
+            check("弾数を変えても銃の部品が残る", parts.contains("attack_range") && (parts.contains("swing_animation={type: \"none\"") || parts.contains("attack_animation={type: \"none\"")) /* 26.3 で名前が変わった */ && parts.contains("can_destroy_blocks_in_creative"), parts.length());
         });
         List<Object> vs = new ArrayList<>();
         then(100, () -> {
@@ -397,7 +405,7 @@ public final class MWTest extends JavaPlugin {
         // 乗ったまま退出
         then(3, () -> { p.leaveVehicle(); clear(); a = spawn("armored_car", at(0, 0), 0); p.teleport(at(3, 0)); });
         then(6, () -> interact(box(a)));
-        then(5, () -> { check("装甲車に乗る", p.isInsideVehicle(), ""); int n = w.getEntitiesByClass(ArmorStand.class).size(); p.kickPlayer("bye"); check("退出後も車両は1台だけ残る", (boolean) call(a, "spawned") && w.getEntitiesByClass(ArmorStand.class).size() == n, n); sp = null; });
+        then(5, () -> { check("装甲車に乗る", p.isInsideVehicle(), ""); int n = w.getEntitiesByClass(ArmorStand.class).size(); quit(p); check("退出後も車両は1台だけ残る", (boolean) call(a, "spawned") && w.getEntitiesByClass(ArmorStand.class).size() == n, n); sp = null; });
     }
 
     // ---- 航空機・無人機
@@ -459,7 +467,7 @@ public final class MWTest extends JavaPlugin {
         then(5, () -> { a = spawn("ugv", at(3, 0), 0); });
         then(5, () -> interact(box(a)));
         then(5, () -> { check("無人車接続", p.isInsideVehicle(), ""); keys("w"); });
-        then(40, () -> { check("無人車が前進", loc(a).getZ() > 8, loc(a).getZ()); p.kickPlayer("bye"); check("操縦中に退出しても元の場所", p.getLocation().distance(l0) < 2 && w.getEntitiesByClass(Mannequin.class).isEmpty() && (boolean) call(a, "spawned"), p.getLocation().distance(l0)); sp = null; clear(); });
+        then(40, () -> { check("無人車が前進", loc(a).getZ() > 8, loc(a).getZ()); quit(p); check("操縦中に退出しても元の場所", p.getLocation().distance(l0) < 2 && w.getEntitiesByClass(Mannequin.class).isEmpty() && (boolean) call(a, "spawned"), p.getLocation().distance(l0)); sp = null; clear(); });
     }
 
     // ---- 個人火器
@@ -1477,7 +1485,7 @@ public final class MWTest extends JavaPlugin {
             call(game, "leaveParty", buddy);
             call(game, "createParty", buddy);
             call(game, "joinParty", rival, partyOf(buddy));
-            buddy.kickPlayer("bye");
+            quit(buddy);
         });
         then(10, () -> {
             check("抜けた分隊長の次の人が分隊長", partyOf(rival) != null && members(partyOf(rival)).equals(List.of(rival.getUniqueId())) && ((List<?>) get(game, "parties")).size() == 2, get(game, "parties"));
@@ -1495,7 +1503,7 @@ public final class MWTest extends JavaPlugin {
             p.getInventory().addItem(new ItemStack(Material.DIAMOND, 7));
             Bukkit.dispatchCommand(p, "mw lobby");
         });
-        then(5, () -> { check("待機中に抜ける", p.getWorld().getName().equals("mw_lobby") && saved(), ""); p.kickPlayer("bye"); sp = null; });
+        then(5, () -> { check("待機中に抜ける", p.getWorld().getName().equals("mw_lobby") && saved(), ""); quit(p); sp = null; });
         then(10, () -> { });
         join(false);
         then(10, () -> {
@@ -1774,7 +1782,7 @@ public final class MWTest extends JavaPlugin {
         }
         // 再起動の準備: 損傷した戦車と犬と地雷を残す
         then(5, () -> { a = spawn("tank", at(-20, 0), 45); call(a, "damageRaw", 300.0, null); dog = (Wolf) call(dogs, "create", at(-10, 5), p, null); dog.setSitting(true); call(throwables, "placeMine", p.getUniqueId(), at(-14, 12)); });
-        then(10, () -> { p.kickPlayer("bye"); sp = null; check("保存前", (int) call(vehicles, "size") == 1, ""); });
+        then(10, () -> { quit(p); sp = null; check("保存前", (int) call(vehicles, "size") == 1, ""); });
     }
 
     void phaseReload() {

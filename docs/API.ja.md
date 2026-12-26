@@ -21,7 +21,7 @@ repositories {
 
 dependencies {
     compileOnly("org.spigotmc:spigot-api:1.21.11-R0.2-SNAPSHOT")
-    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.2.0:api")
+    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.2.1:api")
 }
 ```
 
@@ -36,7 +36,7 @@ repositories {
 
 dependencies {
     compileOnly 'org.spigotmc:spigot-api:1.21.11-R0.2-SNAPSHOT'
-    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.2.0:api'
+    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.2.1:api'
 }
 ```
 
@@ -54,7 +54,7 @@ dependencies {
     <dependency>
         <groupId>com.github.MAIOTAchannel</groupId>
         <artifactId>ModernWarfare</artifactId>
-        <version>v1.2.0</version>
+        <version>v1.2.1</version>
         <classifier>api</classifier>
         <scope>provided</scope>
     </dependency>
@@ -63,7 +63,7 @@ dependencies {
 
 ### 手元でビルドして使う
 
-このリポジトリで `mvn install` を実行し、`work.maiotanet:ModernWarfare:1.2.0:api` を使います（Gradle では `mavenLocal()` を加える）。
+このリポジトリで `mvn install` を実行し、`work.maiotanet:ModernWarfare:1.2.1:api` を使います（Gradle では `mavenLocal()` を加える）。
 
 ### plugin.yml
 

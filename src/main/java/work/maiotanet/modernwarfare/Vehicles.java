@@ -441,7 +441,7 @@ public final class Vehicles implements Listener {
     public void onDamage(EntityDamageEvent e) {
         if (byEntity(e.getEntity()) != null) { e.setCancelled(true); return; }
         EntityDamageEvent.DamageCause c = e.getCause();
-        if (shielded.contains(e.getEntity().getUniqueId()) && (c == EntityDamageEvent.DamageCause.ENTITY_EXPLOSION || c == EntityDamageEvent.DamageCause.BLOCK_EXPLOSION)) { e.setCancelled(true); return; }
+        if (shielded.contains(e.getEntity().getUniqueId()) && Platform.explosion(e)) { e.setCancelled(true); return; }
         Vehicle v = riding(e.getEntity());
         if (v == null) return;
         if (c == EntityDamageEvent.DamageCause.VOID || c == EntityDamageEvent.DamageCause.KILL) return;

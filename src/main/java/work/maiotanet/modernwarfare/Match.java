@@ -978,8 +978,8 @@ final class Match {
                         m.setPersistent(false);
                         m.setGravity(false);
                         m.setImmovable(true);
-                        m.setHideDescription(true);
-                        m.setPlayerProfile(p.getPlayerProfile());
+                        Platform.hideDescription(m);
+                        Platform.skin(m, p);
                         m.getEquipment().setArmorContents(worn.getArmorContents());
                     }));
                 }

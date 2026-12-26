@@ -11,8 +11,6 @@ import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Pose;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.profile.PlayerProfile;
-import org.bukkit.profile.PlayerSkinPatch;
 import org.bukkit.util.Vector;
 
 import java.util.List;
@@ -119,14 +117,10 @@ final class Bot extends Fighter {
             m.setPersistent(false);
             m.setGravity(false);
             m.setImmovable(true);
-            m.setHideDescription(true);
+            Platform.hideDescription(m);
             m.setSilent(false);
             m.setCanPickupItems(false);
-            PlayerProfile p = plugin.getServer().createPlayerProfile(id, "mw_soldier");
-            PlayerSkinPatch s = p.getSkinPatch();
-            s.setTexturePatch(plugin.key("entity/soldier/" + side.name().toLowerCase() + "_" + kit.name().toLowerCase()));
-            p.setSkinPatch(s);
-            m.setPlayerProfile(p);
+            Platform.skin(m, id, "mw_soldier", plugin.key("entity/soldier/" + side.name().toLowerCase() + "_" + kit.name().toLowerCase()));
             m.setCustomName(Lang.server(() -> side.chat + name + ChatColor.GRAY + " [" + kit.label() + "]"));       // 名札は皆が見るのでサーバーの言語
             m.setCustomNameVisible(true);
             m.addScoreboardTag("mw_bot");

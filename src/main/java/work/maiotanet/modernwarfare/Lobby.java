@@ -4,7 +4,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Color;
 import org.bukkit.GameMode;
-import org.bukkit.GameRule;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.SoundCategory;
@@ -36,8 +35,6 @@ import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
-import org.bukkit.profile.PlayerProfile;
-import org.bukkit.profile.PlayerSkinPatch;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -87,17 +84,17 @@ final class Lobby implements Listener {
 
     private boolean open() {
         if (world != null) return true;
-        java.io.File dir = new java.io.File(Bukkit.getWorldContainer(), NAME);
+        java.io.File main = Bukkit.getWorlds().getFirst().getWorldFolder();
+        java.io.File dir = new java.io.File(main.getName().equals("overworld") ? main.getParentFile() : Bukkit.getWorldContainer(), NAME);       // Paper の 26.1 以降は world/dimensions/minecraft/ に並べて置く
         renew(dir);
         world = new WorldCreator(NAME).environment(World.Environment.NORMAL).generator(new LobbyWorld()).generateStructures(false).seed(1).createWorld();
         if (world == null) return false;
         try { java.nio.file.Files.writeString(new java.io.File(dir, "mw_layout.txt").toPath(), LAYOUT); } catch (java.io.IOException e) { plugin.getLogger().warning(Lang.t("log.game.lobby-version", e.getMessage())); }
         world.setAutoSave(false);
-        for (GameRule<Boolean> r : List.of(GameRule.SPAWN_MOBS, GameRule.ADVANCE_TIME, GameRule.ADVANCE_WEATHER, GameRule.LOCATOR_BAR, GameRule.SHOW_ADVANCEMENT_MESSAGES, GameRule.RAIDS,
-                GameRule.MOB_GRIEFING, GameRule.SPAWN_WANDERING_TRADERS, GameRule.SPAWN_PATROLS, GameRule.SPAWN_PHANTOMS)) world.setGameRule(r, false);
-        world.setGameRule(GameRule.KEEP_INVENTORY, true);
-        world.setGameRule(GameRule.IMMEDIATE_RESPAWN, true);
-        world.setGameRule(GameRule.RANDOM_TICK_SPEED, 0);
+        Platform.off(world, "spawn_mobs", "advance_time", "advance_weather", "locator_bar", "show_advancement_messages", "raids", "mob_griefing", "spawn_wandering_traders", "spawn_patrols", "spawn_phantoms");
+        Platform.rule(world, "keep_inventory", true);
+        Platform.rule(world, "immediate_respawn", true);
+        Platform.rule(world, "random_tick_speed", 0);
         world.setTime(5000);
         world.setStorm(false);
         for (int x = -28; x <= 76; x += 16) for (int z = -32; z <= 120; z += 16) world.addPluginChunkTicket(x >> 4, z >> 4, plugin);      // 標的が消えないよう読み込んだままにする
@@ -339,13 +336,9 @@ final class Lobby implements Listener {
                 m.setPersistent(false);
                 m.setGravity(false);
                 m.setImmovable(true);
-                m.setHideDescription(true);
+                Platform.hideDescription(m);
                 m.setCustomNameVisible(false);
-                PlayerProfile f = Bukkit.createPlayerProfile(UUID.randomUUID(), "mw_target");
-                PlayerSkinPatch s = f.getSkinPatch();
-                s.setTexturePatch(plugin.key("entity/soldier/red_assault"));
-                f.setSkinPatch(s);
-                m.setPlayerProfile(f);
+                Platform.skin(m, UUID.randomUUID(), "mw_target", plugin.key("entity/soldier/red_assault"));
                 m.addScoreboardTag("mw_target");
             });
         }
