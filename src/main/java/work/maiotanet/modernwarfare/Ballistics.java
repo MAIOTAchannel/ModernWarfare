@@ -309,7 +309,7 @@ public final class Ballistics implements Listener {
     /** 大口径の砲弾の爆風は、歩兵への威力を上げる */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onBlast(org.bukkit.event.entity.EntityDamageEvent e) {
-        if (own && blast != 1 && (e.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_EXPLOSION || e.getCause() == org.bukkit.event.entity.EntityDamageEvent.DamageCause.BLOCK_EXPLOSION)) e.setDamage(e.getDamage() * blast);
+        if (own && blast != 1 && Platform.explosion(e)) e.setDamage(e.getDamage() * blast);
     }
 
     void hurt(LivingEntity e, Vector at, Defs.Weapon w, Entity shooter, double times) {

@@ -9,7 +9,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <mw.group>com.github.MAIOTAchannel</mw.group>
-        <mw.version>v1.2.0</mw.version>
+        <mw.version>v1.2.1</mw.version>
     </properties>
     <repositories>
         <repository>

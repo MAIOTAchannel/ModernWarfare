@@ -10,9 +10,10 @@ VER=${MW_SERVER:-26.3}; R=run; [ "$VER" = 26.3 ] || R=run/$VER
 JDK=/c/tools/jdk-25.0.4+7/bin; RUNJDK=$JDK; [[ "$VER" = 1.21* ]] && RUNJDK="/c/Program Files/Java/jdk-21.0.10/bin"
 [ -n "$MW_JDK" ] && RUNJDK="$MW_JDK/bin"
 B=build/servertest_$VER; SERVER=$(cygpath -w "$PWD/run/spigot-$VER.jar"); mkdir -p $R
-[ -d $R/bundle ] || unzip -qo "run/spigot-$VER.jar" -d $R/bundle
-case $VER in 1.21*) COMPAT=1.21.11;; 26.1*|26.2*) COMPAT=26.1;; *) COMPAT=26.3;; esac
-CP=$(find $R/bundle -name "*.jar" $([ $COMPAT = 1.21.11 ] && echo '-not -name spigot-1*') | while read f; do cygpath -w "$f"; done | paste -sd';')
+PAPER=; case $VER in paper-*) PAPER=$PWD/$R/base; SERVER=$(cygpath -w "$(ls $PAPER/paper-*.jar)");; esac      # Paper は run/paper-<版>/base/ に、一度起動した物(jar、cache、versions、libraries)を置き、検査は同じ版の Spigot でコンパイルする(先に MW_SERVER=<版> で一度流しておく)
+[ -n "$PAPER" ] || [ -d $R/bundle ] || unzip -qo "run/spigot-$VER.jar" -d $R/bundle
+case ${VER#paper-} in 1.21*) COMPAT=1.21.11;; 26.1*|26.2*) COMPAT=26.1;; *) COMPAT=26.3;; esac
+CP=$(find $([ -n "$PAPER" ] && echo run/${VER#paper-}/bundle || echo $R/bundle) -name "*.jar" $([ $COMPAT = 1.21.11 ] && echo '-not -name spigot-1*') | while read f; do cygpath -w "$f"; done | paste -sd';')
 rm -rf $B ${B}_src;  mkdir -p $B ${B}_src
 cp tools/servertest/src/mwtest/*.java tools/servertest/compat/$COMPAT/*.java ${B}_src/
 if [ $COMPAT = 1.21.11 ]; then       # サーバー内部の名前が違うので、元の名前に直した jar でコンパイルし、できたクラスの名前を Spigot のものへ戻す(BuildTools で作った ~/.m2 の対応表を使う)
@@ -35,7 +36,7 @@ fi
 # 見本のアドオン(examples/addon)。公開 API の jar だけでコンパイルできることも確かめる
 if [[ " $* " = *" api "* ]]; then
   rm -rf ${B}_addon && mkdir -p ${B}_addon
-  $JDK/javac.exe --release 21 -nowarn -encoding UTF-8 -d ${B}_addon -cp "$(ls target/ModernWarfare-*-api.jar);$(find $R/bundle -name "spigot-api*.jar" | while read f; do cygpath -w "$f"; done);$CP" examples/addon/src/main/java/example/addon/*.java || { echo "見本のアドオンのコンパイルに失敗"; exit 1; }
+  $JDK/javac.exe --release 21 -nowarn -encoding UTF-8 -d ${B}_addon -cp "$(ls target/ModernWarfare-*-api.jar);$(find run/1.21.11/bundle run/bundle -name "spigot-api*.jar" | head -1 | while read f; do cygpath -w "$f"; done);$CP" examples/addon/src/main/java/example/addon/*.java || { echo "見本のアドオンのコンパイルに失敗"; exit 1; }
   cp examples/addon/src/main/resources/*.yml ${B}_addon/ && $JDK/jar.exe cf ${B}_addon.jar -C ${B}_addon .
 fi
 one() {
@@ -63,7 +64,7 @@ one() {
   if [ "$ph" = auto ]; then start reload "$d"; fi
 }
 start() {
-  (cd "$2" && timeout ${MW_TIMEOUT:-230} "$RUNJDK/java.exe" -Xmx1200M -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dmwtest="$1" -DIReallyKnowWhatIAmDoingISwear=true -jar "$SERVER" nogui < /dev/null > "../$1.log" 2>&1) || true
+  (cd "$2" && timeout ${MW_TIMEOUT:-230} "$RUNJDK/java.exe" -Xmx1200M -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dmwtest="$1" -DIReallyKnowWhatIAmDoingISwear=true ${PAPER:+"-DbundlerRepoDir=$(cygpath -w "$PAPER")"} -jar "$SERVER" nogui < /dev/null > "../$1.log" 2>&1) || true
 }
 [ -f "$MW" ] || { echo "先に build.cmd"; exit 1; }
 p=${MW_PORT:-25601}

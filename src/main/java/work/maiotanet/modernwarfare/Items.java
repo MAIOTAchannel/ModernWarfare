@@ -23,10 +23,7 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.components.AttackRangeComponent;
 import org.bukkit.inventory.meta.components.CustomModelDataComponent;
-import org.bukkit.inventory.meta.components.SwingAnimationComponent;
-import org.bukkit.inventory.meta.components.ToolComponent;
 import org.bukkit.inventory.meta.components.EquippableComponent;
 import org.bukkit.inventory.meta.components.UseCooldownComponent;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -74,11 +71,12 @@ public final class Items implements Listener {
         switch (d.type()) {
             case "gun" -> {
                 m.getPersistentDataContainer().set(ammoKey, PersistentDataType.INTEGER, plugin.defs().weapons.get(id).mag());
-                gunComponents(m);
+                gunAttributes(m);
                 speed(m, id, -d.data().getDouble("slow"), EquipmentSlotGroup.MAINHAND);
                 look(m, 0);
                 m.setLore(lore(d, m));
                 st.setItemMeta(m);
+                Platform.gun(st, 64);          // 最短 64 = 手前の生き物を選ばず、その奥のブロックを指す
                 String optic = d.data().getString("class", "").equals("marksman") ? "acog" : "sniper_scope";
                 Defs.Attachment o = plugin.defs().attachments.get(optic);
                 if (d.data().contains("scope") && o != null && plugin.defs().fits(id, o)) attach(st, "optic", optic);     // 狙撃銃は照準器付きで渡す
@@ -239,22 +237,7 @@ public final class Items implements Listener {
     }
 
     /** 左クリックの長押しを検知できるようにする: 遠くのブロックまで「採掘中」として腕振りが送られ続ける。壊れはしない */
-    private void gunComponents(ItemMeta m) {
-        AttackRangeComponent r = m.getAttackRange();        // 最短 64 = 手前の生き物を選ばず、その奥のブロックを指す
-        r.setMinReach(64);
-        r.setMaxReach(64);
-        r.setMinCreativeReach(64);
-        r.setMaxCreativeReach(64);
-        r.setHitboxMargin(0);
-        m.setAttackRange(r);
-        SwingAnimationComponent sw = m.getSwingAnimation();
-        sw.setType(SwingAnimationComponent.Type.NONE);
-        m.setSwingAnimation(sw);
-        ToolComponent t = m.getTool();
-        t.setDefaultMiningSpeed(0);
-        t.setDamagePerBlock(0);
-        t.setCanDestroyBlocksInCreative(false);
-        m.setTool(t);
+    private void gunAttributes(ItemMeta m) {
         add(m, Attribute.ATTACK_SPEED, "gun_steady", 1000, EquipmentSlotGroup.MAINHAND);        // 左クリックのたびに銃が画面の下へ沈むのを防ぐ
         add(m, Attribute.BLOCK_INTERACTION_RANGE, "gun_range", 60, EquipmentSlotGroup.MAINHAND);
         m.addAttributeModifier(Attribute.BLOCK_BREAK_SPEED, new AttributeModifier(plugin.key("gun_break"), -1, AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.MAINHAND));

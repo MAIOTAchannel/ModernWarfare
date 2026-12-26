@@ -3,7 +3,6 @@ package work.maiotanet.modernwarfare;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.GameMode;
-import org.bukkit.GameRule;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
@@ -135,12 +134,11 @@ public final class Game implements Listener {
         if (w == null) { host.sendMessage(ChatColor.RED + Lang.t("game.world-failed")); return; }
         w.setAutoSave(false);
         Nms.tracking(w, 160);
-        for (GameRule<Boolean> r : List.of(GameRule.SPAWN_MOBS, GameRule.ADVANCE_TIME, GameRule.ADVANCE_WEATHER, GameRule.NATURAL_HEALTH_REGENERATION, GameRule.LOCATOR_BAR,
-                GameRule.SHOW_ADVANCEMENT_MESSAGES, GameRule.RAIDS, GameRule.MOB_GRIEFING, GameRule.SPAWN_WANDERING_TRADERS, GameRule.SPAWN_PATROLS, GameRule.SPAWN_PHANTOMS)) w.setGameRule(r, false);
-        w.setGameRule(GameRule.IMMEDIATE_RESPAWN, true);
-        w.setGameRule(GameRule.KEEP_INVENTORY, true);
-        w.setGameRule(GameRule.RANDOM_TICK_SPEED, 0);
-        w.setGameRule(GameRule.MAX_ENTITY_CRAMMING, 0);        // 味方が密集しても押しつぶされない
+        Platform.off(w, "spawn_mobs", "advance_time", "advance_weather", "natural_health_regeneration", "locator_bar", "show_advancement_messages", "raids", "mob_griefing", "spawn_wandering_traders", "spawn_patrols", "spawn_phantoms");
+        Platform.rule(w, "immediate_respawn", true);
+        Platform.rule(w, "keep_inventory", true);
+        Platform.rule(w, "random_tick_speed", 0);
+        Platform.rule(w, "max_entity_cramming", 0);        // 味方が密集しても押しつぶされない
         w.setTime(map.time());
         w.setStorm(map.storm());
         match = new Match(plugin, this, map, mode, size, w, g);

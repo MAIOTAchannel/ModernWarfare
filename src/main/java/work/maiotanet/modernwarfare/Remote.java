@@ -72,10 +72,10 @@ final class Remote implements Listener {
         writeHome(p, home);
         Mannequin body = home.getWorld().spawn(home, Mannequin.class, m -> {
             m.setPersistent(false);
-            m.setPlayerProfile(p.getPlayerProfile());
+            Platform.skin(m, p);
             m.setCustomName(p.getName());
             m.setCustomNameVisible(true);
-            m.setHideDescription(true);
+            Platform.hideDescription(m);
             m.getEquipment().setArmorContents(p.getInventory().getArmorContents());
             m.getEquipment().setItemInMainHand(p.getInventory().getItemInMainHand());
             m.setHealth(Math.min(m.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue(), Math.max(1, p.getHealth())));

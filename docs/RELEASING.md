@@ -16,7 +16,7 @@
    python tools/lang.py check
    bash tools/servertest/run.sh lang api        # 変えた所に合わせて段階を選ぶ。メモリに合わせて2つずつ
    ```
-   ほかの版のサーバーで試すときは、`run/spigot-<版>.jar` を置いて `MW_SERVER=<版>` を付ける(1.21.11、26.1.2、26.2、26.4.1 で確認済み。1.21.11 は `run/1.21.11/remap/` に名前の対応表も要る)
+   ほかの版のサーバーで試すときは、`run/spigot-<版>.jar` を置いて `MW_SERVER=<版>` を付ける(1.21.11、26.1.2、26.2、26.4.1 で確認済み。1.21.11 は `run/1.21.11/remap/` に名前の対応表も要る。Paper は `MW_SERVER=paper-26.2`。置き方は run.sh の中の説明を見る)
 3. `develop` から `main` への Pull Request を開く。配布用の jar とリソースパックがビルドできるかが試される(公開はされない)
 4. 検査が通ったら、マージコミットでマージする。あとは自動で進む
    - ビルド → タグ `v<版>` と GitHub リリース(jar とリソースパック) → JitPack の API → サイトと Docs の更新
