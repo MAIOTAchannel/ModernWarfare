@@ -1,6 +1,7 @@
 package work.maiotanet.modernwarfare.maps;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
 
 import java.util.Map;
@@ -111,12 +112,49 @@ final class Pal {
         return r;
     }
 
+    /** 26.3 より前のサーバーに無いブロックを、形が同じで色の近い物に替える。形が同じなので、歩ける所や当たり判定は変わらない */
+    static String known(String s) {
+        String n = base(s);
+        if (Material.matchMaterial(n) != null) return s;
+        String to = switch (n) {
+            case "orange_poplar_leaves" -> "acacia_leaves";
+            case "red_poplar_leaves" -> "mangrove_leaves";
+            case "yellow_poplar_leaves" -> "birch_leaves";
+            case "red_shrub" -> "dead_bush";
+            case "sulfur" -> "yellow_terracotta";
+            default -> {
+                int i = n.lastIndexOf('_');
+                String shape = i < 0 ? "" : n.substring(i), body = i < 0 ? n : n.substring(0, i);
+                if (n.startsWith("poplar_")) yield "birch" + n.substring(6);
+                if (!shape.equals("_slab") && !shape.equals("_stairs")) yield n;
+                yield switch (body.replaceFirst("_(wool|concrete)$", "")) {
+                    case "white" -> "smooth_quartz";
+                    case "light_gray" -> "andesite";
+                    case "gray" -> "deepslate_tile";
+                    case "black" -> "polished_blackstone";
+                    case "brown" -> "dark_oak";
+                    case "red" -> "mangrove";
+                    case "orange" -> "acacia";
+                    case "yellow" -> "bamboo";
+                    case "lime", "green" -> "mossy_cobblestone";
+                    case "cyan" -> "warped";
+                    case "light_blue" -> "prismarine_brick";
+                    case "blue" -> "dark_prismarine";
+                    case "purple", "magenta" -> "purpur";
+                    case "pink" -> "cherry";
+                    default -> body;
+                } + shape;
+            }
+        };
+        return to + s.substring(n.length());
+    }
+
     static BlockData data(short id) {
         BlockData d = DATA[id];
         if (d == null) {
             String s = NAMES[id];
             if (s.contains("_leaves")) s += "[persistent=true]";
-            DATA[id] = d = Bukkit.createBlockData("minecraft:" + s);
+            DATA[id] = d = Bukkit.createBlockData("minecraft:" + known(s));
         }
         return d;
     }

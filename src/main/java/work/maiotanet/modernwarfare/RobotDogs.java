@@ -163,7 +163,7 @@ public final class RobotDogs implements Listener {
             ItemDisplay x = d.parts.get(p.name());
             pos.y -= (float) (x.getLocation().getY() - l.getY());
             Transformation old = x.getTransformation();
-            if (old.getScale().x == (float) p.scale() && old.getTranslation().distanceSquared(pos) < 1e-6 && Math.abs(old.getLeftRotation().dot(rot)) > 0.99999f) continue;
+            if (old.getScale().x == (float) p.scale() && old.getTranslation().distanceSquared(pos) < 1e-6 && Math.abs(Vehicle.dot(old.getLeftRotation(), rot)) > 0.99999f) continue;
             x.setInterpolationDelay(0);
             x.setTransformation(new Transformation(pos, rot, new Vector3f((float) p.scale()), new Quaternionf()));
         }

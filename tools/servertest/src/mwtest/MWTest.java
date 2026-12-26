@@ -278,10 +278,10 @@ public final class MWTest extends JavaPlugin {
     /** 本物のクライアントと同じく、サーバーからの位置変更に応答する */
     void ackTeleport() throws ReflectiveOperationException { ackTeleport(sp); }
     void ackTeleport(ServerPlayer sp) throws ReflectiveOperationException {
-        Field pos = ServerGamePacketListenerImpl.class.getDeclaredField("awaitingPositionFromClient"), id = ServerGamePacketListenerImpl.class.getDeclaredField("awaitingTeleport");
+        Field pos = ServerGamePacketListenerImpl.class.getDeclaredField(Compat.AWAITING_POSITION), id = ServerGamePacketListenerImpl.class.getDeclaredField(Compat.AWAITING_TELEPORT);
         pos.setAccessible(true); id.setAccessible(true);
         Vec3 v = (Vec3) pos.get(sp.connection);
-        if (v != null) sp.connection.handleAcceptTeleportPacket(new ServerboundAcceptTeleportationPacket(id.getInt(sp.connection), v.x, v.y, v.z, sp.getYRot(), sp.getXRot()));
+        if (v != null) Compat.ackTeleport(sp, id.getInt(sp.connection), v);
     }
     int ammo() { return (int) call(items, "ammo", p.getInventory().getItemInMainHand()); }
     int pose(int slot) {
@@ -291,17 +291,9 @@ public final class MWTest extends JavaPlugin {
         return f.size() > 2 && f.get(2) ? 3 : f.size() > 1 && f.get(1) ? 2 : !f.isEmpty() && f.get(0) ? 1 : 0;
     }
     int seq;
-    void use() { sp.connection.handleUseItem(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, ++seq, sp.getYRot(), sp.getXRot())); }
-    void punch() { sp.connection.handlePunch(punchPacket()); }
-    static ServerboundPunchPacket punchPacket() {
-        try {
-            var c = ServerboundPunchPacket.class.getDeclaredConstructors();
-            for (var k : c) if (k.getParameterCount() == 0) { k.setAccessible(true); return (ServerboundPunchPacket) k.newInstance(); }
-            for (Field f : ServerboundPunchPacket.class.getDeclaredFields()) if (f.getType() == ServerboundPunchPacket.class) { f.setAccessible(true); return (ServerboundPunchPacket) f.get(null); }
-        } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
-        throw new IllegalStateException("punch");
-    }
-    void interact(Entity e) { sp.connection.handleInteract(new ServerboundInteractPacket(e.getEntityId(), InteractionHand.MAIN_HAND, new Vec3(0, .5, 0), p.isSneaking())); }
+    void use() { sp.connection.handleUseItem(Compat.use(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, ++seq, sp.getYRot(), sp.getXRot()))); }
+    void punch() { Compat.punch(sp); }
+    void interact(Entity e) { Compat.interact(sp, ((org.bukkit.craftbukkit.entity.CraftEntity) e).getHandle(), p.isSneaking()); }
     void swap() { sp.connection.handlePlayerAction(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN)); }
     void keys(String k) {
         sp.connection.handlePlayerInput(new ServerboundPlayerInputPacket(new Input(k.contains("w"), k.contains("s"), k.contains("a"), k.contains("d"), k.contains("_"), k.contains("^"), k.contains("+"))));
@@ -328,7 +320,8 @@ public final class MWTest extends JavaPlugin {
                 org.bukkit.configuration.file.YamlConfiguration yc = new org.bukkit.configuration.file.YamlConfiguration();
                 yc.set("i", s);
                 try { yc.loadFromString(yc.saveToString()); } catch (Exception e) { throw new RuntimeException(e); }
-                if (!s.equals(yc.getItemStack("i"))) { bad++; getLogger().info("往復不一致 " + k); }
+                org.bukkit.configuration.file.YamlConfiguration again = new org.bukkit.configuration.file.YamlConfiguration(); again.set("i", yc.getItemStack("i"));       // 26.1 までの振り方の部品は equals を持たないので、保存した中身で比べる
+                if (!yc.saveToString().equals(again.saveToString()) || yc.getItemStack("i") == null) { if (bad++ < 3) getLogger().info("往復不一致 " + k + "\n" + s + "\n" + yc.getItemStack("i")); }
                 Item d = w.dropItem(at(3, 3), s);
                 if (!k.equals(call(items, "id", d.getItemStack()))) bad++;
                 d.remove();
@@ -1274,7 +1267,7 @@ public final class MWTest extends JavaPlugin {
     }
     FakeConnection client(Player x) {
         try {
-            Field f = net.minecraft.server.network.ServerCommonPacketListenerImpl.class.getDeclaredField("connection");
+            Field f = net.minecraft.server.network.ServerCommonPacketListenerImpl.class.getDeclaredField(Compat.CONNECTION);
             f.setAccessible(true);
             return (FakeConnection) f.get(((org.bukkit.craftbukkit.entity.CraftPlayer) x).getHandle().connection);
         } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }

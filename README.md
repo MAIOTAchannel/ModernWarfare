@@ -24,12 +24,12 @@ A Spigot plugin for large **64 vs 64** battles that players can join with an unm
 
 ---
 
-For Spigot **26.3** (Java 25). It adds modern vehicles, aircraft, emplacements, small arms, gear and next-generation weapons, plus a match mode with NPC soldiers.
+For Spigot **1.21.11 and 26.1 to 26.4** (Java 21 or later for 1.21.11, Java 25 for 26.1 and later). It adds modern vehicles, aircraft, emplacements, small arms, gear and next-generation weapons, plus a match mode with NPC soldiers.
 All 3D models and textures, the 72 sound effects, the soldier skins and the match maps are original work. The resource pack is bundled with the plugin, and no client mods are needed.
 
 ## Installation
 
-1. Put `ModernWarfare-1.1.1.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
+1. Put `ModernWarfare-1.2.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
 2. Players are sent the resource pack automatically when they join. The built-in pack server uses **TCP 8163**, so open that port too on a public server.
 3. If you cannot open the port, host the pack elsewhere and set its URL as `resource-pack.url` in `plugins/ModernWarfare/config.yml`.
    The pack itself is `ModernWarfare-ResourcePack.zip` in Releases.

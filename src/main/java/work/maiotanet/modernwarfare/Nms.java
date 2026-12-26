@@ -19,11 +19,43 @@ final class Nms {
     private static Constructor<?> titleTimes, titleText;
     private static boolean noTitle;
 
+    /** 1.21.11 の Spigot だけは、サーバー内部の名前が元の名前(26.1 以降と Paper)と違う。{元の名前, Spigot の名前} */
+    private static final java.util.Map<String, String> OLD = spigotNames() ? java.util.Map.ofEntries(
+            java.util.Map.entry("net.minecraft.network.chat.Component", "net.minecraft.network.chat.IChatBaseComponent"),
+            java.util.Map.entry("net.minecraft.network.chat.RemoteChatSession$Data", "net.minecraft.network.chat.RemoteChatSession$a"),
+            java.util.Map.entry("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Action", "net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$a"),
+            java.util.Map.entry("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Entry", "net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$b"),
+            java.util.Map.entry("net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket", "net.minecraft.network.protocol.game.PacketPlayOutEntityMetadata"),
+            java.util.Map.entry("net.minecraft.network.protocol.game.ClientboundSetObjectivePacket", "net.minecraft.network.protocol.game.PacketPlayOutScoreboardObjective"),
+            java.util.Map.entry("net.minecraft.network.protocol.game.ClientboundSetScorePacket", "net.minecraft.network.protocol.game.PacketPlayOutScoreboardScore"),
+            java.util.Map.entry("net.minecraft.network.protocol.game.ServerboundClientCommandPacket", "net.minecraft.network.protocol.game.PacketPlayInClientCommand"),
+            java.util.Map.entry("net.minecraft.network.protocol.game.ServerboundClientCommandPacket$Action", "net.minecraft.network.protocol.game.PacketPlayInClientCommand$EnumClientCommand"),
+            java.util.Map.entry("net.minecraft.network.syncher.EntityDataAccessor", "net.minecraft.network.syncher.DataWatcherObject"),
+            java.util.Map.entry("net.minecraft.network.syncher.SynchedEntityData$DataValue", "net.minecraft.network.syncher.DataWatcher$c"),
+            java.util.Map.entry("net.minecraft.world.entity.Pose", "net.minecraft.world.entity.EntityPose"),
+            java.util.Map.entry("net.minecraft.world.level.GameType", "net.minecraft.world.level.EnumGamemode"),
+            java.util.Map.entry("net.minecraft.world.scores.Objective", "net.minecraft.world.scores.ScoreboardObjective"),
+            java.util.Map.entry("net.minecraft.world.scores.criteria.ObjectiveCriteria", "net.minecraft.world.scores.criteria.IScoreboardCriteria"),
+            java.util.Map.entry("net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType", "net.minecraft.world.scores.criteria.IScoreboardCriteria$EnumScoreboardHealthDisplay"),
+            java.util.Map.entry("connection", "g"), java.util.Map.entry("send", "b"), java.util.Map.entry("handleClientCommand", "a"), java.util.Map.entry("INSTANCE", "a"),
+            java.util.Map.entry("DUMMY", "c"), java.util.Map.entry("entries", "c"), java.util.Map.entry("create", "a"), java.util.Map.entry("DATA_POSE", "aE"),
+            java.util.Map.entry("getGameProfile", "gI")) : java.util.Map.of();
+
+    private static boolean spigotNames() {
+        try { Class.forName("net.minecraft.server.level.EntityPlayer"); return true; } catch (ClassNotFoundException e) { return false; }
+    }
+
+    private static String name(String n) { return OLD.getOrDefault(n, n); }
+    private static Class<?> type(String n) throws ClassNotFoundException { return Class.forName(name(n)); }
+    /** 列挙の値。フィールドの名前は変わっていても、値の名前は元のまま */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Object constant(Class<?> c, String n) { return Enum.valueOf((Class) c, n); }
+
     private Nms() {}
 
     private static void send(Player p, Object... packets) throws ReflectiveOperationException {
-        Object h = p.getClass().getMethod("getHandle").invoke(p), c = h.getClass().getField("connection").get(h);
-        Method m = c.getClass().getMethod("send", Class.forName("net.minecraft.network.protocol.Packet"));
+        Object h = p.getClass().getMethod("getHandle").invoke(p), c = h.getClass().getField(name("connection")).get(h);
+        Method m = c.getClass().getMethod(name("send"), type("net.minecraft.network.protocol.Packet"));
         for (Object k : packets) m.invoke(c, k);
     }
 
@@ -50,10 +82,10 @@ final class Nms {
         if (noScore) return;
         try {
             if (score == null) {
-                Class<?> format = Class.forName("net.minecraft.network.chat.numbers.BlankFormat");
-                blank = format.getField("INSTANCE").get(null);
+                Class<?> format = type("net.minecraft.network.chat.numbers.BlankFormat");
+                blank = format.getField(name("INSTANCE")).get(null);
                 text = Class.forName(p.getServer().getClass().getPackageName() + ".util.CraftChatMessage").getMethod("fromString", String.class);
-                score = Class.forName("net.minecraft.network.protocol.game.ClientboundSetScorePacket").getConstructor(String.class, String.class, int.class, java.util.Optional.class, java.util.Optional.class);
+                score = type("net.minecraft.network.protocol.game.ClientboundSetScorePacket").getConstructor(String.class, String.class, int.class, java.util.Optional.class, java.util.Optional.class);
             }
             for (int i = 0; i < now.size(); i++) {
                 if (i < old.size() && old.get(i).equals(now.get(i))) continue;
@@ -76,14 +108,14 @@ final class Nms {
         if (noObjective) return;
         try {
             if (objective == null) {
-                Class<?> sb = Class.forName("net.minecraft.world.scores.Scoreboard"), crit = Class.forName("net.minecraft.world.scores.criteria.ObjectiveCriteria"),
-                        render = Class.forName(crit.getName() + "$RenderType"), comp = Class.forName("net.minecraft.network.chat.Component"),
-                        format = Class.forName("net.minecraft.network.chat.numbers.NumberFormat"), type = Class.forName("net.minecraft.world.scores.Objective");
+                Class<?> sb = type("net.minecraft.world.scores.Scoreboard"), crit = type("net.minecraft.world.scores.criteria.ObjectiveCriteria"),
+                        render = type("net.minecraft.world.scores.criteria.ObjectiveCriteria$RenderType"), comp = type("net.minecraft.network.chat.Component"),
+                        format = type("net.minecraft.network.chat.numbers.NumberFormat"), type = type("net.minecraft.world.scores.Objective");
                 board = sb.getConstructor();
-                dummy = crit.getField("DUMMY").get(null);
+                dummy = crit.getField(name("DUMMY")).get(null);
                 integer = render.getEnumConstants()[0];
                 legacy = Class.forName(p.getServer().getClass().getPackageName() + ".util.CraftChatMessage").getMethod("fromString", String.class);
-                objectivePacket = Class.forName("net.minecraft.network.protocol.game.ClientboundSetObjectivePacket").getConstructor(type, int.class);
+                objectivePacket = type("net.minecraft.network.protocol.game.ClientboundSetObjectivePacket").getConstructor(type, int.class);
                 objective = type.getConstructor(sb, String.class, crit, comp, render, boolean.class, format);
             }
             Object o = objective.newInstance(board.newInstance(), name, dummy, ((Object[]) legacy.invoke(null, title))[0], integer, false, null);
@@ -98,9 +130,9 @@ final class Nms {
     static void title(Player p, String text) {
         if (!noTitle) try {
             if (json == null) {
-                Class<?> comp = Class.forName("net.minecraft.network.chat.Component");
-                titleTimes = Class.forName("net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket").getConstructor(int.class, int.class, int.class);
-                titleText = Class.forName("net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket").getConstructor(comp);
+                Class<?> comp = type("net.minecraft.network.chat.Component");
+                titleTimes = type("net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket").getConstructor(int.class, int.class, int.class);
+                titleText = type("net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket").getConstructor(comp);
                 json = Class.forName(p.getServer().getClass().getPackageName() + ".util.CraftChatMessage").getMethod("fromJSON", String.class);
             }
             Object c = json.invoke(null, "{\"text\":\"" + text + "\",\"color\":\"white\",\"shadow_color\":0}");
@@ -122,19 +154,19 @@ final class Nms {
 
     private static void tabInit(Player p) throws ReflectiveOperationException {
         if (infoRemove != null) return;
-        Class<?> packet = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket"), profile = Class.forName("com.mojang.authlib.GameProfile"),
-                props = Class.forName("com.mojang.authlib.properties.PropertyMap"), type = Class.forName("net.minecraft.world.level.GameType"), comp = Class.forName("net.minecraft.network.chat.Component");
-        infoAction = Class.forName(packet.getName() + "$Action");
+        Class<?> packet = type("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket"), profile = Class.forName("com.mojang.authlib.GameProfile"),
+                props = Class.forName("com.mojang.authlib.properties.PropertyMap"), type = type("net.minecraft.world.level.GameType"), comp = type("net.minecraft.network.chat.Component");
+        infoAction = type("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Action");
         info = packet.getConstructor(java.util.EnumSet.class, java.util.Collection.class);
-        entries = packet.getDeclaredField("entries");
+        entries = packet.getDeclaredField(name("entries"));
         entries.setAccessible(true);
-        entry = Class.forName(packet.getName() + "$Entry").getConstructor(java.util.UUID.class, profile, boolean.class, int.class, type, comp, boolean.class, int.class,
-                Class.forName("net.minecraft.network.chat.RemoteChatSession$Data"));
+        entry = type("net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket$Entry").getConstructor(java.util.UUID.class, profile, boolean.class, int.class, type, comp, boolean.class, int.class,
+                type("net.minecraft.network.chat.RemoteChatSession$Data"));
         gameProfile = profile.getConstructor(java.util.UUID.class, String.class, props);
         chatText = Class.forName(p.getServer().getClass().getPackageName() + ".util.CraftChatMessage").getMethod("fromString", String.class);
-        survival = type.getField("SURVIVAL").get(null);
+        survival = constant(type, "SURVIVAL");
         noSkin = props.getField("EMPTY").get(null);
-        infoRemove = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket").getConstructor(java.util.List.class);
+        infoRemove = type("net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket").getConstructor(java.util.List.class);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -161,7 +193,7 @@ final class Nms {
                 Object skin = noSkin;
                 Player real = add && r.skin() != null ? org.bukkit.Bukkit.getPlayer(r.skin()) : null;
                 if (real != null) {
-                    Object h = real.getClass().getMethod("getHandle").invoke(real), g = h.getClass().getMethod("getGameProfile").invoke(h);
+                    Object h = real.getClass().getMethod("getHandle").invoke(real), g = h.getClass().getMethod(name("getGameProfile")).invoke(h);
                     skin = g.getClass().getMethod("properties").invoke(g);
                 }
                 l.add(entry.newInstance(r.id(), gameProfile.newInstance(r.id(), r.profile(), skin), true, r.latency(), survival,
@@ -208,13 +240,13 @@ final class Nms {
         if (noPose) return;
         try {
             if (data == null) {
-                Class<?> pose = Class.forName("net.minecraft.world.entity.Pose");
-                sleeping = pose.getField("SLEEPING").get(null);
-                Field f = Class.forName("net.minecraft.world.entity.Entity").getDeclaredField("DATA_POSE");
+                Class<?> pose = type("net.minecraft.world.entity.Pose");
+                sleeping = constant(pose, "SLEEPING");
+                Field f = type("net.minecraft.world.entity.Entity").getDeclaredField(name("DATA_POSE"));
                 f.setAccessible(true);
                 poseKey = f.get(null);
-                value = Class.forName("net.minecraft.network.syncher.SynchedEntityData$DataValue").getMethod("create", Class.forName("net.minecraft.network.syncher.EntityDataAccessor"), Object.class);
-                data = Class.forName("net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket").getConstructor(int.class, java.util.List.class);
+                value = type("net.minecraft.network.syncher.SynchedEntityData$DataValue").getMethod(name("create"), type("net.minecraft.network.syncher.EntityDataAccessor"), Object.class);
+                data = type("net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket").getConstructor(int.class, java.util.List.class);
             }
             Object packet = data.newInstance(p.getEntityId(), java.util.List.of(value.invoke(null, poseKey, sleeping)));
             for (Player o : to) if (o != p && o.canSee(p)) send(o, packet);
@@ -229,10 +261,10 @@ final class Nms {
         if (broken) return;
         try {
             if (rotation == null) {
-                Class<?> packet = Class.forName("net.minecraft.network.protocol.game.ClientboundPlayerRotationPacket");
+                Class<?> packet = type("net.minecraft.network.protocol.game.ClientboundPlayerRotationPacket");
                 handle = p.getClass().getMethod("getHandle");
-                connection = handle.getReturnType().getField("connection");
-                send = connection.getType().getMethod("send", Class.forName("net.minecraft.network.protocol.Packet"));
+                connection = handle.getReturnType().getField(name("connection"));
+                send = connection.getType().getMethod(name("send"), type("net.minecraft.network.protocol.Packet"));
                 rotation = packet.getConstructor(float.class, boolean.class, float.class, boolean.class);
             }
             send.invoke(connection.get(handle.invoke(p)), rotation.newInstance(yaw, true, pitch, true));
@@ -249,11 +281,11 @@ final class Nms {
     static void respawn(Player p) {
         try {
             Object c = p.getClass().getMethod("getHandle").invoke(p);
-            c = c.getClass().getField("connection").get(c);
-            Class<?> packet = Class.forName("net.minecraft.network.protocol.game.ServerboundClientCommandPacket");
-            Class<?> action = Class.forName("net.minecraft.network.protocol.game.ServerboundClientCommandPacket$Action");
-            Object respawn = action.getField("PERFORM_RESPAWN").get(null);
-            c.getClass().getMethod("handleClientCommand", packet).invoke(c, packet.getConstructor(action).newInstance(respawn));
+            c = c.getClass().getField(name("connection")).get(c);
+            Class<?> packet = type("net.minecraft.network.protocol.game.ServerboundClientCommandPacket");
+            Class<?> action = type("net.minecraft.network.protocol.game.ServerboundClientCommandPacket$Action");
+            Object respawn = constant(action, "PERFORM_RESPAWN");
+            c.getClass().getMethod(name("handleClientCommand"), packet).invoke(c, packet.getConstructor(action).newInstance(respawn));
         } catch (ReflectiveOperationException e) {
             Logger.getLogger("ModernWarfare").log(Level.WARNING, Lang.t("log.core.nms-respawn"), e);
             p.spigot().respawn();

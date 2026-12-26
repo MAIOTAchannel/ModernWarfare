@@ -1,4 +1,4 @@
-# JitPack(https://jitpack.io)が API の jar を作るときの手順。Spigot 26.3 は JDK 25 が要る
+# JitPack(https://jitpack.io)が API の jar を作るときの手順。ビルドには JDK 21 以上が要る
 before_install:
   - sdk install java 25-open
   - sdk use java 25-open

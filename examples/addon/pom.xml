@@ -6,10 +6,10 @@
     <artifactId>ExampleAddon</artifactId>
     <version>1.0.0</version>
     <properties>
-        <maven.compiler.release>25</maven.compiler.release>
+        <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <mw.group>com.github.MAIOTAchannel</mw.group>
-        <mw.version>v1.1.1</mw.version>
+        <mw.version>v1.2.0</mw.version>
     </properties>
     <repositories>
         <repository>
@@ -25,7 +25,7 @@
         <dependency>
             <groupId>org.spigotmc</groupId>
             <artifactId>spigot-api</artifactId>
-            <version>26.3-R0.1-SNAPSHOT</version>
+            <version>1.21.11-R0.2-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
