@@ -36,6 +36,9 @@ final class Bot extends Fighter {
             "Solo_Queue_Sue", "Hawkeye_Hiro", "Boomstick_Bo", "Polar_Bearing", "daifuku_mogu", "Rogue_Pigeon", "Spare_Mag", "Kernel_Panic_", "Ninja_Noodle",
             "Gopher_Broke", "Mochi_Bomb", "Static_Line", "tsuki_usagi", "Ember_Wolf", "Dizzy_Dingo", "Prone_Star", "Lone_Llama", "Kappa_Maki_", "Zigzag_Zed");
 
+    /** 人と見分けるために名前の前に付ける印 */
+    static final String AI = "(AI) ";
+
     /** 試合ごとに順番を変えた名前の一覧 */
     static List<String> names(Random r) { List<String> l = new java.util.ArrayList<>(NAMES); java.util.Collections.shuffle(l, r); return l; }
 
@@ -78,12 +81,12 @@ final class Bot extends Fighter {
     private int carStuck, reverseEnd, bail;
 
     Bot(ModernWarfarePlugin plugin, Match match, Side side, int no) {
-        super(UUID.randomUUID(), match.names.get(no % match.names.size()) + (no >= match.names.size() ? "_" + (no / match.names.size() + 1) : ""), side);
+        super(UUID.randomUUID(), AI + match.names.get(no % match.names.size()) + (no >= match.names.size() ? "_" + (no / match.names.size() + 1) : ""), side);
         this.plugin = plugin;
         this.match = match;
         kit = new Kit[]{Kit.ASSAULT, Kit.ENGINEER, Kit.SUPPORT, Kit.RECON, Kit.MEDIC}[new int[]{0, 4, 1, 2, 0, 3, 4, 1}[no % 8]];
         double base = plugin.getConfig().getDouble("game.bot-skill", 0.5);
-        skill = Math.max(0.05, Math.min(1, base + (random.nextDouble() - 0.5) * 0.3));
+        skill = Math.max(0.05, Math.min(1, base + (match.talent(side) + (random.nextDouble() - 0.5) * 0.1) * plugin.getConfig().getDouble("game.bot-skill-spread", 1)));
     }
 
     @Override LivingEntity entity() { return body; }
@@ -120,7 +123,7 @@ final class Bot extends Fighter {
             Platform.hideDescription(m);
             m.setSilent(false);
             m.setCanPickupItems(false);
-            Platform.skin(m, id, "mw_soldier", plugin.key("entity/soldier/" + side.name().toLowerCase() + "_" + kit.name().toLowerCase()));
+            skin(plugin, m, this);
             m.setCustomName(Lang.server(() -> side.chat + name + ChatColor.GRAY + " [" + kit.label() + "]"));       // 名札は皆が見るのでサーバーの言語
             m.setCustomNameVisible(true);
             m.addScoreboardTag("mw_bot");
@@ -133,6 +136,24 @@ final class Bot extends Fighter {
         alive = true;
         protectUntil = plugin.now() + 40;
     }
+
+    private static void skin(ModernWarfarePlugin plugin, Mannequin m, Bot b) {
+        Platform.skin(m, b.id, "mw_soldier", plugin.key("entity/soldier/" + b.side.name().toLowerCase() + "_" + b.kit.name().toLowerCase()));
+    }
+
+    /** その人の見た目にする(試合後の再生用) */
+    static void dress(ModernWarfarePlugin plugin, Mannequin m, Fighter f) {
+        Platform.hideDescription(m);
+        EntityEquipment eq = m.getEquipment();
+        eq.setHelmet(plugin.items().create("combat_helmet"));
+        eq.setChestplate(plugin.items().create("light_vest"));
+        if (f instanceof Bot b) { skin(plugin, m, b); return; }
+        if (f instanceof Trooper t && t.player() != null) Platform.skin(m, t.player());
+        eq.setLeggings(uniform(org.bukkit.Material.LEATHER_LEGGINGS, f.side.color));
+        eq.setBoots(uniform(org.bukkit.Material.LEATHER_BOOTS, f.side.color));
+    }
+
+    String gun() { return gun; }
 
     private void hold(int p) {
         if (p == pose || body == null) return;
@@ -214,11 +235,11 @@ final class Bot extends Fighter {
             Vector to = f.location().toVector().subtract(eye.toVector());
             double d = to.length();
             if (f instanceof Trooper && v == null && vehicle == null && d > SEEN) continue;
-            if (vehicle == null && d > 12 && f != target && now - hurtAt > 40 && to.angle(look()) > Math.toRadians(75)) continue;     // 背後は気づきにくい
+            if (vehicle == null && f != target && now - hurtAt > 40 && to.angle(look()) > Math.toRadians(60 + 30 * skill) && !hears(f, d, now)) continue;     // 背後は気づきにくい
             if (d >= bd || checks++ > 5) continue;
             if (visible(vehicle == null ? eye : vehicle.muzzle(), f)) { best = f; bd = d; }
         }
-        if (best != target) spotted = best == null ? 0 : best == memory && now - seenAt < 200 ? -(int) (2 + (1 - skill) * 5) : -(int) (6 + (1 - skill) * 16);       // 反応の遅れ。見失った直後の敵には速い
+        if (best != target) spotted = best == null ? 0 : best == memory && now - seenAt < 200 ? -(int) (2 + (1 - skill) * 5) : -(int) (4 + (1 - skill) * 20);       // 反応の遅れ。見失った直後の敵には速い
         target = best;
         if (best != null) {
             memory = best;
@@ -236,6 +257,13 @@ final class Bot extends Fighter {
             }
         }
         if (vehicle == null) toss(eye, now, bd);
+    }
+
+    /** 視界の外の相手に気づくか。プレイヤーには、発砲か近くでのダッシュで音を立てたときと、見失った直後だけ気づく */
+    private boolean hears(Fighter f, double d, int now) {
+        if (d > 12) return false;
+        if (!(f instanceof Trooper t)) return true;
+        return now - f.noiseAt < 30 || f == memory && now - seenAt < 40 || d < 7 && t.player().isSprinting() && !t.player().isSneaking() || t.player().isInsideVehicle();
     }
 
     /** 手りゅう弾は、見えている敵にはまれに、陰へ隠れた敵には積極的に投げる */
@@ -272,6 +300,12 @@ final class Bot extends Fighter {
     private void face(Vector to, float speed) {
         float want = (float) Math.toDegrees(Math.atan2(-to.getX(), to.getZ()));
         yaw = Vehicle.wrap(yaw + Math.max(-speed, Math.min(speed, Vehicle.wrap(want - yaw))));
+    }
+
+    /** 敵のほうへ向く。背後へは一瞬で振り返れず、腕前に応じて時間がかかる(180度で 0.6〜1 秒) */
+    private void swing(Vector to, float speed) {
+        float want = (float) Math.toDegrees(Math.atan2(-to.getX(), to.getZ()));
+        face(to, Math.abs(Vehicle.wrap(want - yaw)) > 50 ? (float) (8 + 6 * skill) : speed);
     }
 
     void shove(Vector v) { push = v; }
@@ -322,10 +356,10 @@ final class Bot extends Fighter {
         else fall = 0;
         boolean aim = sees && spotted >= 0 && !reviving;
         if (reviving) face(help.location().toVector().subtract(at.toVector()), 24);
-        else if (aim) face(target.location().toVector().subtract(at.toVector()), 24);
+        else if (aim) swing(target.location().toVector().subtract(at.toVector()), 24);
         else if (armor != null) face(armor.center().subtract(at.toVector()), 14);
         else if (vel.lengthSquared() > 0.002 && state != State.PEEK) face(vel, 16);
-        else if (threat(now) != null) face(threat(now).subtract(at.toVector()), 14);
+        else if (threat(now) != null) swing(threat(now).subtract(at.toVector()), 14);
         else if (lastSeen != null) face(lastSeen.clone().subtract(at.toVector()), 8);
         float pitch = 0;
         if (aim) {
@@ -440,7 +474,7 @@ final class Bot extends Fighter {
         // 前進中: 撃たれるか敵を見つけたら遮蔽へ
         if (danger != null && pressed && now >= seekAt && (hit || now >= pushUntil)) {
             seekAt = now + 25 + random.nextInt(10);
-            if (random.nextDouble() < (hit ? body.getHealth() > 12 ? 0.55 : 0 : 0.7)) pushUntil = now + 60 + random.nextInt(60);        // 隠れずに、撃ちながら進む
+            if (random.nextDouble() < (hit ? body.getHealth() > 12 ? 0.55 : 0 : 0.7) * (1.4 - 0.8 * skill)) pushUntil = now + 60 + random.nextInt(60);        // 隠れずに、撃ちながら進む
             else if (seek(nav, at, c, now, danger, goal, hold)) { pace = 0.27; Vector v = walk(nav, at, c); return v == null ? new Vector() : v; }
             else open = true;
             if (open && hit && now > smokeAt && at.toVector().distanceSquared(danger) > 225) {           // 隠れる所が無ければ煙幕を張る
@@ -604,7 +638,7 @@ final class Bot extends Fighter {
         Vector chest = target.entity().getLocation().add(0, target.entity().getHeight() * 0.62, 0).toVector(), head = target.entity().getEyeLocation().toVector();
         boolean torso = clear(eye.getWorld(), eye.toVector(), chest);
         if (!torso && !clear(eye.getWorld(), eye.toVector(), head)) return;                  // 壁は撃たない
-        Vector to = (torso && random.nextInt(6) != 0 ? chest : head).subtract(eye.toVector());
+        Vector to = (torso && random.nextDouble() > skill * skill * 0.67 ? chest : head).subtract(eye.toVector());
         double d = to.length();
         if (to.clone().setY(0).angle(look()) > Math.toRadians(20)) return;
         if (next < now - 1) next = now;
@@ -616,12 +650,13 @@ final class Bot extends Fighter {
             aim.add(new Vector(random.nextGaussian(), random.nextGaussian() * 0.7, random.nextGaussian()).multiply(err * 0.6)).normalize();
             plugin.ballistics().fire(eye, aim, weapon, 0.5, body, id, null, null);
             eye.getWorld().spawnParticle(Particle.SMALL_FLAME, eye.clone().add(aim.clone().multiply(1.1)).subtract(0, 0.2, 0), 2, 0.02, 0.02, 0.02, 0.01);
+            shotAt = noiseAt = now;
             next += weapon.interval();
             ammo--;
             burst--;
             protectUntil = 0;
         }
-        if (burst <= 0) rest = now + (weapon.modes().getFirst().equals("auto") ? 8 + random.nextInt(18) : (int) (4 + random.nextInt(8) + weapon.interval() * 0.3)) + (int) (d * 0.25);        // 遠いほど狙い直す
+        if (burst <= 0) rest = now + (int) ((weapon.modes().getFirst().equals("auto") ? 8 + random.nextInt(18) : 4 + random.nextInt(8) + weapon.interval() * 0.3) * (1.4 - 0.8 * skill)) + (int) (d * 0.25);        // 遠いほど、下手なほど、狙い直しが長い
     }
 
     /** 工兵: 車両へロケット弾 */

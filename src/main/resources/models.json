@@ -3648,6 +3648,60 @@
   ],
   "scale": 0.160444
  },
+ "karambit": {
+  "kind": "melee",
+  "dims": [
+   0.24,
+   0.024,
+   0.095
+  ],
+  "scale": 0.097375
+ },
+ "kukri": {
+  "kind": "melee",
+  "dims": [
+   0.43,
+   0.03,
+   0.12
+  ],
+  "scale": 0.231404
+ },
+ "machete": {
+  "kind": "melee",
+  "dims": [
+   0.58,
+   0.032,
+   0.085
+  ],
+  "scale": 0.336611
+ },
+ "tactical_axe": {
+  "kind": "melee",
+  "dims": [
+   0.4,
+   0.036,
+   0.19
+  ],
+  "scale": 0.210368
+ },
+ "folding_shovel": {
+  "kind": "melee",
+  "dims": [
+   0.58,
+   0.044,
+   0.145
+  ],
+  "scale": 0.318915
+ },
+ "crowbar": {
+  "kind": "melee",
+  "dims": [
+   0.6,
+   0.035,
+   0.12
+  ],
+  "scale": 0.338506
+ },
  "frag_grenade": {
   "kind": "throwable",
   "dims": [
@@ -3944,6 +3998,15 @@
    0.55
   ],
   "scale": 0.591304
+ },
+ "parachute": {
+  "kind": "projectile",
+  "dims": [
+   2.6,
+   5.6,
+   4.4
+  ],
+  "scale": 3.06087
  },
  "m4a1": {
   "kind": "gun",

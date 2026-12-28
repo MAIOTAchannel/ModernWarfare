@@ -10,6 +10,9 @@ enum Kit {
     MEDIC("ump45", "smg", List.of("smg", "assault"), null, List.of("medkit 8", "smoke_grenade 3", "frag_grenade 1")),
     RECON("l96a1", "sniper_rifle", List.of("sniper", "marksman"), null, List.of("binoculars 1", "c4 3", "smoke_grenade 1"));
 
+    /** どの兵科でも選べるガジェット。兵科の初期品(items)は、その個数のまま選べる */
+    private static final List<String> GADGETS = List.of("frag_grenade 2", "smoke_grenade 2", "flashbang 2", "incendiary_grenade 1", "c4 2", "landmine 2", "medkit 3", "ammo_crate 1", "binoculars 1");
+
     final String first, fallback, second;
     final List<String> guns, items;
 
@@ -19,6 +22,16 @@ enum Kit {
         this.guns = guns;
         this.second = second;
         this.items = items;
+    }
+
+    static String id(String gadget) { return gadget.split(" ")[0]; }
+    static int count(String gadget) { return Integer.parseInt(gadget.split(" ")[1]); }
+
+    /** この兵科で選べるガジェット */
+    List<String> gadgets() {
+        List<String> l = new java.util.ArrayList<>(items);
+        for (String g : GADGETS) if (items.stream().noneMatch(e -> id(e).equals(id(g)))) l.add(g);
+        return l;
     }
 
     String label() { return Lang.t("kit." + name().toLowerCase(java.util.Locale.ROOT) + ".name"); }

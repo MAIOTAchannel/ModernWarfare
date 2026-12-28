@@ -72,7 +72,7 @@ final class ApiImpl implements ModernWarfareApi, Listener {
     // ------------------------------------------------------------ 包み
     record FighterView(Fighter f) implements MwFighter {
         @Override public UUID id() { return f.id; }
-        @Override public String name() { return f.name; }
+        @Override public String name() { return f instanceof Bot ? f.name.substring(Bot.AI.length()) : f.name; }       // 印は付けない。bot() で分かる
         @Override public MwTeam team() { return ApiImpl.team(f.side); }
         @Override public boolean bot() { return f instanceof Bot; }
         @Override public boolean alive() { return f.alive; }

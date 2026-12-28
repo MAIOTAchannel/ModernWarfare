@@ -5,7 +5,9 @@ import org.bukkit.inventory.ItemStack;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -53,6 +55,41 @@ final class Loadouts {
     }
 
     void choose(UUID u, Kit k, boolean second, String id) { set(u + (second ? ".second." : ".gun.") + k.name(), id); }
+
+    /** 拳銃。選んでいなければ軍ごとの標準 */
+    String sidearm(UUID u, Side side) {
+        String g = y.getString(u + ".sidearm");
+        if (usable(g, List.of("pistol"))) return g;
+        String d = side == Side.BLUE ? "glock17" : side == Side.RED ? "makarov" : "pistol";
+        return plugin.defs().items.containsKey(d) ? d : "pistol";
+    }
+
+    void sidearm(UUID u, String id) { set(u + ".sidearm", id); }
+
+    String melee(UUID u) {
+        String g = y.getString(u + ".melee");
+        Defs.ItemDef d = g == null ? null : plugin.defs().items.get(g);
+        return d != null && d.type().equals("melee") ? g : "combat_knife";
+    }
+
+    void melee(UUID u, String id) { set(u + ".melee", id); }
+
+    /** 持っていくガジェット「ID 個数」。選んでいない枠は兵科の初期品で、同じ物は重ならない */
+    List<String> gadgets(UUID u, Kit k) {
+        List<String> all = k.gadgets(), out = new ArrayList<>();
+        for (int i = 0; i < k.items.size(); i++) {
+            String want = y.getString(u + ".gadget." + k.name() + "." + i), first = k.items.get(i);
+            out.add(all.stream().filter(g -> Kit.id(g).equals(want) && !out.contains(g)).findFirst()
+                    .orElseGet(() -> !out.contains(first) ? first : all.stream().filter(g -> !out.contains(g)).findFirst().orElse(first)));
+        }
+        return out;
+    }
+
+    void gadget(UUID u, Kit k, int slot, String id) { set(u + ".gadget." + k.name() + "." + slot, id); }
+
+    /** ミニマップで自分の付近を拡大するか */
+    boolean near(UUID u) { return y.getBoolean(u + ".near-map", true); }
+    void near(UUID u, boolean on) { set(u + ".near-map", on); }
 
     /** 部品を記録どおりに付けた銃 */
     ItemStack build(UUID u, String gun) {

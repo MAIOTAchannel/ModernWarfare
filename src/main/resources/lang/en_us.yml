@@ -722,6 +722,7 @@ gun:
     by: "Resupplied by {0}'s ammo box"
     done: "Ammo resupplied"
     full: "Ammo already full"
+  stab-wait: "Backstab ready in {0}s"
   status: "{0}&7 / {1}  Reserve {2}"
   treat:
     cancelled: "Treatment stopped"
@@ -954,6 +955,8 @@ item:
   contender:
     desc: "Long-barreled single-shot break-action. Reaches far"
     name: "T/C Contender"
+  crowbar:
+    name: "Crowbar"
   cz75:
     desc: "Full-auto pistol with an extended magazine"
     name: "CZ75 Auto"
@@ -1032,6 +1035,8 @@ item:
   fnc:
     desc: "Solid rifle with a tubular folding stock"
     name: "FN FNC"
+  folding_shovel:
+    name: "Folding Shovel"
   frag_grenade:
     name: "Frag Grenade"
   fx05:
@@ -1173,6 +1178,8 @@ item:
   kar98k:
     desc: "Compact classic bolt-action. Quick to handle"
     name: "Kar98k"
+  karambit:
+    name: "Karambit"
   kedr:
     desc: "Small, light police gun with a small magazine"
     name: "PP-91 Kedr"
@@ -1188,6 +1195,8 @@ item:
   ksvk:
     desc: "Bolt anti-materiel rifle with a large boxy brake"
     name: "KSVK"
+  kukri:
+    name: "Kukri"
   l115a3:
     desc: "Long-range .338 with a very stable trajectory"
     name: "L115A3"
@@ -1368,6 +1377,8 @@ item:
   mac10:
     desc: "Tiny boxy SMG that sprays lead up close"
     name: "MAC-10"
+  machete:
+    name: "Machete"
   magnum357:
     desc: "6-shot revolver with accuracy and power"
     name: ".357 Magnum"
@@ -1863,6 +1874,8 @@ item:
   tac50:
     desc: "Heavy long-range bolt anti-materiel rifle"
     name: "TAC-50"
+  tactical_axe:
+    name: "Tactical Axe"
   tactical_pants:
     name: "Combat Pants"
   tank:
@@ -2026,7 +2039,7 @@ item-lore:
     homing: "Aim and hold on a target to lock on"
     mode-sep: ", "
   medkit: "Right-click: heal yourself over a few seconds"
-  melee: "Damage {0}  2x from behind"
+  melee: "Damage {0}  4x from behind at full swing (a kill in matches)"
   mine: "Right-click ground: place  Sneak on own mine: pick up"
   repair:
     fix: "Right-click vehicle or robot: repair"
@@ -2470,6 +2483,11 @@ match:
   capture-reward: "Captured point {0}"
   capturing: "Capturing"
   capturing-reward: "Capturing point {0}"
+  column:
+    captures: "Caps"
+    deaths: "D"
+    kills: "K"
+    score: "Score"
   contested: "Contested"
   dead: "KIA {0}"
   defeat: "Defeat"
@@ -2491,13 +2509,18 @@ match:
   moved-side: "Moved to {0}"
   next-sector: "Next: {0}  Blue reinforced"
   order-kill: "Order followed"
+  out-damage: "Taking damage. Turn back"
   out-of-bounds: "Out of bounds"
+  potg:
+    kills: "{0} kills"
+    title: "PLAY OF THE GAME"
   preparing: "Preparing {0}. You will be moved automatically"
   preparing-bar: "Preparing {0}"
   rearming: "Rearming {0}%"
   repairing: "Repairing {0}%"
   result-own: "You: {0} pts  {1} K / {2} D / {3} caps  (returning shortly)"
   result-title: "―― Results: {0} / {1} ――"
+  result-you: "You: #{0} of {1}  {2} pts  {3} kills / {4} deaths / {5} captures"
   return-in: "Return within {0}s"
   ride:
     all-used: "All in use"
@@ -2571,12 +2594,21 @@ menu:
     selected: "Selected - click again to deploy"
     title: "Deploy - {0}, {1}"
     wait: "Deploy in {0}s"
+  gadget:
+    pick: "Click to choose gadget"
+    title: "{0} gadget {1}"
+    used: "Already in another slot"
   gun:
     parts: "Sneak+Q holding the gun to change parts (saved)"
     pick-launcher: "Click to choose launcher"
     pick-main: "Click to choose primary"
+    pick-melee: "Click to choose melee weapon (shared by all classes)"
+    pick-sidearm: "Click to choose sidearm (shared by all classes)"
+    swing: "Swing speed {0}"
     title-launcher: "{0} launcher  {1}/{2}"
     title-main: "{0} primary  {1}/{2}"
+    title-melee: "Melee weapons  {1}/{2}"
+    title-sidearm: "Sidearms  {1}/{2}"
   help:
     line1: "Pick a map marker to see"
     line2: "deploy options (foot, vehicle) on the right"
@@ -2607,6 +2639,11 @@ menu:
   leave:
     desc: "Restores your location and items"
     name: "Leave match"
+  map:
+    name: "Minimap view"
+    near: "Zoomed in on you"
+    toggle: "Click to switch"
+    whole: "Whole map"
   motorpool:
     refresh: "Refresh"
     title: "Vehicles (depots within 60m)"

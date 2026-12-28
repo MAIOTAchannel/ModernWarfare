@@ -150,6 +150,7 @@ gun:
     by: "{0} の弾薬箱で補給しました"
     done: "弾薬を補給しました"
     full: "弾薬は足りています"
+  stab-wait: "背後の一撃まで {0} 秒"
   status: "{0}&7 / {1}  予備 {2}"
   treat:
     cancelled: "手当てをやめました"
@@ -187,7 +188,7 @@ item-lore:
     homing: "構えて目標を捉え続けると捕捉(ロックオン)"
     mode-sep: "・"
   medkit: "右クリック: 数秒かけて手当てし、体力を回復"
-  melee: "威力 {0}  背後から2倍"
+  melee: "威力 {0}  背後から振り切ると4倍(試合では確殺)"
   mine: "地面を右クリック: 設置  自分の地雷の上でしゃがむ: 回収"
   repair:
     fix: "車両・ロボットを右クリック: 修理"
@@ -330,6 +331,11 @@ match:
   capture-reward: "拠点 {0} を制圧"
   capturing: "占領中"
   capturing-reward: "拠点 {0} を占領中"
+  column:
+    captures: "制圧"
+    deaths: "戦死"
+    kills: "撃破"
+    score: "得点"
   contested: "交戦中"
   dead: "戦死 {0}"
   defeat: "敗北"
@@ -351,13 +357,18 @@ match:
   moved-side: "{0}&f に移りました"
   next-sector: "次: {0}  青軍に増援"
   order-kill: "指示どおりの撃破"
+  out-damage: "ダメージを受けています。戻ってください"
   out-of-bounds: "戦闘区域外"
+  potg:
+    kills: "{0}人撃破"
+    title: "PLAY OF THE GAME"
   preparing: "{0} を準備しています。終わると自動で移動します"
   preparing-bar: "{0} を準備中"
   rearming: "弾薬を補給中 {0}%"
   repairing: "修理中 {0}%"
   result-own: "あなた: {0}点  {1}撃破 / {2}戦死 / {3}制圧  (まもなく元の場所へ戻ります)"
   result-title: "―― 結果 {0} / {1} ――"
+  result-you: "あなた: {0}位 / {1}人  {2}点  {3}撃破 / {4}戦死 / {5}制圧"
   return-in: "{0} 秒以内に戻ってください"
   ride:
     all-used: "すべて使用中"
@@ -431,12 +442,21 @@ menu:
     selected: "選択中 - もう一度押すと出撃"
     title: "出撃 - {0} {1}分隊"
     wait: "出撃まで {0} 秒"
+  gadget:
+    pick: "クリックでガジェットを選ぶ"
+    title: "{0}のガジェット {1}"
+    used: "ほかの枠で選んでいます"
   gun:
     parts: "部品は銃を持って しゃがみ+Q で変えられ、次からも引き継がれます"
     pick-launcher: "クリックで発射器を選ぶ"
     pick-main: "クリックで主武器を選ぶ"
+    pick-melee: "クリックで近接武器を選ぶ(全兵科で共通)"
+    pick-sidearm: "クリックで拳銃を選ぶ(全兵科で共通)"
+    swing: "振る速さ {0}"
     title-launcher: "{0}の発射器  {1}/{2}"
     title-main: "{0}の主武器  {1}/{2}"
+    title-melee: "近接武器  {1}/{2}"
+    title-sidearm: "拳銃  {1}/{2}"
   help:
     line1: "地図の印を選ぶと、右にその場所から"
     line2: "出る方法(徒歩・車両)が並びます"
@@ -467,6 +487,11 @@ menu:
   leave:
     desc: "元の場所と持ち物に戻ります"
     name: "試合から抜ける"
+  map:
+    name: "ミニマップの表示"
+    near: "自分の付近を拡大"
+    toggle: "クリックで切り替える"
+    whole: "地図の全体"
   motorpool:
     refresh: "表示を更新"
     title: "車両を受け取る(60m以内の置き場)"

@@ -29,7 +29,7 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 
 ## Installation
 
-1. Put `ModernWarfare-1.2.1.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
+1. Put `ModernWarfare-1.3.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
 2. Players are sent the resource pack automatically when they join. The built-in pack server uses **TCP 8163**, so open that port too on a public server.
 3. If you cannot open the port, host the pack elsewhere and set its URL as `resource-pack.url` in `plugins/ModernWarfare/config.yml`.
    The pack itself is `ModernWarfare-ResourcePack.zip` in Releases.
@@ -46,7 +46,7 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 | Aircraft | F-16, F-15, F-35B, Su-27, MiG-29, Su-25, AC-130, AH-1Z, Mi-24, Ka-52, Mi-8, MH-6 and TB2. Generic stealth fighter, attack aircraft, attack helicopter and transport helicopter |
 | Emplacements | Heavy machine gun, field gun, mortar, anti-tank missile launcher, multi-barrel AA gun, SAM launcher, close-in weapon system (automatic) |
 | Next-generation weapons | Military robot dog, recon drone, suicide drone, attack UAV, unmanned combat vehicle, laser interceptor (automatic), portable railgun |
-| Small arms | 342 in total. Real-world types: 77 assault rifles, 22 battle rifles, 28 marksman rifles, 33 sniper rifles, 46 SMGs and PDWs, 31 light machine guns, 29 shotguns, 42 pistols and 18 launchers, plus 16 generic guns. There is also a knife |
+| Small arms | 342 in total. Real-world types: 77 assault rifles, 22 battle rifles, 28 marksman rifles, 33 sniper rifles, 46 SMGs and PDWs, 31 light machine guns, 29 shotguns, 42 pistols and 18 launchers, plus 16 generic guns. There are 7 melee weapons: combat knife, karambit, kukri, machete, axe, shovel and crowbar |
 | Attachments | 111 in total: 34 optics, 23 muzzle devices including suppressors, 21 underbarrel, 14 side rail (lasers, lights and more), 19 magazines and ammo types. What fits depends on the gun |
 | Vehicle equipment | Five slots: main weapon ammunition, secondary weapon, armor, engine, and support (smoke launcher, active protection, automatic repair and more) |
 | Throwables and charges | Frag, smoke, flash and incendiary grenades, C4, mines |
@@ -122,9 +122,9 @@ Open the match screen with `/mw play`. If no match is running, choose a map and 
 
 All maps are fictional places. The only sides are the Blue and Red armies.
 
-- Classes are Assault, Engineer, Support, Medic and Recon. Choose the main weapon for each class in the lobby world or on the deploy screen. Attachments carry over to your next deployment. While waiting to deploy, sneak to open the screen.
+- Classes are Assault, Engineer, Support, Medic and Recon. In the lobby world or on the deploy screen, choose each class's main weapon, launcher and three gadgets, plus a sidearm and a melee weapon shared by all classes. Attachments carry over to your next deployment. While waiting to deploy, sneak to open the screen.
 - The **left side of the deploy screen is the map**, with flags (lettered markers), your base (bed) and squadmates (heads) at their real positions. Select a marker to see the ways to deploy from it on the right. Click the same marker again to deploy on foot.
-- The **minimap** on the right of the screen shows your heading (arrow), squadmates (green diamonds), allies (dots), downed allies (×) and flags (letters). Enemies are not shown.
+- The **minimap** on the right of the screen shows your heading (arrow), squadmates (green diamonds), allies (dots), downed allies (×) and flags (letters). Enemies are not shown. It starts zoomed in on you. `/mw map`, or the map button in the radio menu, switches to the whole map.
 - The sidebar shows tickets, remaining time and flags, the minimap, and **the names of your squadmates and whether they are alive**. The direction, distance, capture progress and contested state of the nearest (or ordered) flag are on the bar at the top of the screen.
 - **Tab** opens the scoreboard: blue on the left and red on the right, NPCs included, with kills/deaths and score. Your squad is pinned on top in green. The mark before a name means ● alive, ✚ downed (allies only), ✖ dead or waiting to deploy. Downed enemies look dead. With 20 or more soldiers per team, the list turns its pages every few seconds to show everyone (your squad always stays visible).
 - You can **deploy already seated in a vehicle**, from those parked at your base or from vehicle depots at some flags (while your team holds the flag and it is not contested). The list shows how many are left, the restock time, the team limit and the wait before your next request.
@@ -134,10 +134,16 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 - Every flag has a **supply point** (crates with a sign). At a flag your team holds, or at your base, infantry standing nearby slowly get magazines and class gear back. Vehicles parked next to it repair themselves and refill their ammo.
 - Vehicles always appear at fixed spots around each flag. Those at your base and at the flags are replaced some time after they are destroyed.
 - One empty vehicle is placed at each flag when the match starts. Either team can take it, and it is not replaced. You can also steal enemy vehicles when nobody is inside.
-- Only allies' names are visible. Kills and deaths are logged in chat.
+- Only allies' names are visible. Squadmates' names, and those of vehicles with allies inside, show through walls. Kills and deaths are logged in chat.
+- When you are hit, a red mark around the center of the screen points to where the shot came from.
+- **Melee weapons** kill outright only with a full swing from behind. After that you need 5 seconds before the next one, and until then hits from behind do normal damage. The kill also alerts nearby enemies. From the front it takes several hits. NPCs only hear you behind them if you sprint close by.
+- **Outside the combat area** you take damage every second after a 5-second grace period. It grows the longer you stay, and there is no grace period beyond 60 blocks. Aircraft may fly up to 400 blocks outside. While you are in a vehicle, the vehicle takes the damage.
+- Leaving an aircraft in flight opens a parachute, which comes off when you land.
+- After the match, the best moment is replayed (PLAY OF THE GAME). Only kills made on foot count. A **results board** then shows for 15 seconds, with the top 16 of each team and your own rank.
 - When your health runs out you are **downed** instead of dying at once. For 30 seconds, a squadmate or a medic can revive you by staying close while sneaking or prone. A squadmate takes 5 seconds and restores 3 hearts, and a medic takes 2.5 seconds and restores half your health. Direct hits from tank guns, and damage taken inside a vehicle, kill outright. You can give up while downed to go to the deploy screen. NPCs revive each other, and players too.
 - Press **Q** in a match to open the radio (quick chat): attack or defend a flag, regroup, enemy spotted, need a medic and more. NPC squadmates follow their leader's orders, and "enemy spotted" marks the enemy you are looking at for your team only.
 - Squads have up to 4 members. You can deploy on a squadmate, and the leader can set a target flag with `/mw squad`.
+- NPC names start with **(AI)**. Each one has its own skill, which affects aim, reaction time and use of cover.
 - NPCs advance while firing and run to nearby cover when they are in danger. After firing from cover they push forward again. They throw grenades at hidden enemies, attack and defend flags, use anti-tank rockets and drive combat vehicles. Right click a vehicle driven by an allied NPC to take the driver's seat.
 - Large vehicles climb steps of up to 2 blocks, small ones 1.5. When only one corner catches on something, they steer around it. In a match they also crush leaves, fences, glass panes and similar light objects.
 - Moving ground vehicles run over enemies in their path and push allies aside. Direct hits from tank guns kill infantry outright, and the blast is dangerous several blocks away.
@@ -155,6 +161,7 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 | `/mw squad` / `/mw s <text>` | Squad screen / Squad chat (outside a match: the squad forming screen and chat to that squad) |
 | `/mw radio` | Radio. `/mw radio enemy` sends a call directly (`/mw r` also works) |
 | `/mw prone` | Go prone or get up |
+| `/mw map` | Switch the minimap between the zoomed view and the whole map |
 | `/mw stop` | End the match (admin) |
 | `/mw gun` | Change the attachments on the gun you are holding |
 | `/mw garage` | Choose vehicle equipment. `/mw garage m1a2` opens that vehicle directly |
@@ -189,7 +196,7 @@ A server updated from an older version does not get the `language` and `language
 - `autonomous.target-players`: whether automatic weapons also target players who are not allies (off by default). Allies are the owner and players on the same scoreboard team
 - `remote.range`: how far away you can control unmanned vehicles
 - `hold-to-fire`: allow holding left click for automatic fire while aiming at the sky (see Limitations)
-- `game.*`: team size, NPC skill and damage, time limit, tickets, capture speed and more
+- `game.*`: team size, NPC skill and how much it varies (`bot-skill`, `bot-skill-spread`), NPC damage, how long the results show (`result-seconds`), time limit, tickets, capture speed and more
 - `lobby.*`: whether to use the lobby world, move everyone there on join, and add them to matches automatically
 - `game.kill-log`: combat log in chat (`players` for events involving players, `all` to also include NPC-only events)
 - `game.downed`: whether players are downed, how long they last, revive times, restored health and the damage that kills outright

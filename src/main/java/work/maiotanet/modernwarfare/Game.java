@@ -196,6 +196,7 @@ public final class Game implements Listener {
         p.leaveVehicle();
         plugin.guns().lower(p);
         boolean in = t.entered;
+        brace(p, false);
         match.leave(t);
         t.entered = false;
         if (in) { p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard()); if (stopping || !lobby.enter(p)) restore(p); }
@@ -348,7 +349,10 @@ public final class Game implements Listener {
         if (by instanceof Bot && f instanceof Trooper) e.setDamage(e.getDamage() * plugin.getConfig().getDouble("game.bot-damage", 0.55));
         if (by != null && by.down && e.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK) { e.setCancelled(true); return; }      // 倒れたまま殴れない
         f.hurtAt = plugin.now();
-        if (by != null && by != f && by.present()) f.hurtFrom = by.location().toVector();
+        if (by != null && by != f && by.present()) {
+            f.hurtFrom = by.location().toVector();
+            if (f instanceof Trooper t && t.player() != null) plugin.guns().sting(t.player(), f.hurtFrom);
+        }
         double health = ((LivingEntity) e.getEntity()).getHealth();
         if (e.getFinalDamage() >= health && match.rescue.can(f, e, health)) {
             e.setCancelled(true);
@@ -395,7 +399,7 @@ public final class Game implements Listener {
     public void onTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
         if (!(fighter(e.getPlayer()) instanceof Trooper t) || !t.entered || e.getTo() == null) return;
         boolean spectate = e.getCause() == org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.SPECTATE;
-        if (!spectate && e.getTo().getWorld() == match.world) return;
+        if (e.getTo().getWorld() == match.world && (!spectate || match.phase == Match.Phase.ENDED)) return;       // 終了後の再生では、カメラを追わせる
         e.setCancelled(true);
         if (!spectate) e.getPlayer().sendMessage(ChatColor.RED + Lang.t("game.no-teleport"));
     }
@@ -435,6 +439,25 @@ public final class Game implements Listener {
             if (id.equals("radio")) Lang.as(t.player(), () -> menu.radio(t.player())); else match.kill(t, null);
         });
     }
+    /** 試合と待機ワールドでは、扉とスイッチのほかのブロックを使わない(作業台や樽の画面が構えの邪魔になる) */
+    @EventHandler(priority = EventPriority.LOW)
+    public void onBlock(org.bukkit.event.player.PlayerInteractEvent e) {
+        org.bukkit.block.Block b = e.getClickedBlock();
+        if (e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK || b == null || !b.getType().isInteractable() || Guns.door(b)) return;
+        if (fighter(e.getPlayer()) instanceof Trooper t && t.entered || lobby.in(e.getPlayer())) e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+    }
+
+    /** 試合中だけ、撃たれたときに押される強さを弱める */
+    void brace(Player p, boolean on) {
+        double hold = on ? 1 - Math.clamp(plugin.getConfig().getDouble("game.knockback", 0.3), 0, 1) : 0;
+        for (Attribute k : List.of(Attribute.KNOCKBACK_RESISTANCE, Attribute.EXPLOSION_KNOCKBACK_RESISTANCE)) {
+            org.bukkit.attribute.AttributeInstance a = p.getAttribute(k);
+            if (a == null) continue;
+            for (org.bukkit.attribute.AttributeModifier m : List.copyOf(a.getModifiers())) if (m.getKey().equals(plugin.key("brace"))) a.removeModifier(m);
+            if (hold > 0) a.addModifier(new org.bukkit.attribute.AttributeModifier(plugin.key("brace"), hold, org.bukkit.attribute.AttributeModifier.Operation.ADD_NUMBER, org.bukkit.inventory.EquipmentSlotGroup.ANY));
+        }
+    }
+
     @EventHandler public void onFood(FoodLevelChangeEvent e) { if (e.getEntity() instanceof Player p) deny(p, e); }
     @EventHandler public void onChunk(ChunkUnloadEvent e) { if (e.getWorld().getName().startsWith(WORLD)) e.setSaveChunk(false); }
 
@@ -477,7 +500,9 @@ public final class Game implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!p.isOnline() || fighter(p) != null || lobby.joined(p)) return;
+            if (!p.isOnline() || fighter(p) != null) return;
+            brace(p, false);                // 異常終了で残った分
+            if (lobby.joined(p)) return;
             if (stored(p) && !p.isDead() && !lobby.leave(p)) restore(p);
         });
         if (match != null && match.phase != Match.Phase.ENDED) p.sendMessage(ChatColor.GOLD + "[MW] " + ChatColor.WHITE + Lang.t("game.running", Lang.map(match.map)));

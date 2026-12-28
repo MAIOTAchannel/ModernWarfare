@@ -134,7 +134,21 @@ final class Match {
     private final List<Wild> wild = new ArrayList<>();
     private boolean wildDone;
     final List<String> names = Bot.names(new Random());
+    private final Map<Side, List<Double>> talents = new java.util.EnumMap<>(Side.class);
+
+    /** NPC の腕前の差。10人に 新兵3・並4・熟練2・精鋭1 の割合で配り、陣営で偏らないようにする */
+    double talent(Side s) {
+        List<Double> l = talents.computeIfAbsent(s, k -> new ArrayList<>());
+        if (l.isEmpty()) {
+            l.addAll(List.of(-0.35, -0.35, -0.35, 0.0, 0.0, 0.0, 0.0, 0.2, 0.2, 0.4));
+            java.util.Collections.shuffle(l, random);
+        }
+        return l.removeLast();
+    }
     final Rescue rescue;
+    private final Tags tags;
+    private final Highlight film;
+    private Result result;          // 試合後の成績表
     private static final int SWITCH = 3600;
     private final Map<UUID, Integer> sideAt = new HashMap<>(), backAt = new HashMap<>();      // 次に陣営を替えられる時刻、抜けた人が次に出撃できる時刻
     private final Map<UUID, Integer> rideAt = new HashMap<>();      // 次に車両を要請できる時刻。抜けて入り直しても残す
@@ -148,6 +162,8 @@ final class Match {
     Match(ModernWarfarePlugin plugin, Game game, MapDef map, Mode mode, int perSide, World world, MapGenerator generator) {
         this.plugin = plugin;
         rescue = new Rescue(plugin, this);
+        tags = new Tags(plugin, this);
+        film = new Highlight(plugin, this);
         this.game = game;
         this.map = map;
         this.mode = mode;
@@ -181,6 +197,12 @@ final class Match {
     /** 右の情報欄の題。共有のスコアボードにはサーバーの言語で持たせ、別の言語の人には送り直す */
     private String title() { return ChatColor.GOLD + "" + ChatColor.BOLD + mode.label() + ChatColor.RESET + ChatColor.WHITE + "  " + Lang.map(map); }
 
+    /** 成績表に重なる、右の情報欄と上の棒を消す */
+    void closeHud() {
+        side.setDisplaySlot(null);
+        troopers().forEach(t -> t.bar.setVisible(false));
+    }
+
     /** 言語が変わった人の右の情報欄を作り直す */
     void retitle(Trooper t) {
         Player p = t.player();
@@ -208,6 +230,7 @@ final class Match {
             }
             case PLAYING -> play(now);
             case ENDED -> {
+                if (film.play(now) || now - endedAt < 100 || result != null && result.play(now)) return;
                 if (now - endedAt > 240) game.close();
             }
         }
@@ -321,6 +344,8 @@ final class Match {
             } else if (f instanceof Trooper t) Lang.as(t.player(), () -> trooper(t, now));
             if (phase != Phase.PLAYING) return;
         }
+        film.tick(now);
+        if (now % 2 == 0) tags.tick();
         if (now % 5 == 0) for (Trooper t : troopers()) Lang.as(t.player(), () -> hud(t, now));
         if (now % 10 == 0) {
             for (Trooper t : troopers()) if (!t.alive && !t.down && t.player() != null) Lang.as(t.player(), () -> game.menu().refresh(t.player()));
@@ -393,6 +418,8 @@ final class Match {
         phase = Phase.ENDED;
         winner = win;
         endedAt = plugin.now();
+        tags.clear();
+        result = new Result(plugin, this);
         List<Fighter> top = fighters.values().stream().sorted(Comparator.comparingInt((Fighter f) -> -f.score)).limit(5).toList();
         for (Trooper t : troopers()) {
             Player p = t.player();
@@ -723,6 +750,8 @@ final class Match {
         boolean down = t.down || t.alive && plugin.now() - t.hurtAt < 200;       // 撃ち合いの最中に抜けても戦死に数える
         backAt.put(t.id, down ? plugin.now() + plugin.getConfig().getInt("game.respawn-seconds", 6) * 20 : t.alive ? 0 : t.readyAt);
         rescue.drop(t);
+        film.release(t.player());
+        if (result != null) result.release(t.player());
         fighters.remove(t.id);
         past.put(t.id, t);
         if (t.squad != null) { t.squad.members.remove(t); release(t.squad); }
@@ -790,6 +819,7 @@ final class Match {
         p.setFoodLevel(20);
         p.setSaturation(20);
         equip(t);
+        game.brace(p, true);
         t.alive = true;
         t.outside = 0;
         t.protectUntil = plugin.now() + 60;
@@ -812,17 +842,17 @@ final class Match {
             inv.setItem(slot++, game.loadouts().build(t.id, g));
             ammo(inv, g, 5);
         }
-        String side = plugin.defs().items.containsKey("glock17") ? t.side == Side.BLUE ? "glock17" : "makarov" : "pistol";
-        inv.setItem(slot++, game.loadouts().build(t.id, plugin.defs().items.containsKey(side) ? side : "pistol"));
-        ammo(inv, "pistol", 4);
-        for (String e : t.kit.items) {
-            String[] a = e.split(" ");
-            ItemStack st = items.create(a[0]);
+        String side = game.loadouts().sidearm(t.id, t.side);
+        inv.setItem(slot++, game.loadouts().build(t.id, side));
+        ammo(inv, side, 4);
+        t.gadgets = game.loadouts().gadgets(t.id, t.kit);
+        for (String g : t.gadgets) {
+            ItemStack st = items.create(Kit.id(g));
             if (st == null) continue;
-            st.setAmount(Integer.parseInt(a[1]));
+            st.setAmount(Kit.count(g));
             inv.setItem(slot++, st);
         }
-        inv.setItem(slot, items.create("combat_knife"));
+        inv.setItem(slot, items.create(game.loadouts().melee(t.id)));
         inv.setHelmet(items.create("combat_helmet"));
         inv.setChestplate(items.create("light_vest"));
         inv.setLeggings(Bot.uniform(Material.LEATHER_LEGGINGS, t.side.color));
@@ -857,14 +887,28 @@ final class Match {
         Location l = p.getLocation();
         if (l.getWorld() != world) { kill(t, null); return; }        // ほかのワールドへ連れ出された
         Vehicle v = plugin.vehicles().riding(p);
-        double pad = v != null && v.def().flies() ? 220 : 0;
-        boolean out = l.getX() < map.minX() - pad || l.getX() > map.maxX() + pad || l.getZ() < map.minZ() - pad || l.getZ() > map.maxZ() + pad;
-        if (out && l.distanceSquared(bases.get(t.side)) > 60 * 60) {
-            if (t.outside++ % 20 == 0) p.sendTitle(ChatColor.RED + Lang.t("match.out-of-bounds"), ChatColor.WHITE + Lang.t("match.return-in", 10 - t.outside / 20), 0, 25, 5);
-            if (t.outside > 200) { kill(t, null); return; }
+        double past = Math.max(Math.max(map.minX() - l.getX(), l.getX() - map.maxX()), Math.max(map.minZ() - l.getZ(), l.getZ() - map.maxZ()))
+                - (v != null && v.def().flies() ? conf("out-of-bounds.air-margin", 400) : conf("out-of-bounds.margin", 0));          // 航空機は旋回に場所が要るので広く取る
+        if (past > 0 && l.distanceSquared(bases.get(t.side)) > 60 * 60) {
+            outside(t, p, v, past);
+            if (!t.alive) return;
         } else t.outside = 0;
         if (now % 10 == 0 && now - t.hurtAt > 120 && p.getHealth() < p.getAttribute(Attribute.MAX_HEALTH).getValue()) p.setHealth(Math.min(p.getAttribute(Attribute.MAX_HEALTH).getValue(), p.getHealth() + 1));
         if (now % 5 == 0) compass(t, p, l);
+    }
+
+    /** 試合の範囲の外にいる間、毎 tick。猶予の後は1秒ごとにダメージを受け、だんだん重くなる。離れすぎると猶予は無い。乗っている間は車両が受ける */
+    private void outside(Trooper t, Player p, Vehicle v, double past) {
+        int grace = Math.max(0, (int) conf("out-of-bounds.seconds", 5)) * 20;
+        if (past > conf("out-of-bounds.far", 60)) t.outside = Math.max(t.outside, grace);
+        int time = t.outside++;
+        if (time % 20 != 0) return;
+        boolean hurt = time >= grace;
+        p.sendTitle(ChatColor.RED + Lang.t("match.out-of-bounds"), hurt ? ChatColor.RED + Lang.t("match.out-damage") : ChatColor.WHITE + Lang.t("match.return-in", (grace - time) / 20), 0, 25, 5);
+        if (!hurt) return;
+        double rate = 1 + (time - grace) / 20 * 0.25;
+        if (v == null) p.damage(conf("out-of-bounds.damage", 4) * rate, org.bukkit.damage.DamageSource.builder(org.bukkit.damage.DamageType.OUTSIDE_BORDER).build());
+        else if (v.riders().getFirst() == p) v.wear(conf("out-of-bounds.vehicle-damage", 0.08) * rate);
     }
 
     /** 1秒ごと。補給地点の近くに立つ歩兵と、横に止めた車両へ補給する */
@@ -901,10 +945,9 @@ final class Match {
 
     /** 兵科の道具を、使った分だけ1つ戻す */
     private boolean kit(Trooper t, Player p) {
-        for (String e : t.kit.items) {
-            String[] a = e.split(" ");
-            if (plugin.items().count(p, a[0]) >= Integer.parseInt(a[1])) continue;
-            ItemStack st = plugin.items().create(a[0]);
+        for (String g : t.gadgets) {
+            if (plugin.items().count(p, Kit.id(g)) >= Kit.count(g)) continue;
+            ItemStack st = plugin.items().create(Kit.id(g));
             if (st == null) continue;
             st.setAmount(1);
             if (p.getInventory().addItem(st).isEmpty()) return true;
@@ -946,6 +989,7 @@ final class Match {
     void credit(Fighter f, Fighter by) {
         if (by != null && by != f && by.side != f.side) {
             by.kills++;
+            film.kill(by, plugin.now());
             reward(by, 100, () -> Lang.t("match.kill-reward", f.name));
             if (by.squad != null && by.squad.order != null && by.squad.order.inside(f.location())) reward(by, 25, () -> Lang.t("match.order-kill"));
         }
@@ -1317,14 +1361,24 @@ final class Match {
         for (Flag g : flags) k.append(' ').append(g.contested() ? ChatColor.YELLOW : g.chat()).append(g.key);
         if (mode == Mode.BREAKTHROUGH) k.append(ChatColor.YELLOW).append(" ").append(Lang.t("match.sector", sector + 1, map.sectors().size()));
         l.add(k.toString());
+        boolean out = t.alive || t.down;
+        if (out && game.loadouts().near(t.id)) {
+            Chart.Near n = new Chart.Near(map, p.getLocation());
+            for (Flag g : flags) n.mark(g.at, Chart.FLAG + g.key.charAt(0) - 'A', g.contested() ? ChatColor.YELLOW : g.chat(), true);
+            for (Fighter f : fighters.values()) if (f != t && f.side == t.side && f.squad != t.squad && (f.present() || f.down)) mark(n, f, Chart.FRIEND, t.side.chat);
+            for (Fighter f : t.squad == null ? List.<Fighter>of() : t.squad.members) if (f != t && (f.present() || f.down)) mark(n, f, Chart.MATE, ChatColor.GREEN);
+            n.mark(p.getLocation(), t.down ? Chart.DOWN : Chart.arrow(p.getLocation().getYaw()), ChatColor.WHITE, true);
+            l.addAll(n.lines());
+        } else {
         l.add(Chart.ground(map));
         StringBuilder m = new StringBuilder();
         for (Flag g : flags) m.append(Chart.mark(map, g.at, Chart.FLAG + g.key.charAt(0) - 'A', g.contested() ? ChatColor.YELLOW : g.chat()));
         for (Fighter f : fighters.values()) if (f != t && f.side == t.side && f.squad != t.squad && (f.present() || f.down)) mark(m, f, Chart.FRIEND, t.side.chat);
         for (Fighter f : t.squad == null ? List.<Fighter>of() : t.squad.members) if (f != t && (f.present() || f.down)) mark(m, f, Chart.MATE, ChatColor.GREEN);
-        if (t.alive || t.down) m.append(Chart.mark(map, p.getLocation(), t.down ? Chart.DOWN : Chart.arrow(p.getLocation().getYaw()), ChatColor.WHITE));
+        if (out) m.append(Chart.mark(map, p.getLocation(), t.down ? Chart.DOWN : Chart.arrow(p.getLocation().getYaw()), ChatColor.WHITE));
         l.add(m.toString());
         for (int i = 2; i < Chart.ROWS; i++) l.add("");
+        }
         List<Fighter> mates = t.squad == null ? List.of() : t.squad.members.stream().filter(f -> f != t).sorted(Comparator.comparingInt(f -> f instanceof Bot ? 1 : 0)).toList();
         for (int i = 0; i < Squad.SIZE - 1; i++) l.add(i < mates.size() ? mates.get(i).label(true) : "");
         if (now % 100 < 5) t.hud = List.of();           // 取りこぼしに備え、ときどき全部送り直す
@@ -1336,6 +1390,11 @@ final class Match {
     private void mark(StringBuilder m, Fighter f, int kind, ChatColor c) {
         Location l = f.location();
         if (l != null && l.getWorld() == world) m.append(Chart.mark(map, l, f.down ? Chart.DOWN : kind, f.down ? ChatColor.RED : c));
+    }
+
+    private void mark(Chart.Near n, Fighter f, int kind, ChatColor c) {
+        Location l = f.location();
+        if (l != null && l.getWorld() == world) n.mark(l, f.down ? Chart.DOWN : kind, f.down ? ChatColor.RED : c, false);
     }
 
     private void display() {
@@ -1371,6 +1430,9 @@ final class Match {
     /** 実体と読み込み保持を片付ける。プレイヤーは先に外しておくこと */
     void dispose() {
         phase = Phase.ENDED;
+        film.clear();
+        if (result != null) result.clear();
+        tags.clear();
         for (Fighter f : List.copyOf(fighters.values())) { rescue.drop(f); if (f instanceof Bot b) b.remove(); }
         fighters.clear();
         for (Vehicle v : plugin.vehicles().all()) if (v.side != null || v.world() == world) plugin.vehicles().discard(v);

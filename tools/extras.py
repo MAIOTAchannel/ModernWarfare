@@ -277,13 +277,72 @@ def vehicle_sight(air):
 SCOPE_TEXT = "\ue018\ue021\ue019\ue021\ue01a\ue020\ue010\ue020\ue011\ue020\ue024\ue012\ue020\ue013\ue020\ue01a\ue020"
 
 
+def solid(im, x, y):
+    """見えない点を打つ。字の幅は右端の透明でない画素で決まるので、余白のある絵は詰まって左右にずれる"""
+    r, g, b, a = im.getpixel((x, y))
+    if a == 0:
+        im.putpixel((x, y), (255, 255, 255, 1))
+
+
+HURT = 16                                                             # 撃たれた方向の数。上から時計回り
+
+
+def hurt_sheet():
+    """撃たれた方向を示す赤い弧。1つ 160x160、4x4 に並べる"""
+    n = 160
+    sheet = Image.new("RGBA", (n * 4, n * 4), (0, 0, 0, 0))
+    y, x = np.mgrid[0:n, 0:n] + .5 - n / 2
+    r, a = np.hypot(x, y), np.degrees(np.arctan2(x, -y))
+    for k in range(HURT):
+        d = np.abs((a - k * 360 / HURT + 180) % 360 - 180)
+        arc = np.clip((21 - d) / 9, 0, 1) * np.clip((r - 60) / 2, 0, 1) * np.clip((74 - r) / 5, 0, 1)
+        tip = np.clip((r - 50 - d * 1.3) / 2, 0, 1) * (r <= 62) * (d < 9)                  # 中心と反対側へ広がる矢じり
+        v = np.maximum(arc, tip)
+        im = Image.fromarray(np.dstack([np.full((n, n), 255), 40 + 50 * v, 30 + 20 * v, v * 235]).astype(np.uint8), "RGBA")
+        solid(im, n - 1, 0)
+        sheet.paste(im, (k % 4 * n, k // 4 * n))
+    return sheet
+
+
+def menu_image():
+    """54マスの画面の下地 176x222(標準のチェストと同じ配置)"""
+    im = Image.new("RGBA", (176, 222), (42, 47, 40, 255))
+    d = ImageDraw.Draw(im)
+    rng = np.random.default_rng(77)
+    a = np.asarray(im).astype(int).copy()
+    a[..., :3] += rng.integers(-2, 3, (222, 176, 1))                  # 塗装のむら
+    im = Image.fromarray(a.astype(np.uint8), "RGBA")
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, 175, 221), outline=(12, 14, 12, 255))
+    d.line((1, 1, 174, 1), fill=(92, 100, 84, 255)); d.line((1, 1, 1, 220), fill=(72, 80, 66, 255))
+    d.line((1, 220, 174, 220), fill=(24, 27, 23, 255)); d.line((174, 1, 174, 220), fill=(24, 27, 23, 255))
+    d.rectangle((2, 2, 173, 15), fill=(24, 28, 24, 255))              # 題の帯
+    d.line((2, 15, 173, 15), fill=(226, 142, 44, 255))
+    for i in range(4):                                                # 右上の警戒縞
+        d.polygon(((150 + i * 6, 14), (154 + i * 6, 3), (157 + i * 6, 3), (153 + i * 6, 14)), fill=(226, 142, 44, 255))
+    d.rectangle((2, 126, 173, 137), fill=(140, 146, 126, 255))        # 「インベントリ」の濃い灰色の字が読める明るさ
+    d.line((2, 126, 173, 126), fill=(226, 142, 44, 255))
+    rows = [17 + 18 * j for j in range(6)] + [139 + 18 * j for j in range(3)] + [197]
+    for j, y in enumerate(rows):
+        for i in range(9):
+            x = 7 + 18 * i
+            d.rectangle((x, y, x + 17, y + 17), fill=(66, 73, 61, 255))
+            d.rectangle((x, y, x + 16, y + 16), fill=(18, 21, 18, 255))
+            d.rectangle((x + 1, y + 1, x + 16, y + 16), fill=(31, 35, 30, 255) if j < 6 else (37, 41, 35, 255))
+    for x, y in ((4, 218), (171, 218), (4, 122), (171, 122)):         # 留め具
+        d.point((x, y), fill=(150, 156, 138, 255))
+    return im
+
+
 def scope_glyphs(font, name, img, first):
     """レンズの4分割(字4つ)。first=左上の文字"""
     out = []
     top = LENS // 2 - 3                                                   # 題字の行で画面の中央に来る高さ
     for i in range(4):
         x, y = i % 2 * 256, i // 2 * 256
-        img.crop((x, y, x + 256, y + 256)).save(font / f"{name}_{i}.png")
+        part = img.crop((x, y, x + 256, y + 256))
+        solid(part, 255, 0)
+        part.save(font / f"{name}_{i}.png")
         out.append((f"{name}_{i}", chr(first + i), LENS // 2, top - i // 2 * (LENS // 2)))
     return out
 
@@ -331,6 +390,7 @@ def lock_image():
 
 CHARTS = ("steppe", "zagros", "strait", "levant", "tundra", "taiga", "alpine", "fjord", "dunes", "oasis", "canyon", "savanna",
           "jungle", "paddy", "atoll", "volcano", "metro", "harbor", "airport", "dam")                       # Maps.all() と同じ順
+ZOOM = 30                                                               # 拡大したミニマップの一辺の枚数(Chart.TILES)
 MARKS = 24                                                              # 印の種類の数。1つ 7×24 画素(上の7だけ使う)、4倍の解像度
 
 
@@ -340,7 +400,8 @@ def chart_glyphs(font):
     for i, id in enumerate(CHARTS):
         im = Image.open(ROOT / "tools" / "data" / "maps" / f"{id}.png").convert("RGB")
         c = (im.width - 640) // 2
-        im = im.crop((c, c, c + 640, c + 640)).resize((256, 256), Image.LANCZOS)
+        full = im.crop((c, c, c + 640, c + 640))
+        im = full.resize((256, 256), Image.LANCZOS)
         a = np.asarray(im).astype(float)
         a = (a - 128) * 1.08 + 112                                      # 印が見えるよう少し暗くする
         a[[0, 1, -1, -2]] = 24
@@ -348,6 +409,11 @@ def chart_glyphs(font):
         Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA").save(font / f"map_{id}.png")
         for first, h, asc in ((0xEC00, 90, 7), (0xEC40, 108, -4)):
             prov.append({"type": "bitmap", "file": f"{NS}:font/map_{id}.png", "height": h, "ascent": asc, "chars": [chr(first + i)]})
+        # 拡大したミニマップ。270 画素の地図を 9 画素角に切り、情報欄の1行に10枚ずつ並べる
+        near = np.asarray(full.resize((ZOOM * 16, ZOOM * 16), Image.LANCZOS)).astype(float)
+        Image.fromarray(np.clip((near - 128) * 1.08 + 112, 0, 255).astype(np.uint8)).convert("RGBA").quantize(64, method=Image.Quantize.FASTOCTREE, dither=0).save(font / f"near_{id}.png", optimize=True)
+        prov.append({"type": "bitmap", "file": f"{NS}:font/near_{id}.png", "height": 9, "ascent": 7,
+                     "chars": ["".join(chr(0xF0000 + i * ZOOM * ZOOM + r * ZOOM + c) for c in range(ZOOM)) for r in range(ZOOM)]})
     sheet = Image.new("RGBA", (28 * MARKS, 96), (0, 0, 0, 0))
     ink, white = (16, 16, 16, 255), (255, 255, 255, 255)
     from build import font as ttf
@@ -386,6 +452,84 @@ def chart_glyphs(font):
     return prov
 
 
+def ui_icons():
+    """画面のボタンと待機ワールドの道具の絵 32x32。形を描くと、まわりに黒い縁取りを付ける"""
+    from PIL import ImageFilter
+    khaki, dark, orange, red = (202, 194, 156), (112, 110, 82), (240, 152, 46), (222, 72, 56)
+
+    def tank(d, y=0):
+        d.rectangle((6, 19 + y, 26, 22 + y), fill=khaki); d.rounded_rectangle((3, 22 + y, 28, 27 + y), 2, fill=dark)
+        for x in range(6, 27, 5):
+            d.rectangle((x, 24 + y, x + 1, 25 + y), fill=khaki)
+        d.rectangle((10, 14 + y, 20, 18 + y), fill=khaki); d.line((20, 16 + y, 29, 16 + y), fill=khaki, width=2)
+
+    def man(d, x, y, c):
+        d.pieslice((x - 5, y - 6, x + 5, y + 5), 180, 360, fill=c); d.rectangle((x - 6, y - 1, x + 6, y), fill=c)     # ヘルメット
+        d.rectangle((x - 3, y + 1, x + 3, y + 4), fill=(224, 184, 148)); d.rounded_rectangle((x - 7, y + 6, x + 7, y + 15), 3, fill=c)
+
+    def party(d):
+        man(d, 8, 11, dark); man(d, 23, 11, dark); man(d, 15, 14, orange)
+
+    def kit(d):                                                       # プレートキャリア
+        d.rectangle((8, 3, 11, 12), fill=dark); d.rectangle((20, 3, 23, 12), fill=dark)
+        d.polygon(((8, 9), (23, 9), (27, 14), (27, 28), (4, 28), (4, 14)), fill=khaki)
+        for x in (6, 13, 20):
+            d.rectangle((x, 19, x + 5, 26), fill=dark); d.rectangle((x, 19, x + 5, 20), fill=orange)
+        d.rectangle((11, 12, 20, 15), fill=dark)
+
+    def tidy(d):
+        tank(d, 1); d.line((19, 3, 28, 12), fill=red, width=3); d.line((28, 3, 19, 12), fill=red, width=3)
+
+    def garage(d):
+        tank(d, 1); d.ellipse((3, 2, 11, 10), fill=orange); d.rectangle((6, 0, 8, 5), fill=(0, 0, 0, 0)); d.line((9, 8, 15, 12), fill=orange, width=3)
+
+    def armory(d):                                                    # 弾薬と木箱
+        for x in (6, 13, 20):
+            d.pieslice((x, 2, x + 5, 12), 180, 360, fill=(206, 120, 66)); d.rectangle((x, 7, x + 5, 15), fill=(226, 186, 84))
+        d.rectangle((3, 14, 28, 28), fill=dark); d.rectangle((3, 14, 28, 17), fill=khaki)
+        d.rectangle((13, 16, 18, 21), fill=orange); d.rectangle((5, 24, 26, 25), fill=khaki)
+
+    def play(d):                                                      # 照準と、出撃の三角
+        d.ellipse((4, 4, 27, 27), outline=orange, width=3)
+        for b in ((15, 1, 16, 7), (15, 24, 16, 30), (1, 15, 7, 16), (24, 15, 30, 16)):
+            d.rectangle(b, fill=orange)
+        d.polygon(((12, 10), (22, 15.5), (12, 21)), fill=(246, 240, 222))
+
+    def leave(d):
+        d.rectangle((4, 3, 18, 28), fill=dark); d.rectangle((7, 6, 15, 28), fill=(40, 42, 34)); d.rectangle((13, 16, 14, 18), fill=orange)
+        d.rectangle((15, 14, 23, 17), fill=red); d.polygon(((22, 9), (29, 15.5), (22, 22)), fill=red)
+
+    def back(d):
+        d.polygon(((3, 13), (13, 4), (13, 22)), fill=khaki); d.rectangle((13, 10, 22, 16), fill=khaki)
+        d.pieslice((14, 10, 28, 27), 270, 90, fill=khaki); d.pieslice((17, 17, 21, 20), 270, 90, fill=(0, 0, 0, 0)); d.rectangle((12, 21, 21, 27), fill=khaki)
+
+    def arrow(flip):
+        def draw(d):
+            p = [(5, 12), (16, 12), (16, 5), (27, 15.5), (16, 26), (16, 19), (5, 19)]
+            d.polygon([(31 - x if flip else x, y) for x, y in p], fill=khaki)
+        return draw
+
+    def chart(d):
+        d.polygon(((3, 7), (11, 4), (11, 25), (3, 28)), fill=khaki); d.polygon(((11, 4), (20, 7), (20, 28), (11, 25)), fill=(176, 168, 130)); d.polygon(((20, 7), (28, 4), (28, 25), (20, 28)), fill=khaki)
+        d.line((5, 22, 10, 17, 15, 20, 19, 14), fill=dark, width=2); d.ellipse((18, 5, 26, 13), fill=red); d.polygon(((19, 11), (25, 11), (22, 18)), fill=red); d.rectangle((21, 8, 23, 10), fill=(246, 240, 222))
+
+    for name, draw in {"party": party, "kit": kit, "tidy": tidy, "armory": armory, "play": play, "leave": leave, "garage": garage, "back": back, "prev": arrow(True), "next": arrow(False), "map": chart}.items():
+        im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        draw(ImageDraw.Draw(im))
+        a = np.asarray(im).astype(float)
+        a[..., :3] *= np.linspace(1.12, .82, 32)[:, None, None]         # 上から光
+        im = Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA")
+        rim = im.getchannel("A").filter(ImageFilter.MaxFilter(3))
+        out = Image.new("RGBA", (32, 32), (14, 16, 13, 255))
+        out.putalpha(rim)
+        out.alpha_composite(im)
+        n = f"ui_{name}"
+        (A / "textures" / "item").mkdir(parents=True, exist_ok=True)
+        out.save(A / "textures" / "item" / f"{n}.png")
+        write_json(A / "models" / "item" / f"{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{n}"}})
+        write_json(A / "items" / f"{n}.json", {"model": {"type": "minecraft:model", "model": f"{NS}:item/{n}"}})
+
+
 def build():
     for fn in (light_vest, plate_carrier, combat_boots, tactical_pants):
         fn()
@@ -408,13 +552,18 @@ def build():
     Image.new("RGBA", (side, LENS), (0, 0, 0, 255)).save(font / "plate_side.png")
     glyphs += [("plate_top", chr(0xE018), h + clear, h + top), ("plate_bottom", chr(0xE019), h, top - LENS), ("plate_side", chr(0xE01A), LENS, top), ("lock", chr(0xE003), 16, 5)]
     lock_image().save(font / "lock.png")
+    menu_image().save(font / "menu.png")
+    ui_icons()
+    glyphs += [("menu", chr(0xEC80), 222, 13)]
+    hurt_sheet().save(font / "hurt.png")
+    hurt = {"type": "bitmap", "file": f"{NS}:font/hurt.png", "height": 40, "ascent": 17, "chars": ["".join(chr(0xE040 + r * 4 + c) for c in range(4)) for r in range(4)]}
     smoke_puffs()
     for old in ("scope.png", "scope_ir.png"):
         (font / old).unlink(missing_ok=True)
     side_adv = {chr(0xE020): -1, chr(0xE021): -(w + 1), chr(0xE024): -LENS}
     side_adv.update({chr(0xE100 + k): 1 << k for k in range(8)} | {chr(0xE108 + k): -(1 << k) for k in range(8)})
     write_json(A / "font" / "hud.json", {"providers": [{"type": "space", "advances": side_adv}] + [
-        {"type": "bitmap", "file": f"{NS}:font/{name}.png", "height": h_, "ascent": a, "chars": [ch]} for name, ch, h_, a in glyphs] + chart_glyphs(font)})
+        {"type": "bitmap", "file": f"{NS}:font/{name}.png", "height": h_, "ascent": a, "chars": [ch]} for name, ch, h_, a in glyphs] + [hurt] + chart_glyphs(font)})
     # スコープの文字列(Guns.scopeText と同じ並び): 上板 下板 左板 レンズ 右板。全体の幅は w
     adv = {chr(0xE018): w + 1, chr(0xE019): w + 1, chr(0xE01A): side + 1, **{chr(0xE010 + i): LENS // 2 + 1 for i in range(8)}, **side_adv}
     text = SCOPE_TEXT

@@ -140,6 +140,9 @@ for id, dims, sight, muzzle in [
     simple("gun", id, dims, sight=sight, muzzle=muzzle)
 
 simple("melee", "combat_knife", (0.32, 0.03, 0.07))
+for id, dims in [("karambit", (0.24, 0.024, 0.095)), ("kukri", (0.43, 0.030, 0.12)), ("machete", (0.58, 0.032, 0.085)),
+                 ("tactical_axe", (0.40, 0.036, 0.19)), ("folding_shovel", (0.58, 0.044, 0.145)), ("crowbar", (0.60, 0.035, 0.12))]:
+    simple("melee", id, dims)
 for id, dims in [("frag_grenade", (.075, .075, .115)), ("smoke_grenade", (.07, .07, .15)),
                  ("flashbang", (.065, .065, .145)), ("incendiary_grenade", (.07, .07, .15)),
                  ("c4", (.12, .20, .28))]:
@@ -163,6 +166,7 @@ for id, dims in [("medkit", (.16, .40, .30)), ("repair_kit", (.24, .50, .32)),
 for id, dims in [("shell", (.60, .13, .13)), ("rocket", (1.1, .30, .30)), ("missile", (1.9, .55, .55)),
                  ("mortar_bomb", (.45, .14, .14)), ("bomb", (1.7, .55, .55))]:
     simple("projectile", id, dims)
+simple("projectile", "parachute", (2.6, 5.6, 4.4))   # 開傘。原点 = 下端中央 (装着者の肩)
 
 # ---- 追加分。各ファイルは SPECS = {id: {...}} を持つ(V/S と同じ形) ----
 import importlib  # noqa: E402

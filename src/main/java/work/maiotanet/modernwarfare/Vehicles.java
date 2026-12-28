@@ -65,10 +65,13 @@ public final class Vehicles implements Listener {
     private final Remote remote;
     private boolean dirty;
 
+    private final Parachute chutes;
+
     Vehicles(ModernWarfarePlugin plugin) {
         this.plugin = plugin;
         hiddenKey = plugin.key("hidden");
         remote = new Remote(plugin, this);
+        chutes = new Parachute(plugin);
     }
 
     Remote remote() { return remote; }
@@ -130,6 +133,7 @@ public final class Vehicles implements Listener {
 
     void tick() {
         remote.tick();
+        chutes.tick();
         if (plugin.now() % 20 == 0) {
             for (Vehicle v : all()) {
                 if (v.spawned()) continue;
@@ -236,8 +240,7 @@ public final class Vehicles implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!p.isOnline() || p.isDead() || p.isInsideVehicle() || moved(p, at, v)) return;
             if (air) {
-                p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 400, 0));
-                Lang.as(p, () -> Items.hud(p, ChatColor.GREEN + Lang.t("vehicle.eject")));
+                Lang.as(p, () -> chutes.open(p));
                 return;
             }
             Location side = beside(v, at);
@@ -542,6 +545,7 @@ public final class Vehicles implements Listener {
 
     void shutdown() {
         remote.shutdown();
+        chutes.clear();
         for (Vehicle v : all()) for (Player p : v.riders()) p.leaveVehicle();
         save();
         for (Vehicle v : all()) v.despawn();
