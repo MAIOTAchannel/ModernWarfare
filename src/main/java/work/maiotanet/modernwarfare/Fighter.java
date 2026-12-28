@@ -14,6 +14,7 @@ abstract class Fighter {
     Squad squad;
     int kills, deaths, score, captures;
     int hurtAt = -1000, protectUntil;
+    int shotAt = -1000, noiseAt = -1000;    // 最後に撃った時刻と、消音器なしで撃った時刻
     boolean alive;
     // 仮死。alive=false のまま、起こされるか時間切れになるのを待つ
     boolean down;

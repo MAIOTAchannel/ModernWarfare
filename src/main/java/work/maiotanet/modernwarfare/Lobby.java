@@ -231,7 +231,7 @@ final class Lobby implements Listener {
         p.setItemOnCursor(null);
         Kit kit = game.loadouts().kit(p.getUniqueId());
         inv.setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
-        inv.setItem(1, plugin.items().create("pistol"));
+        inv.setItem(1, game.loadouts().build(p.getUniqueId(), game.loadouts().sidearm(p.getUniqueId(), (Side) null)));
         inv.setItem(2, tool(Material.WHITE_BANNER, "party"));
         inv.setItem(4, tool(Material.SMITHING_TABLE, "kit"));
         second(p, kit);
@@ -250,6 +250,7 @@ final class Lobby implements Listener {
             Kit kit = game.loadouts().kit(p.getUniqueId());
             plugin.guns().lower(p);
             p.getInventory().setItem(0, game.loadouts().build(p.getUniqueId(), game.loadouts().gun(p.getUniqueId(), kit)));
+            p.getInventory().setItem(1, game.loadouts().build(p.getUniqueId(), game.loadouts().sidearm(p.getUniqueId(), (Side) null)));
             second(p, kit);
             supply(p);
         });
@@ -268,6 +269,7 @@ final class Lobby implements Listener {
         ItemMeta im = st.getItemMeta();
         im.getPersistentDataContainer().set(plugin.key("lobby"), PersistentDataType.STRING, id);
         label(im, id);
+        im.setItemModel(plugin.key("ui_" + id));
         st.setItemMeta(im);
         return st;
     }

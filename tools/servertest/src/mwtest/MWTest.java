@@ -408,6 +408,7 @@ public final class MWTest extends JavaPlugin {
         then(5, () -> { check("装甲車に乗る", p.isInsideVehicle(), ""); int n = w.getEntitiesByClass(ArmorStand.class).size(); quit(p); check("退出後も車両は1台だけ残る", (boolean) call(a, "spawned") && w.getEntitiesByClass(ArmorStand.class).size() == n, n); sp = null; });
     }
 
+    long chutes() { return w.getEntitiesByClass(ItemDisplay.class).stream().filter(d -> d.getScoreboardTags().contains("mw_parachute")).count(); }
     // ---- 航空機・無人機
     void air() {
         then(3, () -> { a = spawn("attack_heli", at(0, 0), 0); p.teleport(at(4, 0)); });
@@ -419,6 +420,8 @@ public final class MWTest extends JavaPlugin {
         then(3, () -> check("ロケット発射", !((List<?>) call(ballistics, "shots")).isEmpty(), ((List<?>) call(ballistics, "shots")).size()));
         then(40, () -> { l0 = loc(a); keys("^"); p.setSneaking(true); });
         then(4, () -> { keys(""); p.setSneaking(false); check("空中脱出で落下傘", !p.isInsideVehicle() && p.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING), p.getLocation().getY() - y); });
+        then(20, () -> { check("落下傘が見え、効果が続く", chutes() == 1 && p.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING), chutes()); p.teleport(at(8, 8)); });
+        then(3, () -> check("着地するとすぐ外れる", chutes() == 0 && !p.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING), chutes()));
         then(140, () -> { check("無人ヘリは自動降下", loc(a).getY() < l0.getY() - 10 && !(boolean) call(a, "removed"), l0.getY() + " -> " + loc(a).getY()); clear(); p.teleport(at(0, 0)); p.setFallDistance(0); });
         // 固定翼
         then(5, () -> { a = spawn("fighter", at(0, 0), 0); });
@@ -630,6 +633,28 @@ public final class MWTest extends JavaPlugin {
 
     // ---- 対戦: 開催 → 出撃 → NPC の戦い → 終了 → 復元
     Object game, match;
+    static long replay(World m) { return m.getEntitiesByClass(Mannequin.class).stream().filter(x -> x.getScoreboardTags().contains("mw_replay")).count(); }
+    boolean near(boolean want) { return (boolean) call(call(game, "loadouts"), "near", p.getUniqueId()) == want; }
+    String stabbed = "";
+    /** 後ろに回って近接武器で切る。返すのは切った相手 */
+    Object stab(int behind) {
+        Object foe = fighters().stream().filter(f -> f != trooper() && alive(f) && get2(f, "side") != get2(trooper(), "side") && get2(f, "vehicle") == null).findFirst().orElse(null);
+        if (foe == null) return null;
+        LivingEntity e = (LivingEntity) call(foe, "entity");
+        Location l = e.getLocation(); l.setPitch(0);
+        p.teleport(l.clone().subtract(l.getDirection().multiply(behind)));
+        e.setNoDamageTicks(0); e.setHealth(20);
+        stabbed = "溜め " + p.getAttackCooldown();
+        org.bukkit.event.Listener seen = new org.bukkit.event.Listener() {};
+        Bukkit.getPluginManager().registerEvent(org.bukkit.event.entity.EntityDamageByEntityEvent.class, seen, org.bukkit.event.EventPriority.LOWEST, (x, ev) -> {
+            var d = (org.bukkit.event.entity.EntityDamageByEntityEvent) ev;
+            if (d.getDamager() == p) stabbed += " 判定時 " + p.getAttackCooldown() + " 向き " + Math.round(Math.toDegrees(e.getLocation().getDirection().setY(0).angle(e.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0)))) + " 威力 " + d.getDamage() + " 済 " + d.isCancelled();
+        }, this);
+        p.attack(e);
+        org.bukkit.event.HandlerList.unregisterAll(seen);
+        stabbed += " 体力 " + e.getHealth() + " " + e.getName();
+        return foe;
+    }
     Object trooper() { return call(match, "fighter", p.getUniqueId()); }
     double[] cost = new double[2];
     /** 地図の俯瞰図(1ブロック1画素、±400、北が上)を run/chart_<地図>.png に書き、青軍の本拠地から歩いて届くかを調べる */
@@ -915,18 +940,29 @@ public final class MWTest extends JavaPlugin {
             check("NPC が壁に埋まらない", still == 0 && stuck.size() < 3, still + "/" + stuck.size());
         });
         for (int i = 0; i < 60; i++) then(25, this::sample);
+        then(1, () -> { check("最初は付近を拡大した地図", near(true), ""); });
+        then(25, () -> { check("拡大した地図が出る", ((List<?>) get2(trooper(), "hud")).stream().anyMatch(l -> l.toString().codePoints().anyMatch(c -> c >= 0xF0000)), ""); call(call(game, "loadouts"), "near", p.getUniqueId(), false); });
         // 両軍が別々の拠点へ向かうと出会うまで時間がかかるので、交戦が始まるまで(最長5000tick)待つ
         then(1, () -> { waiting = 5000; until = () -> { if (tick % 25 == 0) sample(); return hides > (breakthrough ? 20 : 70) && fighters().stream().mapToInt(f -> (int) get2(f, "kills")).sum() > 3; }; });
         then(1, () -> {
             check("遮蔽を使うが、隠れすぎない", using * 5 > danger && states.getOrDefault("HIDE", 0) < danger * (danger > 140 ? .27 : .35), using + "/" + danger + " 状態 " + states);
             check("隠れた NPC は敵の射線を切っている", hidden * 100 > hides * (hides > 45 ? 70 : 50), hidden + "/" + hides);
             check("無人の車両が開始時に置かれる", ((List<?>) get(match, "wild")).size() > 0 && (boolean) get(match, "wildDone"), ((List<?>) get(match, "wild")).size());
-            double far = 0; int crewed = 0;
+            double far = drove; int crewed = 0;
             for (Object v : (Iterable<?>) call(vehicles, "all")) if (cabs.containsKey(v)) { if (get(v, "crew") != null) crewed++; far = Math.max(far, cabs.get(v).distance(loc(v))); }
             check("NPC が車両を操縦して進む", far > 25, "最大 " + Math.round(far) + "m 操縦中 " + crewed);
             double ms = MinecraftServer.getServer().getAverageTickTimeNanos() / 1e6;
             int kills = 0, caps = 0;
             for (Object f : fighters()) { kills += (int) get2(f, "kills"); caps += (int) get2(f, "captures"); }
+            Map<Side3, int[]> kd = new java.util.TreeMap<>();
+            for (Object f : fighters()) if (!(f.getClass().getSimpleName().equals("Trooper"))) {
+                double s = (double) get2(f, "skill");
+                int[] a = kd.computeIfAbsent(s < 0.3 ? Side3.下手 : s < 0.6 ? Side3.並 : Side3.上手, k -> new int[3]);
+                a[0]++; a[1] += (int) get2(f, "kills"); a[2] += (int) get2(f, "deaths");
+            }
+            StringBuilder sb = new StringBuilder();
+            kd.forEach((k, a) -> sb.append(k).append(' ').append(a[0]).append("人 ").append(a[1]).append("撃破/").append(a[2]).append("戦死  "));
+            check("NPC に腕前の差がある", kd.size() == 3, sb);
             check("NPC どうしが戦う", kills > 3, kills + "撃破  青の戦死 " + deaths(0) + " 赤の戦死 " + deaths(1));
             check("拠点が動く", caps > 0 || breakthrough, caps + "制圧");
             check("戦力が減る", num(((Map<?, ?>) get(match, "tickets")).get(side(0))) < (breakthrough ? 113 : 810) || deaths(0) == 0 || (int) get(match, "sector") > 0, get(match, "tickets"));
@@ -950,6 +986,29 @@ public final class MWTest extends JavaPlugin {
             check("味方の判定", mate != null && (boolean) call(game, "allied", p, call(mate, "entity")), "");
             check("敵の判定", foe != null && (boolean) call(game, "hostile", call(foe, "entity"), p.getUniqueId()), "");
         });
+        // 近接武器: 正面は普通の威力、背後から振り切ると確殺、続けては出せない
+        then(3, () -> { p.setInvulnerable(true); p.setHealth(20); hold("combat_knife", 1); });
+        then(25, () -> { Object f = stab(-1); check("正面からのナイフでは倒れない", f != null && alive(f), f == null ? "相手なし" : ((LivingEntity) call(f, "entity")).getHealth()); });
+        then(25, () -> { p.setHealth(20); p.setNoDamageTicks(200); Object f = stab(1); check("背後からのナイフは確殺", f != null && !alive(f) && !(boolean) get2(f, "down"), stabbed); });
+        then(25, () -> { p.setHealth(20); p.setNoDamageTicks(200); Object f = stab(1); check("確殺は続けて出せない", f != null && alive(f), f == null ? "相手なし" : ((LivingEntity) call(f, "entity")).getHealth()); });
+        // 区域の外: 猶予の後でダメージ
+        then(3, () -> {
+            p.setInvulnerable(false); p.setNoDamageTicks(0); p.setHealth(20);
+            setf(trooper(), "outside", 0); call(match, "outside", trooper(), p, null, 10.0);
+            double a0 = p.getHealth(); setf(trooper(), "outside", 100); p.setNoDamageTicks(0); call(match, "outside", trooper(), p, null, 10.0);
+            check("区域外は猶予の後にダメージ", a0 == 20 && p.getHealth() < 20, a0 + " -> " + p.getHealth()); setf(trooper(), "outside", 0); p.setHealth(20); p.setInvulnerable(true);
+        });
+        // 置いてある樽は開かず、扉は使える
+        then(3, () -> {
+            org.bukkit.block.Block k = p.getLocation().add(0, 3, 0).getBlock(); org.bukkit.block.data.BlockData was = k.getBlockData(); List<String> r = new ArrayList<>();
+            for (Material m : List.of(Material.BARREL, Material.CRAFTING_TABLE, Material.OAK_DOOR)) {
+                k.setBlockData(m.createBlockData(), false);
+                var e = new org.bukkit.event.player.PlayerInteractEvent(p, org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK, p.getInventory().getItemInMainHand(), k, org.bukkit.block.BlockFace.NORTH, org.bukkit.inventory.EquipmentSlot.HAND);
+                Bukkit.getPluginManager().callEvent(e); r.add(m + "=" + e.useInteractedBlock());
+            }
+            k.setBlockData(was, false);
+            check("樽と作業台は開かない", r.get(0).endsWith("DENY") && r.get(1).endsWith("DENY") && !r.get(2).endsWith("DENY"), r);
+        });
         then(3, () -> { p.teleport(at(0, 0)); check("試合場の外へは移れない", p.getWorld().getName().equals("mw_" + map), p.getWorld().getName()); });
         // 空の敵車両は奪える。乗員がいれば乗れない
         then(3, () -> {
@@ -963,7 +1022,7 @@ public final class MWTest extends JavaPlugin {
             p.leaveVehicle();
         });
         // 待つ間は上空の定位置から離れられない・陣営は続けて替えられない
-        then(3, () -> { if (alive(trooper())) call(match, "kill", trooper(), null); p.closeInventory(); });
+        then(3, () -> { p.setInvulnerable(false); if (alive(trooper())) call(match, "kill", trooper(), null); p.closeInventory(); });
         then(12, () -> p.teleport(p.getLocation().add(90, 0, 40)));
         then(12, () -> {
             Location o = (Location) call(match, "overlook", trooper());
@@ -1107,7 +1166,17 @@ public final class MWTest extends JavaPlugin {
             return;
         }
         then(3, () -> { p.setSprinting(false); call(match, "finish", side(0)); check("決着", get(match, "phase").toString().equals("ENDED"), get(match, "winner")); });
-        then(260, () -> {
+        then(1, () -> { World m = p.getWorld(); await(() -> replay(m) > 0 || call(game, "match") == null); });
+        then(1, () -> check("いちばんの場面を流す", replay(p.getWorld()) > 0 && p.getSpectatorTarget() instanceof ItemDisplay, replay(p.getWorld()) + "人 " + p.getSpectatorTarget()));
+        then(1, () -> { World m = p.getWorld(); await(() -> board(m).size() > 0 || call(game, "match") == null); });
+        then(15, () -> {
+            List<String> b = board(p.getWorld());
+            String name = b.stream().filter(s -> s.contains("(AI) ")).findFirst().orElse("");
+            check("成績表を見せる", p.getSpectatorTarget() instanceof ItemDisplay && p.getLocation().getY() > 200 && b.stream().filter(s -> s.split("\n", -1).length == 17).count() >= 12, b.size() + "個 " + p.getLocation().getY());
+            check("成績表に AI の印が付く", !name.isEmpty(), name.lines().limit(4).toList());
+        });
+        then(1, () -> await(() -> call(game, "match") == null));       // いちばんの場面を流す分だけ延びる
+        then(5, () -> {
             check("終了後に試合が閉じる", call(game, "match") == null && Bukkit.getWorld("mw_" + map) == null, "");
             check("持ち物と場所が戻る", p.getInventory().contains(Material.DIAMOND, 7) && "assault_rifle".equals(call(items, "id", p.getInventory().getItemInMainHand())) && p.getWorld() == w && p.getLocation().distance(at(5, 5)) < 3 && p.getGameMode() == GameMode.SURVIVAL,
                     p.getLocation().toVector() + " " + p.getGameMode());
@@ -1115,6 +1184,9 @@ public final class MWTest extends JavaPlugin {
             check("車両が残らない", (int) call(vehicles, "size") == 0, call(vehicles, "size"));
         });
     }
+    enum Side3 { 下手, 並, 上手 }
+    /** 上空の成績表の文字 */
+    static List<String> board(World w) { return w.getEntitiesByClass(org.bukkit.entity.TextDisplay.class).stream().filter(d -> d.getLocation().getY() > w.getMaxHeight() - 30).map(d -> org.bukkit.ChatColor.stripColor(d.getText())).toList(); }
     int deaths(int i) { return fighters().stream().filter(f -> get2(f, "side") == side(i)).mapToInt(f -> (int) get2(f, "deaths")).sum(); }
     final Map<Object, Object[]> stood = new HashMap<>();
     final Map<String, Integer> fell = new HashMap<>();
@@ -1205,6 +1277,7 @@ public final class MWTest extends JavaPlugin {
     final Map<String, Integer> states = new TreeMap<>();
     /** 脅威を感じている歩兵 NPC の動きを数える */
     void sample() {
+        cabs.forEach((v, l) -> { if (get(v, "crew") != null && l.getWorld() == loc(v).getWorld()) drove = Math.max(drove, l.distance(loc(v))); });
         int now = (int) call(mw, "now");
         for (Object f : fighters()) {
             if (!alive(f) || !f.getClass().getSimpleName().equals("Bot") || get2(f, "vehicle") != null) continue;
@@ -1392,7 +1465,7 @@ public final class MWTest extends JavaPlugin {
                 check((i == 0 ? "青" : "赤") + "側は12人", n == 12 && plain(l.get(i).text).contains(i == 0 ? "青軍" : "赤軍") && plain(l.get(i).text).contains("/12"), n + " " + plain(l.get(i).text));
             }
             List<Object> npc = fighters().stream().filter(f -> f.getClass().getSimpleName().equals("Bot")).toList();
-            check("NPC も載る", npc.size() == 21 && npc.stream().allMatch(f -> plain(row(p, nameOf(f))).contains(nameOf(f) + " NPC")), npc.size());
+            check("NPC も載る", npc.size() == 21 && npc.stream().allMatch(f -> plain(row(p, nameOf(f))).contains("(AI) ") && nameOf(f).startsWith("(AI) ")), npc.size());
             check("自分の分隊が上で緑", Set.of(plain(l.get(1).text).split(" ")[1], plain(l.get(2).text).split(" ")[1]).equals(Set.of("Tester", "Buddy")) && row(p, "Buddy").contains(ChatColor.GREEN + "Buddy"), plain(l.get(1).text) + " | " + plain(l.get(2).text));
             check("自分は太字", row(p, "Tester").contains(ChatColor.BOLD + "Tester"), row(p, "Tester"));
             check("分隊名を出さない", l.stream().allMatch(s -> noSquadName(s.text)) && noSquadName(client(p).header + client(p).footer), "");
@@ -1564,7 +1637,12 @@ public final class MWTest extends JavaPlugin {
         then(5, () -> { check("兵科を替えると武器と発射器を持ち替える", p.getInventory().getItem(3) != null && "mp5a5".equals(call(items, "id", p.getInventory().getItem(0))), call(items, "id", p.getInventory().getItem(0))); click(11); });
         then(5, () -> { was0 = (String) call(items, "id", p.getInventory().getItem(0)); click(3); });
         then(5, () -> { check("主武器を選ぶと持ち替える", !was0.equals(call(items, "id", p.getInventory().getItem(0))) && p.getOpenInventory().getTopInventory().getItem(8) != null, was0 + " -> " + call(items, "id", p.getInventory().getItem(0))); click(0); });
-        then(5, () -> { check("発射器の無い兵科では外れる", p.getInventory().getItem(3) == null, ""); p.closeInventory(); Bukkit.dispatchCommand(p, "mw menu"); });
+        then(5, () -> { check("発射器の無い兵科では外れる", p.getInventory().getItem(3) == null, ""); had = List.copyOf(gadgets()); click(27); });
+        then(5, () -> { check("ガジェットの画面", p.getOpenInventory().getTopInventory().getItem(3) != null, p.getOpenInventory().getTitle()); for (int i = 0; i < 45; i++) { ItemStack g = p.getOpenInventory().getTopInventory().getItem(i); String id = g == null ? null : (String) call(items, "id", g); if (id != null && had.stream().noneMatch(h -> h.toString().split(" ")[0].equals(id))) { click(i); return; } } });
+        then(5, () -> { check("ガジェットを替えられる", !gadgets().equals(had) && Set.copyOf(gadgets()).size() == had.size(), had + " -> " + gadgets()); was0 = (String) call(items, "id", p.getInventory().getItem(1)); click(47); });
+        then(5, () -> { int n = 0; while (was0.equals(call(items, "id", p.getOpenInventory().getTopInventory().getItem(n)))) n++; click(n); });
+        then(5, () -> { check("拳銃を替えると持ち替える", !was0.equals(call(items, "id", p.getInventory().getItem(1))), was0 + " -> " + call(items, "id", p.getInventory().getItem(1))); click(49); });
+        then(5, () -> { check("近接武器の画面に7種", p.getOpenInventory().getTopInventory().getItem(6) != null && p.getOpenInventory().getTopInventory().getItem(7) == null, p.getOpenInventory().getTitle()); p.closeInventory(); Bukkit.dispatchCommand(p, "mw menu"); });
         then(3, () -> { check("兵器庫が開く", p.getOpenInventory().getTopInventory().getSize() == 54, p.getOpenInventory().getTitle()); p.closeInventory(); });
         then(3, () -> {
             int n = (int) call(vehicles, "size");
@@ -1587,7 +1665,7 @@ public final class MWTest extends JavaPlugin {
             sp.connection.handlePlayerAction(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.DROP_ITEM, BlockPos.ZERO, Direction.DOWN));
         });
         then(5, () -> {
-            check("乗ったまま Q で装備の画面が開く", p.getOpenInventory().getTitle().startsWith("装備 - ") && call(items, "id", p.getInventory().getItem(0)) != null, p.getOpenInventory().getTitle());
+            check("乗ったまま Q で装備の画面が開く", p.getOpenInventory().getTitle().contains("装備 - ") && call(items, "id", p.getInventory().getItem(0)) != null, p.getOpenInventory().getTitle());
             click(4);
         });
         then(5, () -> { h0 = hp(a); click(19); });
@@ -1626,7 +1704,8 @@ public final class MWTest extends JavaPlugin {
         });
         then(1, () -> await(() -> get(match, "phase").toString().equals("PLAYING")));
         then(5, () -> { check("待機中の人が試合へ入る", p.getWorld().getName().equals(map0), p.getWorld().getName()); call(match, "finish", side(0)); });
-        then(260, () -> { check("終了後は待機ワールドへ戻る", p.getWorld().getName().equals("mw_lobby") && call(game, "match") == null, p.getWorld().getName()); Bukkit.dispatchCommand(p, "mw leave"); });
+        then(1, () -> await(() -> call(game, "match") == null));
+        then(5, () -> { check("終了後は待機ワールドへ戻る", p.getWorld().getName().equals("mw_lobby") && call(game, "match") == null, p.getWorld().getName()); Bukkit.dispatchCommand(p, "mw leave"); });
         then(5, () -> check("最初の持ち物が戻る", p.getWorld() == w && p.getInventory().contains(Material.DIAMOND, 7) && p.getInventory().getItem(8) == null, p.getWorld().getName()));
     }
     Entity z2;
@@ -1643,6 +1722,7 @@ public final class MWTest extends JavaPlugin {
     Object depot, left;
     String map0;
     final Map<Object, Location> start = new HashMap<>(), cabs = new HashMap<>();
+    double drove;      // NPC の車両が動いた最大の距離。判定の前に壊れた物も数える
     int cars;
     List<Object> fighters() { return new ArrayList<>(((Map<?, ?>) get(match, "fighters")).values()); }
     boolean alive(Object f) { return (boolean) call(f, "present"); }
@@ -1653,6 +1733,8 @@ public final class MWTest extends JavaPlugin {
     Object get(ClassLoader l, String c, int i) { try { return Class.forName(c, true, l).getEnumConstants()[i]; } catch (ClassNotFoundException e) { throw new RuntimeException(e); } }
     Object side(int i) { return get(mw.getClass().getClassLoader(), "work.maiotanet.modernwarfare.Side", i); }
     List<?> work() { try { return (List<?>) Class.forName("work.maiotanet.modernwarfare.maps.Maps", true, mw.getClass().getClassLoader()).getMethod("all").invoke(null); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }
+    List<?> had;
+    List<?> gadgets() { Object l = call(call(mw, "game"), "loadouts"); return (List<?>) call(l, "gadgets", p.getUniqueId(), get(mw.getClass().getClassLoader(), "work.maiotanet.modernwarfare.Kit", 0)); }
     void click(int slot) {
         Bukkit.getPluginManager().callEvent(new org.bukkit.event.inventory.InventoryClickEvent(p.getOpenInventory(), org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER, slot, org.bukkit.event.inventory.ClickType.LEFT, org.bukkit.event.inventory.InventoryAction.PICKUP_ALL));
     }
@@ -1695,7 +1777,7 @@ public final class MWTest extends JavaPlugin {
             Bukkit.dispatchCommand(p, "mw garage");
         });
         then(3, () -> { check("一覧が開く", p.getOpenInventory().getTitle().contains("車両を選ぶ"), p.getOpenInventory().getTitle()); Bukkit.dispatchCommand(p, "mw garage m1a2"); });
-        then(3, () -> { check("1台の画面が開く", p.getOpenInventory().getTitle().startsWith("装備 - "), p.getOpenInventory().getTitle()); click(19); });
+        then(3, () -> { check("1台の画面が開く", p.getOpenInventory().getTitle().contains("装備 - "), p.getOpenInventory().getTitle()); click(19); });
         then(3, () -> click(3));
         then(3, () -> click(20));
         then(3, () -> {

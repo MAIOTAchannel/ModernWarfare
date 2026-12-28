@@ -88,7 +88,7 @@ public final class Armory implements Listener, TabExecutor {
         if (tabs.size() < 2) tabs = List.of();
         m.cat = cat;
         m.cls = tabs.isEmpty() ? null : tabs.contains(wish) ? wish : tabs.getFirst();
-        m.inv = Bukkit.createInventory(m, 54, Lang.t("armory.title", Lang.t("category." + cat)));
+        m.inv = Bukkit.createInventory(m, 54, Chart.menu(Lang.t("armory.title", Lang.t("category." + cat))));
         int i = 0;
         for (Map.Entry<String, String> c : CATS.entrySet()) {
             ItemStack st = plugin.items().create(c.getValue());
@@ -232,7 +232,7 @@ public final class Armory implements Listener, TabExecutor {
                 }
                 open(p, "guns", null);
             }
-            case "play", "join", "leave", "squad", "s", "lobby", "prone", "radio", "r" -> {
+            case "play", "join", "leave", "squad", "s", "lobby", "prone", "radio", "r", "map" -> {
                 if (!(s instanceof Player p)) return msg(s, Lang.t("common.in-game-only"));
                 if (!p.hasPermission("modernwarfare.play")) return msg(s, Lang.t("common.no-permission"));
                 switch (sub) {
@@ -240,6 +240,7 @@ public final class Armory implements Listener, TabExecutor {
                     case "leave" -> { if (!plugin.game().leave(p) && !plugin.game().lobby().leave(p)) return msg(s, Lang.t("command.not-in-match-or-lobby")); }
                     case "lobby" -> { if (plugin.game().fighter(p) != null) return msg(s, Lang.t("command.lobby-in-match")); if (!plugin.game().lobby().enter(p)) return msg(s, Lang.t("command.lobby-failed")); }
                     case "prone" -> plugin.stance().toggle(p);
+                    case "map" -> plugin.game().menu().zoomMap(p);
                     case "radio", "r" -> {
                         if (!(plugin.game().fighter(p) instanceof Trooper t) || !t.entered) return msg(s, Lang.t("command.not-joined"));
                         Radio.Call call = a.length > 1 ? Radio.find(a[1]) : null;
@@ -359,7 +360,7 @@ public final class Armory implements Listener, TabExecutor {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         boolean admin = s.hasPermission("modernwarfare.admin");
         Stream<String> o = switch (a.length) {
-            case 1 -> admin ? Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "garage", "stop", "pack", "give", "spawn", "list", "clear", "reload", "update", "lang") : Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "gun", "garage", "pack", "lang");
+            case 1 -> admin ? Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "map", "gun", "garage", "stop", "pack", "give", "spawn", "list", "clear", "reload", "update", "lang") : Stream.of("menu", "play", "join", "leave", "lobby", "squad", "radio", "prone", "map", "gun", "garage", "pack", "lang");
             case 2 -> a[0].equals("lang") ? Stream.concat(Stream.concat(Lang.available().stream(), Stream.of("auto")), admin ? Stream.of("export") : Stream.empty()) : a[0].equals("garage") ? plugin.defs().vehicles.keySet().stream() : a[0].equals("join") ? Stream.of("blue", "red") : !admin ? Stream.empty() : a[0].equals("update") ? Stream.of("keep", "reset", "skip") : a[0].equals("give") ? plugin.defs().items.keySet().stream() : a[0].equals("spawn") ? plugin.defs().vehicles.keySet().stream() : Stream.empty();
             case 3 -> admin && a[0].equals("lang") && a[1].equals("export") ? Lang.available().stream() : admin && a[0].equals("give") ? Bukkit.getOnlinePlayers().stream().map(Player::getName) : Stream.empty();
             default -> Stream.empty();

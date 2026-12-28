@@ -16,6 +16,7 @@ hold-to-fire: true
 game:
   team-size: 64             # 1チームの人数の初期値(4〜64)。足りない分は NPC。重いサーバーでは減らす
   bot-skill: 0.5            # NPC の腕前 0〜1
+  bot-skill-spread: 1       # NPC どうしの腕前の差。0 で全員同じ、1 で新兵から精鋭まで
   bot-damage: 0.55          # NPC の攻撃がプレイヤーに与える割合
   bot-vehicles: 8           # 1チームの NPC が同時に操縦する車両の数
   respawn-seconds: 6
@@ -59,6 +60,13 @@ game:
   # kinds に同じ車種を並べると、そのぶん出やすい
   wild-vehicles: {max: 7, kinds: [light, light, light, ifv, ifv, tank, heli]}
   time-limit: 60            # 試合の最長(分)
+  knockback: 0.3            # 試合中のプレイヤーが、撃たれたときや爆風で押される強さ。1 で標準、0 で押されない
+  backstab-recharge: 5      # 近接武器で背後から確殺した後、次に確殺できるまでの秒数。その間は背後からでも普通の威力
+  play-of-the-game: true    # 試合の後に、いちばん活躍した場面を流す(徒歩での撃破だけ)
+  result-seconds: 15        # 試合の後に成績表を見せる秒数。0 で出さない
+  # 戦闘区域の外: seconds 秒の猶予の後、1秒ごとにダメージ(しだいに重くなる)。far より離れると猶予は無い。乗っている間は車両が受ける
+  # margin=歩兵と地上車両 air-margin=航空機 が、区域の外へ出てよい距離(ブロック)。damage は 2 でハート1個、vehicle-damage は耐久の割合
+  out-of-bounds: {seconds: 5, margin: 0, air-margin: 400, far: 60, damage: 4, vehicle-damage: 0.08}
   conquest-tickets: 900     # コンクエストの戦力(1チーム64人のとき。人数で増減する)
   breakthrough-tickets: 600 # ブレークスルーの攻撃側の戦力(1チーム64人のとき。人数に比例)
   sector-bonus: 200         # 区画を突破したときの増援(同上)

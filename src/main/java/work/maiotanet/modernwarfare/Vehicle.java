@@ -229,7 +229,7 @@ public final class Vehicle {
         for (ItemDisplay d : displays.values()) if (d.isValid()) { if (on) p.hideEntity(plugin, d); else p.showEntity(plugin, d); }
         if (!on) { p.resetTitle(); return; }
         p.playSound(p, "modernwarfare:gun.aim", SoundCategory.PLAYERS, 0.8f, 0.8f);
-        Nms.title(p, def.flies() ? Guns.POD : Guns.GUNNER);
+        plugin.guns().overlay(p, def.flies() ? Guns.POD : Guns.GUNNER, true);
     }
 
     /** 視線の先までの距離。何も無ければ -1 */
@@ -350,7 +350,7 @@ public final class Vehicle {
         effects();
         if (plugin.now() % 20 == 0) for (Player p : riders()) plugin.vehicles().strip(p);
         if (d != null) Lang.as(d, () -> hud(d));
-        if (sight && d != null && plugin.now() % 10 == 0) Nms.title(d, def.flies() ? Guns.POD : Guns.GUNNER);
+        if (sight && d != null) plugin.guns().overlay(d, def.flies() ? Guns.POD : Guns.GUNNER, false);
     }
 
     private Vector forward() {
@@ -830,8 +830,12 @@ public final class Vehicle {
         if (by instanceof Player p) {
             p.playSound(p, "modernwarfare:hit.metal", SoundCategory.PLAYERS, 0.8f, 1);
         }
+        if (by != null) for (Player p : riders()) if (p != by && by.getWorld() == p.getWorld()) plugin.guns().sting(p, by.getLocation().toVector());
         damageRaw(amount, by);
     }
+
+    /** 装甲に関係なく耐久の割合を減らす(試合の範囲の外に出たとき) */
+    void wear(double rate) { damageRaw(def.health() * rate, null); }
 
     private void damageRaw(double amount, Entity by) {
         if (removed) return;

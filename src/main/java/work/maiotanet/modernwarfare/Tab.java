@@ -166,7 +166,7 @@ final class Tab {
                 Player p = f instanceof Trooper t ? t.player() : null;
                 String name = (dead ? ChatColor.GRAY : own && f.squad == me.squad ? ChatColor.GREEN : ChatColor.WHITE) + "" + (f == me ? ChatColor.BOLD : "") + f.name + ChatColor.RESET;
                 out.add(row(uuid(f.id.toString()), p == null ? null : f.id, p == null ? 0 : p.getPing(), out.size(),
-                        f.mark(own, playing) + " " + name + (f instanceof Bot ? ChatColor.GRAY + " NPC" : "") + ChatColor.WHITE + "  " + f.kills + "/" + f.deaths + "  " + ChatColor.YELLOW + f.score));
+                        f.mark(own, playing) + " " + name + ChatColor.WHITE + "  " + f.kills + "/" + f.deaths + "  " + ChatColor.YELLOW + f.score));
             }
             while (out.size() < end - 1) out.add(row(uuid("blank" + out.size()), null, 0, out.size(), ""));
             if (pages > 1) out.add(row(uuid("more" + s), null, 0, out.size(), ChatColor.GRAY + Lang.t("tab.page", page + 1, pages)));

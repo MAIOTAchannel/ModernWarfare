@@ -16,6 +16,12 @@ guided_launcher:    {class: launcher, desc: 車両を追尾する対戦車ミサ
 aa_launcher:        {class: launcher, desc: 航空機を追尾する対空ミサイル, name: 携帯対空ミサイル, type: gun, ammo: missile_ammo, zoom: 0.7, scope: ir, lock: true, slow: 0.2, cost: {IRON_INGOT: 22, DIAMOND: 2, REDSTONE: 16}}
 railgun:            {class: launcher, desc: 弾速が極めて速い次世代兵器, name: 携行レールガン, type: gun, ammo: battery_cell, zoom: 0.85, scope: ir, slow: 0.15, cost: {IRON_BLOCK: 4, DIAMOND: 6, REDSTONE_BLOCK: 4}}
 combat_knife:       {name: コンバットナイフ, type: melee, damage: 7, speed: 2.2, cost: {IRON_INGOT: 2, STICK: 1}}
+karambit:           {name: カランビット, type: melee, damage: 6, speed: 2.8, cost: {IRON_INGOT: 1, STICK: 1}}
+kukri:              {name: ククリ, type: melee, damage: 8.5, speed: 1.7, cost: {IRON_INGOT: 3, STICK: 1}}
+machete:            {name: マチェット, type: melee, damage: 9, speed: 1.5, cost: {IRON_INGOT: 3, STICK: 1}}
+tactical_axe:       {name: タクティカルアックス, type: melee, damage: 10, speed: 1.2, cost: {IRON_INGOT: 4, STICK: 1}}
+folding_shovel:     {name: 折りたたみシャベル, type: melee, damage: 9.5, speed: 1.3, cost: {IRON_INGOT: 3, STICK: 1}}
+crowbar:            {name: バール, type: melee, damage: 8, speed: 1.8, cost: {IRON_INGOT: 3, STICK: 1}}
 
 frag_grenade:       {name: 破片手りゅう弾, type: throwable, effect: frag, fuse: 50, power: 2.8, stack: 16, amount: 2, cost: {IRON_INGOT: 2, GUNPOWDER: 2}}
 smoke_grenade:      {name: 発煙手りゅう弾, type: throwable, effect: smoke, fuse: 30, power: 6, duration: 300, stack: 16, amount: 2, cost: {IRON_INGOT: 1, GUNPOWDER: 1, COAL: 1}}

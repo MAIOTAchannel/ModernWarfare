@@ -238,7 +238,7 @@ final class LangPhase {
             List<String> en = screen(buddy), ja = screen(t.p);
             t.check("車両装備の画面は英語の人には英語", en.size() > 20 && en.stream().noneMatch(LangPhase::jp), en.stream().filter(LangPhase::jp).limit(5).toList() + " " + en.stream().limit(3).toList());
             t.check("装備を付けた武器の名前も英語", en.stream().anyMatch(s -> s.contains("(AP)")), en.stream().filter(s -> s.startsWith("・")).limit(4).toList());
-            t.check("日本語の人には日本語", ja.getFirst().startsWith("装備 - ") && ja.stream().anyMatch(s -> s.contains("・徹甲")), ja.stream().limit(12).toList());
+            t.check("日本語の人には日本語", ja.getFirst().contains("装備 - ") && ja.stream().anyMatch(s -> s.contains("・徹甲")), ja.stream().limit(12).toList());
             t.p.closeInventory(); buddy.performCommand("mw garage");
         });
         t.then(3, () -> {

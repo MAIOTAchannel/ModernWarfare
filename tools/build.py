@@ -195,6 +195,7 @@ def fitted(m, k, M, px):
 VIEW = 1.12                                                          # 一人称での拡大率
 ARM = np.array((.56, -.52, -.72))                                    # クライアントが手の物を置く位置
 RAIL_EYE = .125                                                      # 覗いたときの目から照準器までの距離
+STEADY = 8                                                           # 構えた銃を、目を中心にこの倍率で大きく・遠くへ置く
 
 
 def view(at, rot, hs):
@@ -202,10 +203,16 @@ def view(at, rot, hs):
 
 
 def aim_view(spec, hs, optic=None, h=0.0):
-    """照準線を画面の中心に合わせる。optic=取付点 [y, z], h=照準器の中心の高さ"""
+    """照準線を画面の中心に合わせる。optic=取付点 [y, z], h=照準器の中心の高さ。
+    クライアントは歩くと手の物を最大 0.1 ブロックほど揺らす。目のすぐ前の照準器では大きなずれになるので、
+    見た目が変わらないよう目を中心に拡大して遠ざけ、揺れの見える角度を 1/倍率 にする"""
     if optic:
-        return view((0, -(optic[0] + h) * VIEW, -RAIL_EYE - optic[1] * VIEW), (0, 0, 0), hs)
-    return view((0, -spec["sight"] * VIEW, -.36 if max(spec["dims"]) < .4 else spec.get("eye", -.20)), (0, 0, 0), hs)
+        at = (0, -(optic[0] + h) * VIEW, -RAIL_EYE - optic[1] * VIEW)
+    else:
+        at = (0, -spec["sight"] * VIEW, -.36 if max(spec["dims"]) < .4 else spec.get("eye", -.20))
+    # 1.21.11 用の display は 4 倍・5 ブロックまで。銃口の部品がその先へ出ない倍率にする
+    q = min(STEADY, 3.9 / hs, 5.3 / (abs(at[2]) + spec["muzzle"] * VIEW))
+    return view(np.array(at) * q, (0, 0, 0), hs * q)
 
 
 def displays(id, spec, m, k):
@@ -287,7 +294,39 @@ def slot_scale(slot):
     return min(fit_scale(PARTS[n]()) for n, (sl, _) in SLOT.items() if sl == slot)
 
 
-def gun_item(id, spec, k, disp, ads, m):
+def model_json(els, tex, disp=None):
+    j = {"gui_light": "side", "textures": {**tex, "particle": next(iter(tex.values()))}, "elements": els}
+    if disp:
+        j["display"] = disp
+    return j
+
+
+NEAR = .05                                                           # クライアントが描かない、目の前の距離
+
+
+def cleared(elements, k, eye, q):
+    """目の前すぎて描かれなかった部分(元の照門など)を除いた要素。aim_view が q 倍に遠ざけると見えてしまうため。
+    eye=(0, y, z) は銃の座標での目の位置。変わらなければ None"""
+    out, changed = [], False
+    for e in elements:
+        lo, hi = (np.array(e[c], float) for c in ("from", "to"))
+        g = np.stack(np.meshgrid(*[np.linspace(a, b, 6) for a, b in zip(lo, hi)], indexing="ij"), -1).reshape(-1, 3)
+        p = ((g - 8) / k - eye) * VIEW
+        d = -p[:, 2]
+        seen = (d > NEAR / q) & (d < NEAR) & (abs(p[:, 1]) < d * .8) & (abs(p[:, 0]) < d * 1.5)
+        if not seen.any():
+            out.append(e)
+            continue
+        changed = True
+        cut = (eye[2] - NEAR / VIEW) * k + 8                          # これより手前(+z)は描かれない
+        if lo[2] < cut - .01:
+            e = json.loads(json.dumps(e))
+            e["to"][2] = round(float(min(hi[2], cut)), 4)
+            out.append(e)
+    return out if changed else None
+
+
+def gun_item(id, spec, k, disp, ads, m, shape):
     """腰だめ/構え/ダッシュ と 部品(照準器・銃口・下部・側面)を custom_model_data で切り替える。
     部品と両手のモデルは全部の銃で共用し(表示の変換を持たない)、銃ごとの違いはここの transformation だけで表す"""
     from models.arms import BUILD_ARMS
@@ -315,10 +354,21 @@ def gun_item(id, spec, k, disp, ads, m):
                             "cases": [{"when": n, "model": model(f"fit/{n}")} for n in names], "fallback": {"type": "minecraft:empty"}})
         return out
 
-    def pose(ctx, d=None, hands=False, height=None):
-        """d=この姿勢の表示変換(無ければ ctx の既定)"""
+    def near(name, d, height=0.0):
+        """構えた姿勢 d で使う銃のモデル。目の前の部分を除く必要があれば作る"""
+        q = d["scale"][0] / hs
+        eye = np.array((0, spec["mounts"]["optic"][0] + height, RAIL_EYE / VIEW + spec["mounts"]["optic"][1]) if height else
+                       (0, spec["sight"], (.36 if max(spec["dims"]) < .4 else -spec.get("eye", -.20)) / VIEW))
+        els = cleared(shape[0], k, eye, q)
+        if els is None:
+            return id
+        write_json(A / "models" / "item" / name / f"{id}.json", model_json(els, *shape[1:]))
+        return f"{name}/{id}"
+
+    def pose(ctx, d=None, hands=False, height=None, body=None):
+        """d=この姿勢の表示変換(無ければ ctx の既定) body=銃のモデル(無ければ id)"""
         kids = parts(height) + (arms if hands else [])
-        gun = model(id, local(disp[ctx], d) if d else None)
+        gun = model(body or id, local(disp[ctx], d) if d else None)
         if not kids:
             return gun
         return {"type": "minecraft:composite", "models": [gun, {"type": "minecraft:composite", "models": kids, "transformation": local(IDENT, d or disp[ctx])}]}
@@ -327,13 +377,14 @@ def gun_item(id, spec, k, disp, ads, m):
     small, hs = max(spec["dims"]) < .4, disp[fp]["scale"][0]
     run = view((.17, -.21, -.34), (28, 24, 6), hs) if small else view((.20, -.235, -.25), (16, 38, 14), hs)
     run3 = tr([72, 0, 58] if not small else [50, 0, 20], (0, 1.2, -.4), disp[tp]["scale"][0])
-    aim = pose(fp, ads[fp], True, 0)
+    aim = pose(fp, ads[fp], True, 0, near("aim", ads[fp]))
     if "optic" in mounts:
         cases = []
         for h in sorted({h for sl, h in SLOT.values() if h}):           # 覗く高さが同じ照準器は1つの姿勢にまとめる
             names = [n for n, (sl, v) in SLOT.items() if v == h and (not can.get(n) or cls in can[n])]
             if names:
-                cases.append({"when": names, "model": pose(fp, aim_view(spec, hs, mounts["optic"], h), True, h)})
+                d = aim_view(spec, hs, mounts["optic"], h)
+                cases.append({"when": names, "model": pose(fp, d, True, h, near(f"aim{round(h * 1000)}", d, h))})
         aim = {"type": "minecraft:select", "property": "minecraft:custom_model_data", "index": 0, "fallback": aim, "cases": cases}
     flag = lambda i, a, b: {"type": "minecraft:condition", "property": "minecraft:custom_model_data", "index": i, "on_true": a, "on_false": b}     # noqa: E731
     return {"type": "minecraft:select", "property": "minecraft:display_context", "fallback": model(id), "cases": [
@@ -364,12 +415,6 @@ def export_one(args):
     K = fit_scale(whole, center)
     big = max(spec["dims"])
     dens = {"gun": 150, "melee": 220, "throwable": 300, "head": 90, "wear": 90, "tool": 130, "ammo": 200, "attach": 320}.get(spec["kind"], min(90, 200 / big))
-
-    def model_json(els, tex, disp=None):
-        j = {"gui_light": "side", "textures": {**tex, "particle": next(iter(tex.values()))}, "elements": els}
-        if disp:
-            j["display"] = disp
-        return j
 
     def save_tex(img, name):
         p = A / "textures" / "item" / f"{name}.png"
@@ -423,7 +468,7 @@ def export_one(args):
         write_json(A / "models" / "item" / "fit" / f"{id}.json", {"parent": f"{NS}:item/{id}", "display": {c: IDENT for c in CONTEXTS}})
     item = {"model": {"type": "minecraft:model", "model": f"{NS}:item/{id}"}, "hand_animation_on_swap": False}
     if ads:
-        item["model"] = gun_item(id, spec, k, disp, ads, whole)
+        item["model"] = gun_item(id, spec, k, disp, ads, whole, (elements, textures, disp))
         info["mounts"] = {a: v for a, v in spec.get("mounts", {}).items() if v}
         info["muzzle"], info["sight"] = spec["muzzle"], spec["sight"]
     write_json(A / "items" / f"{id}.json", item)

@@ -44,7 +44,7 @@ public final class Gunsmith implements Listener {
         m.gun = d.id();
         m.slot = Defs.SLOTS.stream().filter(k -> !fit(d.id(), k).isEmpty()).findFirst().orElse("optic");
         m.hand = p.getInventory().getHeldItemSlot();
-        m.inv = Bukkit.createInventory(m, 54, Lang.t("gunsmith.title", d.name()));
+        m.inv = Bukkit.createInventory(m, 54, Chart.menu(Lang.t("gunsmith.title", d.name())));
         fill(p, m);
         p.openInventory(m.inv);
     }

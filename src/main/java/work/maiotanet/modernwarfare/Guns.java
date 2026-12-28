@@ -67,7 +67,7 @@ public final class Guns implements Listener {
         int healSlot = -1, healEnd;         // 救急キットで手当て中の枠と、終わる時刻
         final Map<String, Double> cooldowns = new HashMap<>();
         final Map<String, Integer> modes = new HashMap<>();
-        int press = -10, holdUntil = -1, lastSwing = -10, lastRight = -10, noSwing = -1, lastShot = -100, burst;
+        int press = -10, holdUntil = -1, lastSwing = -10, lastRight = -10, noSwing = -1, lastShot = -100, burst, stabAt = -1000;
         int reloadEnd = -1, aimSlot = -1, aimEnd = -10, bloom, pose, poseSlot = -1, readyAt;
         double next;
         final Lock lock = new Lock();
@@ -75,6 +75,9 @@ public final class Guns implements Listener {
         Location veilAt, veilEye;
         boolean veilDirty;
     }
+
+    /** 背後からの近接攻撃の倍率。試合中の兵士は一撃で倒れるが、続けては出せない(stab) */
+    static final int BACKSTAB = 4;
 
     static String modeName(String m) {
         return switch (m) {
@@ -92,6 +95,11 @@ public final class Guns implements Listener {
     static final String GUNNER = SCOPE.replace('\uE010', '\uE030').replace('\uE011', '\uE031').replace('\uE012', '\uE032').replace('\uE013', '\uE033');
     static final String POD = "\uE034\uE020\uE035\uE020\uE024\uE036\uE020\uE037\uE020";
     private final NamespacedKey aimKey, holdKey;
+    /** 撃たれた方向の弧。上から時計回りに 16 方向(tools/extras.py の hurt_sheet) */
+    private static final char HURT = '\uE040';
+    private static final int HURTS = 16, HURT_TIME = 24;
+    private static final class Sting { Vector from; int at, shown = -1; }
+    private final Map<UUID, Sting> stings = new HashMap<>();
     private final Set<UUID> holding = new HashSet<>();
     private boolean relay;
 
@@ -104,6 +112,33 @@ public final class Guns implements Listener {
     private State state(Player p) { return states.computeIfAbsent(p.getUniqueId(), k -> new State()); }
 
     private boolean blocked(Player p) { return !p.hasPermission("modernwarfare.use") || plugin.vehicles().controlling(p) != null; }
+
+    /** 撃たれた方向を画面に出す。from=撃ってきた位置 */
+    void sting(Player p, Vector from) {
+        Sting h = stings.computeIfAbsent(p.getUniqueId(), k -> new Sting());
+        h.from = from;
+        h.at = plugin.now();
+    }
+
+    /** いま示す方向(0=正面、時計回り)。無ければ -1 */
+    private int bearing(Player p) {
+        Sting h = stings.get(p.getUniqueId());
+        if (h == null || plugin.now() - h.at > HURT_TIME || p.getGameMode() == org.bukkit.GameMode.SPECTATOR || plugin.game().fighter(p) instanceof Trooper t && !t.alive) return -1;
+        Vector d = h.from.clone().subtract(p.getLocation().toVector());
+        return Math.floorMod(Math.round((Math.toDegrees(Math.atan2(-d.getX(), d.getZ())) - p.getLocation().getYaw()) * HURTS / 360), HURTS);
+    }
+
+    /** 画面中央の題字を出し直す。base=照準器の字(無ければ null)。撃たれた直後は、その上に方向の弧を重ねる */
+    void overlay(Player p, String base, boolean force) {
+        Sting h = stings.get(p.getUniqueId());
+        int k = bearing(p);
+        if (!force && plugin.now() % 10 != 0 && (h == null || h.shown == k)) return;
+        if (h != null) { h.shown = k; if (k < 0) stings.remove(p.getUniqueId()); }
+        if (k < 0) { if (base != null) Nms.title(p, base); return; }
+        String arc = (char) (HURT + k) + "\uE020";                      // 弧の幅は 40、レンズの字の並びの幅は 250(航空機は 62)
+        int w = POD.equals(base) ? 62 : 250;
+        Nms.title(p, base == null ? arc : base + Chart.shift(-(w / 2 + 20)) + arc + Chart.shift(w / 2 - 20));
+    }
 
     /** 左クリック。押している間は腕振りが毎tick 届く。途切れた後の1回目を「押した」とみなす */
     @EventHandler
@@ -141,8 +176,8 @@ public final class Guns implements Listener {
                 if (b != null) s.veilDirty = true;
                 if (right && b != null && e.getHand() == EquipmentSlot.HAND && b.getType().isInteractable()) {
                     s.noSwing = plugin.now() + 1;       // 操作できるブロックへの右クリックは腕振りを伴う
-                    boolean near = b.getLocation().add(0.5, 0.5, 0.5).distanceSquared(p.getEyeLocation()) < 20;
-                    if (near && s.aimSlot < 0 && (b.getBlockData() instanceof Openable || b.getBlockData() instanceof Switch)) {
+                    boolean near = b.getLocation().add(0.5, 0.5, 0.5).distanceSquared(p.getEyeLocation()) < 12;
+                    if (near && s.aimSlot < 0 && door(b)) {
                         s.lastRight = plugin.now();
                         return;                         // 扉やボタンは銃を持ったまま使える
                     }
@@ -166,6 +201,9 @@ public final class Guns implements Listener {
             default -> { }
         }
     }
+
+    /** 試合中も使えるブロックか(扉・門・スイッチ)。樽も「開く」ブロックだが、中身の画面が出るので除く */
+    static boolean door(Block b) { return b.getBlockData() instanceof Openable && b.getType() != Material.BARREL || b.getBlockData() instanceof Switch; }
 
     /** 押しっぱなしの間は 4tick ごとに届く。間が空いた1回目だけで構えを切り替える */
     private void rightClick(Player p, Defs.ItemDef d) {
@@ -278,11 +316,25 @@ public final class Guns implements Listener {
             e.setCancelled(true);
         } else if (d.type().equals("melee") && e.getEntity() instanceof LivingEntity le) {
             Vector f = le.getLocation().getDirection().setY(0), to = le.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
-            if (f.lengthSquared() > 0 && to.lengthSquared() > 0 && f.angle(to) < Math.toRadians(60)) {
-                e.setDamage(e.getDamage() * 2);
-                p.playSound(p, "entity.player.attack.crit", SoundCategory.PLAYERS, 1, 1);
-            }
+            // 振りかぶり切っていない連打は、背後からでも普通の一撃。溜めの値は Paper では先に戻っているので、溜め 0.9 のときの威力(0.2 + 0.8 * 0.9²)と比べる
+            if (f.lengthSquared() > 0 && to.lengthSquared() > 0 && f.angle(to) < Math.toRadians(50) && e.getDamage() >= p.getAttribute(Attribute.ATTACK_DAMAGE).getValue() * 0.848) stab(p, le, e);
         }
+    }
+
+    /** 背後からの一撃。試合中は確殺の代わりに、次まで間が要り、悲鳴で近くの敵に気づかれる */
+    private void stab(Player p, LivingEntity le, EntityDamageByEntityEvent e) {
+        Fighter me = plugin.game().fighter(p), foe = plugin.game().fighter(le);
+        if (me != null && foe != null) {
+            State s = state(p);
+            int now = plugin.now(), wait = s.stabAt + (int) (plugin.getConfig().getDouble("game.backstab-recharge", 5) * 20) - now;
+            if (wait > 0) {
+                Items.hud(p, ChatColor.GRAY + Lang.t("gun.stab-wait", (wait + 19) / 20));
+                return;
+            }
+            s.stabAt = me.noiseAt = now;
+            e.setDamage(1000);
+        } else e.setDamage(e.getDamage() * BACKSTAB);
+        p.playSound(p, "entity.player.attack.crit", SoundCategory.PLAYERS, 1, 1);
     }
 
     @EventHandler
@@ -399,8 +451,11 @@ public final class Guns implements Listener {
         }
         hold(p);
         if (s != null && s.healSlot >= 0) treat(p, s, d, now);
+        Vehicle v = plugin.vehicles().controlling(p);
+        boolean scoped = s != null && s.aimSlot >= 0 && d != null && !blocked;
+        if (scoped) scope(p, d, now);
+        else if (stings.containsKey(p.getUniqueId()) && (v == null || !v.sight())) overlay(p, null, false);
         if (d == null || blocked) return;
-        if (s != null && s.aimSlot >= 0) scope(p, d, now);
         if (gun) tickGun(p, d, state(p), now);
     }
 
@@ -500,7 +555,7 @@ public final class Guns implements Listener {
 
     private void scope(Player p, Defs.ItemDef d, int now) {
         String sc = scopeOf(p.getInventory().getItemInMainHand(), d);
-        if (sc != null && now % 10 == 0) Nms.title(p, sc.equals("ir") ? SCOPE_IR : SCOPE);
+        overlay(p, sc == null ? null : sc.equals("ir") ? SCOPE_IR : SCOPE, false);
         boolean thermal = d.type().equals("gun") && "ir".equals(sc) && part(p.getInventory().getItemInMainHand(), "optic") != null;
         if ((d.type().equals("binoculars") || thermal) && now % 10 == 0) {
             Location eye = p.getEyeLocation();
@@ -619,6 +674,10 @@ public final class Guns implements Listener {
         if (right.lengthSquared() > 1e-6) right.normalize();
         Location m = eye.clone().add(dir.clone().multiply(1.1)).add(right.multiply(aim ? 0 : 0.28)).subtract(0, aim ? 0.12 : 0.22, 0);
         Defs.Attachment mz = part(st, "muzzle");
+        if (plugin.game().fighter(p) instanceof Trooper t) {
+            t.shotAt = plugin.now();
+            if (mz == null || !mz.data().contains("sound")) t.noiseAt = t.shotAt;
+        }
         for (Player o : p.getWorld().getPlayers()) {
             if (o == p && aim || o.getLocation().distanceSquared(m) > 64 * 64) continue;        // 構えている本人には出さない(照準を隠すため)
             if (mz == null || !mz.data().contains("sound")) o.spawnParticle(Particle.SMALL_FLAME, m, 2, 0.02, 0.02, 0.02, 0.01);
@@ -688,6 +747,7 @@ public final class Guns implements Listener {
         lower(p);
         release(p);
         states.remove(p.getUniqueId());
+        stings.remove(p.getUniqueId());
     }
 
     void resetAll() { Bukkit.getOnlinePlayers().forEach(this::reset); }
