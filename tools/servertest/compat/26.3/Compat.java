@@ -11,6 +11,10 @@ final class Compat {
     /** サーバー内部の、外から見えないフィールドの名前 */
     static final String AWAITING_POSITION = "awaitingPositionFromClient", AWAITING_TELEPORT = "awaitingTeleport", CONNECTION = "connection";
 
+    /** 粒の種類と場所 */
+    static net.minecraft.core.particles.ParticleOptions particle(ClientboundLevelParticlesPacket k) { return k.particle(); }
+    static double[] at(ClientboundLevelParticlesPacket k) { return new double[]{k.x(), k.y(), k.z()}; }
+
     /** 右クリック。Spigot の連打の制限は、受け取った時刻を見る(作ったパケットには入っていない) */
     static ServerboundUseItemPacket use(ServerboundUseItemPacket k) { return k; }
     /** 左クリック */

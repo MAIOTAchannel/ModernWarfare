@@ -27,7 +27,7 @@ Spigot **1.21.11 / 26.1〜26.4** 用の近代戦プラグインです（1.21.11 
 
 ## 導入
 
-1. [Releases](../../releases/latest) の `ModernWarfare-1.3.0.jar` をサーバーの `plugins/` に入れて起動します。
+1. [Releases](../../releases/latest) の `ModernWarfare-1.4.0.jar` をサーバーの `plugins/` に入れて起動します。
 2. 参加したプレイヤーへ、リソースパックが自動で配られます。内蔵の配布サーバーは **TCP 8163** を使うので、外部公開するサーバーではこのポートも開放してください。
 3. ポートを開けられない場合は、`plugins/ModernWarfare/config.yml` の `resource-pack.url` に、別の場所へ置いたパックのURLを書きます。
    パック本体は Releases の `ModernWarfare-ResourcePack.zip` です。
@@ -169,6 +169,7 @@ Spigot **1.21.11 / 26.1〜26.4** 用の近代戦プラグインです（1.21.11 
 | `/mw lang` | 今の言語と選べる言語を表示 |
 | `/mw lang <言語>` / `/mw lang auto` | 自分の言語を変える ／ クライアントの言語に合わせる |
 | `/mw lang export <言語>` | 訳すための言語ファイルを書き出す（管理者） |
+| `/mw newyear` | 年越しの秒読みと花火をすぐに試す（管理者） |
 | `/mw update` | 以前の版の設定ファイルを、変えた値を引き継いで置き換える（管理者） |
 
 | 権限 | 既定 | 内容 |
@@ -179,7 +180,7 @@ Spigot **1.21.11 / 26.1〜26.4** 用の近代戦プラグインです（1.21.11 
 | `modernwarfare.menu` | 全員 | 兵器庫を開く |
 | `modernwarfare.menu.match` | OP | 試合中にも `/mw menu` を使う |
 | `modernwarfare.free` | OP | 素材なしで取り出す |
-| `modernwarfare.admin` | OP | give / spawn / clear / reload / lang export |
+| `modernwarfare.admin` | OP | give / spawn / clear / reload / newyear / lang export |
 
 ## 設定
 
@@ -200,6 +201,7 @@ Spigot **1.21.11 / 26.1〜26.4** 用の近代戦プラグインです（1.21.11 
 - `game.depots` / `front-depot` / `vehicle-limit` / `vehicle-cooldown`: 車両に乗って出撃できる拠点と台数、陣営の上限、待ち時間
 - `game.supply-repair`: 補給地点に止めた車両が1秒ごとに直る割合
 - `game.wild-vehicles`: 試合の開始時に拠点へ置く無人の車両の数と車種
+- `new-year.*`: 年越しの秒読みと花火。日時（`time`、既定は `'01-01 00:00'`）、時間帯（`zone`、日本なら `Asia/Tokyo`。空ならサーバーの時計）、秒読みと花火の秒数、新しい年の数字を空に描くか（`sky-number`）、花火の間だけ各自の画面を夜にするか。花火でけがはしません
 - `vehicles.scale`: 車両と航空機の大きさ（既定 1.25）
 - `vehicles.max-per-player`: 1人が置ける車両数
 

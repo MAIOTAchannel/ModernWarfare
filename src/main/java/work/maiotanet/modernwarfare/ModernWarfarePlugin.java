@@ -21,6 +21,8 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     private Game game;
     private Stance stance;
     private Languages languages;
+    private NewYear newYear;
+    NewYear newYear() { return newYear; }
     Languages languages() { return languages; }
     Stance stance() { return stance; }
     private int tick;
@@ -43,10 +45,11 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         gunsmith = new Gunsmith(this);
         stance = new Stance(this);
         game = new Game(this);
+        newYear = new NewYear(this);
         api = new ApiImpl(this);
         languages = new Languages(this);
         Lang.listen(this, languages);      // 入った人の言語を最初に決め直す
-        for (Listener l : new Listener[]{items, ballistics, guns, throwables, vehicles, vehicles.remote(), dogs, packServer, gunsmith, stance, game, upgrade, api}) {
+        for (Listener l : new Listener[]{items, ballistics, guns, throwables, vehicles, vehicles.remote(), dogs, packServer, gunsmith, stance, game, newYear, upgrade, api}) {
             Lang.listen(this, l);
         }
         Armory armory = new Armory(this);
@@ -70,6 +73,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
             step("dogs", dogs::tick);
             step("throwables", throwables::tick);
             step("ballistics", ballistics::tick);
+            step("new-year", newYear::tick);
         }, 1, 1);
         getLogger().info(Lang.t("log.core.loaded", defs.weapons.size(), defs.vehicles.size(), defs.items.size()));
     }
@@ -100,6 +104,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (packServer != null) packServer.stop();
+        if (newYear != null) close(newYear::shutdown);
         if (game != null) close(game::shutdown);
         if (stance != null) close(stance::shutdown);
         if (guns != null) close(guns::shutdown);
@@ -120,6 +125,7 @@ public final class ModernWarfarePlugin extends JavaPlugin {
         reloadConfig();
         modernize();
         refresh();
+        newYear.load();
     }
 
     /** 訳と性能データを組み直す */

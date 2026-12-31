@@ -405,6 +405,7 @@ command:
   match-stopped: "Match ended"
   menu-in-match: "Unavailable during a match. Open the deploy screen with /mw play"
   need-coords: "Specify coordinates"
+  new-year: "Starting the New Year countdown (trial)"
   no-match: "No match is running"
   no-world: "No such world: {0}"
   not-in-match-or-lobby: "You are not in a match or the lobby"
@@ -2122,6 +2123,7 @@ log:
     gun-no-stats: "items.yml: gun {0} has no stats in weapons.yml"
     loaded: "Loaded {0} weapons / {1} vehicles and emplacements / {2} items"
     loadouts-save: "Could not save loadouts.yml"
+    new-year-bad: "The New Year event is off because its date in config.yml could not be read (time: {0}  zone: {1}). Write time like '01-01 00:00'"
     nms-downed: "Cannot show downed players lying on their back"
     nms-recoil: "View recoil is unavailable"
     nms-respawn: "Falling back to the API for respawning"
@@ -2143,6 +2145,7 @@ log:
       game: "Match"
       guns: "Guns"
       items: "Items"
+      new-year: "New Year"
       stance: "Stance"
       throwables: "Throwables"
       vehicles: "Vehicles"
@@ -2690,6 +2693,12 @@ mode:
   conquest:
     desc: "Fight over the points and drain the enemy tickets first"
     name: "Conquest"
+new-year:
+  chat: "Happy New Year! Welcome to {0}"
+  count: "Countdown to {0}"
+  soon: "One minute until {0}!"
+  sub: "Welcome to {0}"
+  title: "HAPPY NEW YEAR"
 pack:
   declined: "Without the resource pack, weapons look like paper or are invisible. Get it again with /mw pack"
   failed: "Could not download the resource pack. Contact a server admin"

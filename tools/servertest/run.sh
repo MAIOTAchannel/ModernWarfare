@@ -1,6 +1,6 @@
 #!/bin/bash
 # 使い方: tools/servertest/run.sh <段階...>  (reload は auto の後に自動で実行)
-#   ground air guns auto dog / arms0〜9 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false) / gear (車両の装備) / squad (ロビーの分隊と TAB の成績表) / api (公開API・見本のアドオン・言語ファイル) / lang (プレイヤーごとの言語) / update (以前の版の設定ファイルの置き換え)
+#   ground air guns auto dog / arms0〜9 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false) / gear (車両の装備) / squad (ロビーの分隊と TAB の成績表) / api (公開API・見本のアドオン・言語ファイル) / lang (プレイヤーごとの言語) / newyear (年越し) / update (以前の版の設定ファイルの置き換え)
 # MW_SERVER=1.21.11 で、ほかの版の run/spigot-<版>.jar を使う(結果は run/<版>/)。同時に動かすのは MW_JOBS 個まで(既定 4)。1.21 系は JDK 21 で動かす(MW_JDK で変えられる)
 # run/spigot-26.3.jar が必要。段階ごとに別フォルダ・別ポートで同時に動かす。 MW_LOBBY=1 で、ほかの段階でも待機ワールドを使う(フォルダを渡すと mw_lobby として写す)。
 set -e
