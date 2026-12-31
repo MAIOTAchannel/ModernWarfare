@@ -121,7 +121,7 @@ final class Nav {
                 for (int q = 0; q < 8; q++) {
                     int a = beside(c, q), s = slot(a);
                     if (s < 0 || dist[s] != FAR || !step(c, a, false)) continue;
-                    if (q > 3) { int cx = c % w, cz = c / w; if (!step(c, cx + DX[q] + cz * w, false) || !step(c, cx + (cz + DZ[q]) * w, false)) continue; }
+                    if (q > 3 && !corner(c, a, false)) continue;
                     dist[s] = d + 1;
                     prev[s] = c;
                     queue[tail++] = a;
@@ -151,6 +151,41 @@ final class Nav {
         return d <= 1 && d >= (car ? -1 : -3) && (d >= 0 || room[to] >= 2 - d);
     }
 
+    /** 斜め隣へ進めるか。体は途中で両脇のどちらかのマスを踏むので、脇へ出られるだけでなく、脇からも行き先へ上がれること */
+    private boolean corner(int from, int to, boolean car) {
+        int s = to % w + from / w * w, t = from % w + to / w * w;
+        return step(from, s, car) && step(from, t, car) && step(s, to, car) && step(t, to, car);
+    }
+
+    /** 歩いて目的地へ向かうとき、c から目指すマス。まっすぐ続く間だけ2マス先を見る(曲がり角の先を直に目指すと、角の外の段差へ落ちる) */
+    int aim(int[] f, int c) {
+        int a = follow(f, c, 1, false), b = follow(f, a, 1, false);
+        return b != a && b - a == a - c ? b : a;
+    }
+
+    /** マス c にいる人が (vx,vz) だけ進んだ先の {x, z}。壁や段差では沿って滑る。f があれば、上がって戻れない段差へ道を外れて落ちない */
+    double[] slide(int[] f, int c, double x, double z, double vx, double vz) {
+        double nx = x + vx, nz = z + vz;
+        int n = cell(nx, nz);
+        if (n != c && !enter(f, c, n)) {          // 片方の軸だけ進めるなら壁沿いに滑る
+            if (enter(f, c, cell(nx, z))) nz = z;
+            else if (enter(f, c, cell(x, nz))) nx = x;
+            else { nx = x(c) + 0.5 + (x - x(c) - 0.5) * 0.7; nz = z(c) + 0.5 + (z - z(c) - 0.5) * 0.7; }
+            n = cell(nx, nz);
+        }
+        if (!walkable(n)) n = c;
+        double bx = x(n), bz = z(n);                // 体(幅0.6)が隣の壁へめり込まないように
+        if (solid(n, 1, 0)) nx = Math.min(nx, bx + 0.69);
+        if (solid(n, -1, 0)) nx = Math.max(nx, bx + 0.31);
+        if (solid(n, 0, 1)) nz = Math.min(nz, bz + 0.69);
+        if (solid(n, 0, -1)) nz = Math.max(nz, bz + 0.31);
+        return new double[]{nx, nz};
+    }
+
+    private boolean enter(int[] f, int c, int n) {
+        return step(c, n, false) && (f == null || n == c || f[c] == FAR || f[n] <= f[c] || f[n] != FAR && step(n, c, false));
+    }
+
     /** 目的地までの距離表。別スレッドで計算してよい */
     int[] field(int target, boolean car) { return field(target, car, 0); }
 
@@ -176,7 +211,7 @@ final class Nav {
                     if (ax < 0 || az < 0 || ax >= w || az >= h) continue;
                     int a = ax + az * w, nd = d + (q < 4 ? 5 : 7) * (lane == 0 ? 1 : rough(ax, az, lane));
                     if (nd >= dist[a] || !(car ? wide : walk)[a] || !step(a, c, car)) continue;
-                    if (q > 3 && (!step(a, cx + az * w, car) || !step(a, ax + cz * w, car))) continue;      // 角を抜けない
+                    if (q > 3 && !corner(a, c, car)) continue;      // 角を抜けない
                     dist[a] = nd;
                     int b = nd & 31;
                     if (n[b] == ring[b].length) ring[b] = Arrays.copyOf(ring[b], n[b] * 2);
@@ -229,7 +264,7 @@ final class Nav {
                 if (ax < 0 || az < 0 || ax >= w || az >= h) continue;
                 int a = ax + az * w;
                 if (f[a] >= bd || !step(c, a, car)) continue;
-                if (q > 3 && (!step(c, cx + az * w, car) || !step(c, ax + cz * w, car))) continue;
+                if (q > 3 && !corner(c, a, car)) continue;
                 best = a;
                 bd = f[a];
             }

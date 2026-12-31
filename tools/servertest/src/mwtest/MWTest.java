@@ -210,6 +210,7 @@ public final class MWTest extends JavaPlugin {
                 if (phase.startsWith("cam")) { join(); cam(phase.substring(4), phase.charAt(3) == 'b'); }
                 if (phase.startsWith("big")) { join(); big(phase.substring(4), phase.charAt(3) == 'b'); }
                 if (phase.startsWith("long")) { join(); longGame(phase.substring(6), phase.charAt(4) == 'b', phase.charAt(5)); }
+                if (phase.startsWith("flow")) { join(); flow(phase.substring(4)); }
                 if (phase.startsWith("war")) { join(); war(phase.substring(5), phase.charAt(3) == 'b'); }
             }
         }
@@ -992,6 +993,57 @@ public final class MWTest extends JavaPlugin {
             if (n > 0) getLogger().info(String.format("MWTTK 倒れた数 %d 即死 %.0f%% 中央値 %.1f秒 25%% %.1f秒 75%% %.1f秒", n, 100.0 * fallTimes.stream().filter(x -> x <= 1).count() / n, fallTimes.get(n / 2) / 20.0, fallTimes.get(n / 4) / 20.0, fallTimes.get(n * 3 / 4) / 20.0));
             fell.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(24).forEach(e -> getLogger().info("MWFALL " + e.getValue() + " " + e.getKey()));
             Bukkit.getServerTickManager().setTickRate(60);
+        });
+    }
+
+    /** 地図のあちこちから全拠点へ、NPC と同じ歩き方を模擬し、同じ所を往復して進めなくなる場所を探す */
+    void flow(String map) {
+        then(3, () -> {
+            p.setOp(true); game = call(mw, "game");
+            Object md = work().stream().filter(m -> call(m, "id").equals(map)).findFirst().orElseThrow();
+            call(game, "start", p, md, get(mw.getClass().getClassLoader(), "work.maiotanet.modernwarfare.Match$Mode", 0), 2);
+            match = call(game, "match");
+        });
+        then(1, () -> await(() -> get(match, "phase").toString().equals("PLAYING")));
+        then(1, () -> {
+            Object nav = get(match, "nav");
+            Class<?> n = nav.getClass();
+            int walks = 0, bad = 0;
+            Map<String, Integer> where = new HashMap<>();
+            try {
+                Method field = n.getDeclaredMethod("field", int.class, boolean.class, int.class), aim = n.getDeclaredMethod("aim", int[].class, int.class);
+                Method slide = n.getDeclaredMethod("slide", int[].class, int.class, double.class, double.class, double.class, double.class), cell = n.getDeclaredMethod("cell", double.class, double.class), nx = n.getDeclaredMethod("x", int.class), nz = n.getDeclaredMethod("z", int.class), ny = n.getDeclaredMethod("y", int.class);
+                for (Method m : List.of(field, aim, slide, cell, nx, nz, ny)) m.setAccessible(true);
+                Random r = new Random(7);
+                int size = (int) get(nav, "w") * (int) get(nav, "h"), lane = 0;
+                for (Object g : (List<?>) get(match, "flags")) {
+                    Location to = (Location) get(g, "at");
+                    int[] f = (int[]) field.invoke(nav, cell.invoke(nav, to.getX(), to.getZ()), false, lane++ % 3);
+                    for (int i = 0; i < 1500; i++) {
+                        int c = r.nextInt(size);
+                        if (f[c] == Integer.MAX_VALUE) continue;
+                        walks++;
+                        double x = (int) nx.invoke(nav, c) + .5, z = (int) nz.invoke(nav, c) + .5, vx = 0, vz = 0;
+                        int best = f[c], since = 0;
+                        for (int t = 0; t < 6000 && best > 25; t++) {
+                            int k = (int) aim.invoke(nav, f, c);
+                            double dx = (int) nx.invoke(nav, k) + .5 - x, dz = (int) nz.invoke(nav, k) + .5 - z, d = Math.hypot(dx, dz);
+                            if (k == c) dx = dz = 0; else { dx *= .23 / d; dz *= .23 / d; }
+                            vx = vx * .6 + dx * .4; vz = vz * .6 + dz * .4;
+                            double[] q = (double[]) slide.invoke(nav, f, c, x, z, vx, vz);
+                            x = q[0]; z = q[1]; c = (int) cell.invoke(nav, x, z);
+                            if (f[c] < best) { best = f[c]; since = t; }
+                            if (t - since > 200) {
+                                bad++;
+                                where.merge((int) nx.invoke(nav, c) + "," + (int) ny.invoke(nav, c) + "," + (int) nz.invoke(nav, c) + (f[c] == Integer.MAX_VALUE ? " 経路なし" : k == c ? " 進む先なし" : " 往復"), 1, Integer::sum);
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+            where.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(20).forEach(e -> getLogger().info("MWFLOW " + e.getValue() + " " + e.getKey()));
+            check("どこからでも拠点まで歩ける " + map, walks > 1000 && bad == 0, bad + "/" + walks + " 場所 " + where.size());
         });
     }
 
