@@ -1,27 +1,27 @@
 package work.maiotanet.modernwarfare.maps;
 
 /** 1チャンク+周囲1ブロックの下書き。範囲外への書き込みは捨てるので、部品は自分の全体を描けばよい */
-final class Canvas {
-    static final int Y0 = 32, H = 176, W = 18;
-    final int x0, z0;
-    final short[] b = new short[W * W * H];
+public final class Canvas {
+    public static final int Y0 = 32, H = 176, W = 18;
+    public final int x0, z0;
+    public final short[] b = new short[W * W * H];
 
-    Canvas(int cx, int cz) { x0 = cx * 16 - 1; z0 = cz * 16 - 1; }
+    public Canvas(int cx, int cz) { x0 = cx * 16 - 1; z0 = cz * 16 - 1; }
 
-    void set(int x, int y, int z, short s) {
+    public void set(int x, int y, int z, short s) {
         x -= x0; z -= z0; y -= Y0;
         if (x < 0 || z < 0 || y < 0 || x >= W || z >= W || y >= H) return;
         b[(z * W + x) * H + y] = s;
     }
 
-    short get(int x, int y, int z) {
+    public short get(int x, int y, int z) {
         x -= x0; z -= z0; y -= Y0;
         if (x < 0 || z < 0 || y < 0 || x >= W || z >= W || y >= H) return 0;
         return b[(z * W + x) * H + y];
     }
 
     /** 柵や塀を隣とつなぐ。内側の 16×16 だけ */
-    void link() {
+    public void link() {
         for (int z = 1; z < 17; z++) for (int x = 1; x < 17; x++) {
             int o = (z * W + x) * H;
             for (int y = 1; y < H - 1; y++) {

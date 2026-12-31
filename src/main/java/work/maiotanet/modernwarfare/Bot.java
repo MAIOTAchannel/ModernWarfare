@@ -50,7 +50,7 @@ final class Bot extends Fighter {
     Mannequin body;
     int respawnAt;
     // 射撃
-    private String gun;
+    private String gun, launcher = "rocket_launcher";
     private Defs.Weapon weapon;
     private int ammo, reloadEnd = -1, burst, rest, spotted, launcherAt, grenadeAt, pose = -1;
     private double next;
@@ -74,10 +74,13 @@ final class Bot extends Fighter {
     private Vector vel = new Vector(), push;
     private double pace;
     private float yaw;
-    private int dodge = -1, dodgeEnd, stuck, thinkAt;
+    private int dodge = -1, dodgeEnd, thinkAt;
+    private Vector anchor;                  // 最後に進めた場所
+    private int anchorAt;
     private double fall;
     // 操縦
     Vehicle vehicle;
+    int seat;                               // 0=操縦席、1から銃座
     private int carStuck, reverseEnd, bail;
 
     Bot(ModernWarfarePlugin plugin, Match match, Side side, int no) {
@@ -93,10 +96,12 @@ final class Bot extends Fighter {
 
     void spawn(Location l) {
         Defs defs = plugin.defs();
-        java.util.List<String> pool = defs.items.values().stream().filter(d -> d.type().equals("gun") && kit.guns.contains(d.data().getString("class", ""))
+        java.util.List<String> pool = defs.items.values().stream().filter(d -> d.type().equals("gun") && force().allows(d) && kit.guns.contains(d.data().getString("class", ""))
                 && defs.weapons.get(d.id()).beam() == null).map(Defs.ItemDef::id).toList();
         gun = pool.isEmpty() ? kit.fallback : pool.get(random.nextInt(pool.size()));
         weapon = defs.weapons.get(gun);
+        String heavy = force().first(defs, java.util.List.of("launcher"));
+        launcher = heavy == null ? "rocket_launcher" : heavy;
         ammo = weapon.mag();
         reloadEnd = -1;
         burst = rest = 0;
@@ -109,7 +114,7 @@ final class Bot extends Fighter {
         help = null;
         reviving = false;
         dodge = -1;
-        stuck = 0;
+        anchor = null;
         pose = -1;
         advance();
         seekAt = pushUntil = stationAt = 0;
@@ -129,24 +134,28 @@ final class Bot extends Fighter {
             m.addScoreboardTag("mw_bot");
         });
         EntityEquipment eq = body.getEquipment();
-        eq.setHelmet(plugin.items().create("combat_helmet"));
-        eq.setChestplate(plugin.items().create("light_vest"));
+        eq.setHelmet(plugin.items().create(force().item(defs, "combat_helmet")));
+        eq.setChestplate(plugin.items().create(force().item(defs, "light_vest")));
         hold(0);
         match.enlist(this, body);
         alive = true;
         protectUntil = plugin.now() + 40;
     }
 
+    private Roster.Force force() { return match.roster.of(side); }
+
     private static void skin(ModernWarfarePlugin plugin, Mannequin m, Bot b) {
-        Platform.skin(m, b.id, "mw_soldier", plugin.key("entity/soldier/" + b.side.name().toLowerCase() + "_" + b.kit.name().toLowerCase()));
+        Platform.skin(m, b.id, "mw_soldier", plugin.key("entity/soldier/" + b.force().skin() + "_" + b.kit.name().toLowerCase()));
     }
 
     /** その人の見た目にする(試合後の再生用) */
     static void dress(ModernWarfarePlugin plugin, Mannequin m, Fighter f) {
         Platform.hideDescription(m);
         EntityEquipment eq = m.getEquipment();
-        eq.setHelmet(plugin.items().create("combat_helmet"));
-        eq.setChestplate(plugin.items().create("light_vest"));
+        Match game = f instanceof Bot b ? b.match : plugin.game().match();
+        Roster.Force own = (game == null ? Roster.MODERN : game.roster).of(f.side);
+        eq.setHelmet(plugin.items().create(own.item(plugin.defs(), "combat_helmet")));
+        eq.setChestplate(plugin.items().create(own.item(plugin.defs(), "light_vest")));
         if (f instanceof Bot b) { skin(plugin, m, b); return; }
         if (f instanceof Trooper t && t.player() != null) Platform.skin(m, t.player());
         eq.setLeggings(uniform(org.bukkit.Material.LEATHER_LEGGINGS, f.side.color));
@@ -199,7 +208,7 @@ final class Bot extends Fighter {
         if (!present()) return;
         if (now >= thinkAt) { thinkAt = now + 8 + random.nextInt(5); think(now); }
         if (target != null && !target.present()) { target = null; spotted = 0; }
-        if (vehicle != null) { drive(now); return; }
+        if (vehicle != null) { if (seat > 0) gun(now); else drive(now); return; }
         Location at = body.getLocation();
         boolean sees = target != null && target.present() && spotted > 0;
         move(at, now, sees);
@@ -229,15 +238,16 @@ final class Bot extends Fighter {
         Fighter best = null;
         int checks = 0;
         for (Fighter f : match.enemies(side, eye, vehicle != null ? 120 : range)) {
-            if (f instanceof Trooper t && t.player().isInvisible()) continue;
-            Vehicle v = f instanceof Bot b ? b.vehicle : plugin.vehicles().riding(f.entity());
-            if (v != null && v.def().enclosed()) continue;
+            Vehicle v = plugin.vehicles().aboard(f.entity());
+            if (f instanceof Trooper t && t.player().isInvisible() && (v == null || !v.exposed(v.seat(t.player())))) continue;
+            if (v != null && plugin.vehicles().sheltered(f.entity())) continue;
+            if (seat > 0 && !vehicle.covers(seat, f.location().toVector())) continue;                 // 銃座の射界の外
             Vector to = f.location().toVector().subtract(eye.toVector());
             double d = to.length();
             if (f instanceof Trooper && v == null && vehicle == null && d > SEEN) continue;
             if (vehicle == null && f != target && now - hurtAt > 40 && to.angle(look()) > Math.toRadians(60 + 30 * skill) && !hears(f, d, now)) continue;     // 背後は気づきにくい
             if (d >= bd || checks++ > 5) continue;
-            if (visible(vehicle == null ? eye : vehicle.muzzle(), f)) { best = f; bd = d; }
+            if (visible(vehicle == null ? eye : vehicle.muzzle(seat), f)) { best = f; bd = d; }
         }
         if (best != target) spotted = best == null ? 0 : best == memory && now - seenAt < 200 ? -(int) (2 + (1 - skill) * 5) : -(int) (4 + (1 - skill) * 20);       // 反応の遅れ。見失った直後の敵には速い
         target = best;
@@ -251,9 +261,10 @@ final class Bot extends Fighter {
         if (vehicle != null || kit == Kit.ENGINEER) {
             double vd = vehicle != null ? 140 : 90;
             for (Vehicle v : plugin.vehicles().active()) {
-                if (v.side == null || v.side == side || v.world() != eye.getWorld() || v.driver() == null && v.crew == null) continue;
+                if (v.side == null || v.side == side || v.world() != eye.getWorld() || !v.manned()) continue;
+                if (seat > 0 && (vehicle.mounts().get(seat).arm().w.vehicle() <= v.def().armor() || !vehicle.covers(seat, v.center()))) continue;
                 double d = v.center().distance(eye.toVector());
-                if (d < vd && d > 8 && plugin.ballistics().sees(vehicle == null ? eye : vehicle.muzzle(), v.center().add(new Vector(0, v.def().hei() / 2, 0)))) { armor = v; vd = d; }
+                if (d < vd && d > 8 && plugin.ballistics().sees(vehicle == null ? eye : vehicle.muzzle(seat), v.center().add(new Vector(0, v.def().hei() / 2, 0)))) { armor = v; vd = d; }
             }
         }
         if (vehicle == null) toss(eye, now, bd);
@@ -276,7 +287,7 @@ final class Bot extends Fighter {
         if (!clear(eye.getWorld(), eye.toVector(), up)) return;                 // 目の前の壁に当たって戻ってくる
         for (Fighter f : match.fighters.values()) if (f.side == side && f.present() && f.location().toVector().distanceSquared(lastSeen) < 49) return;
         grenadeAt = now + 400 + random.nextInt(200);
-        plugin.throwables().toss(body, "frag_grenade", dir.normalize().multiply(0.55 + d * 0.025).setY(0.32 + d * 0.006));
+        plugin.throwables().toss(body, force().item(plugin.defs(), "frag_grenade"), dir.normalize().multiply(0.55 + d * 0.025).setY(0.32 + d * 0.006));
     }
 
     private static boolean clear(org.bukkit.World w, Vector a, Vector b) {
@@ -287,9 +298,17 @@ final class Bot extends Fighter {
 
     /** 相手の頭か胴に、壁にも煙にも遮られず弾が通るか */
     private boolean visible(Location eye, Fighter f) {
+        Vector out = torso(f);
+        if (out != null) return !plugin.throwables().smokeBetween(eye.getWorld(), eye.toVector(), out) && clear(eye.getWorld(), eye.toVector(), out);
         Vector e = f.entity().getEyeLocation().toVector();
         if (plugin.throwables().smokeBetween(eye.getWorld(), eye.toVector(), e)) return false;
         return clear(eye.getWorld(), eye.toVector(), e) || clear(eye.getWorld(), eye.toVector(), f.location().toVector().add(new Vector(0, f.entity().getHeight() * 0.62, 0)));
+    }
+
+    /** 銃座から身を出している相手の胴。ふつうに立っているなら null */
+    private Vector torso(Fighter f) {
+        Vehicle v = plugin.vehicles().aboard(f.entity());
+        return v == null || !v.stationed() ? null : v.torso(f.entity());
     }
 
     private Vector look() {
@@ -374,8 +393,10 @@ final class Bot extends Fighter {
         boolean still = vel.lengthSquared() < 0.006;
         Pose p = state == State.HIDE && low && still ? Pose.SWIMMING : still && (aim || reviving || state == State.HIDE || state == State.PEEK && low || hold) ? Pose.SNEAKING : Pose.STANDING;
         if (body.getPose() != p) body.setPose(p);
-        // 進めないまま続くなら乱数で動き直す
-        if (goal != null && !hold && !sees && state == State.ADVANCE && vel.lengthSquared() < 0.001) { if (++stuck > 60) { stuck = 0; dodge = -1; dodgeEnd = 0; teleportNear(nav, c); } } else stuck = 0;
+        // 同じ所から進めないまま続くなら動き直す。くぼみの中で押し合っていると動いて見えるので、速さではなく場所で見る
+        if (anchor == null || anchor.distanceSquared(at.toVector()) > 2.25) { anchor = at.toVector(); anchorAt = now; }
+        else if (goal == null || hold || state != State.ADVANCE) anchorAt = now;
+        else if (now - anchorAt > (sees ? 200 : 60)) { anchorAt = now; dodge = -1; dodgeEnd = 0; teleportNear(nav, c); }
     }
 
     // ---- 遮蔽を使った動き
@@ -511,6 +532,7 @@ final class Bot extends Fighter {
         if (f == null || f[c] == Nav.FAR) f = match.route(goal, false, squad.lane);
         if (f == null || f[c] == Nav.FAR) return null;
         int k = nav.follow(f, c, 2, false);
+        if (k != c && !straight(nav, c, k)) k = nav.follow(f, c, 1, false);         // 折れ曲がった段差で、壁へまっすぐ向かわない
         return k == c ? null : to(nav, k, at).normalize();
     }
 
@@ -635,10 +657,12 @@ final class Bot extends Fighter {
     private void shoot(int now) {
         if (spotted < 0 || reloadEnd >= 0 || ammo <= 0 || now < rest || !target.present()) return;
         Location eye = body.getEyeLocation();
-        Vector chest = target.entity().getLocation().add(0, target.entity().getHeight() * 0.62, 0).toVector(), head = target.entity().getEyeLocation().toVector();
+        Vector chest = target.entity().getLocation().add(0, target.entity().getHeight() * 0.62, 0).toVector(), head = target.entity().getEyeLocation().toVector(), out = torso(target);
+        if (out != null) { chest = out; head = out.clone().add(new Vector(0, 0.25, 0)); }
         boolean torso = clear(eye.getWorld(), eye.toVector(), chest);
         if (!torso && !clear(eye.getWorld(), eye.toVector(), head)) return;                  // 壁は撃たない
         Vector to = (torso && random.nextDouble() > skill * skill * 0.67 ? chest : head).subtract(eye.toVector());
+        if (to.lengthSquared() < 0.01) to = look().multiply(0.1);          // 相手と同じ場所に重なっている
         double d = to.length();
         if (to.clone().setY(0).angle(look()) > Math.toRadians(20)) return;
         if (next < now - 1) next = now;
@@ -661,7 +685,7 @@ final class Bot extends Fighter {
 
     /** 工兵: 車両へロケット弾 */
     private void launch(int now) {
-        Defs.Weapon w = plugin.defs().weapons.get("rocket_launcher");
+        Defs.Weapon w = plugin.defs().weapons.get(launcher);
         if (w == null) return;
         Location eye = body.getEyeLocation();
         Vector to = armor.center().subtract(eye.toVector());
@@ -677,31 +701,68 @@ final class Bot extends Fighter {
     boolean board(Vehicle v) {
         if (!v.alive() || v.crew != null || v.driver() != null || v.side != null && v.side != side) return false;
         v.side = side;
+        v.crew = this;
+        climb(v, 0);
+        return true;
+    }
+
+    /** 銃座につく */
+    void man(Vehicle v, int at) {
+        v.mounts().get(at).bot = this;
+        climb(v, at);
+    }
+
+    private void climb(Vehicle v, int at) {
+        seat = at;
         help = null;
         reviving = false;
         advance();
         vehicle = v;
-        v.crew = this;
         carStuck = 0;
         body.setInvisible(true);
         body.setCustomNameVisible(false);
         body.getEquipment().clear();
         pose = -1;
         bail = plugin.now() + 20 * 240;
-        return true;
+        idle = 0;
+    }
+
+    private int idle;                       // 銃座で、操縦手がいないまま過ぎた時間
+
+    /** 銃座での1tick。目標は think が射界の中から選ぶ */
+    private void gun(int now) {
+        Vehicle v = vehicle;
+        if (!v.alive()) { vehicle = null; seat = 0; return; }
+        body.teleport(v.location().add(0, 0.2, 0));
+        idle = v.driver() == null && v.crew == null ? idle + 1 : 0;
+        if (!v.airborne() && (idle > 200 || now > bail)) { leaveVehicle(); return; }
+        if (spotted < 0) spotted++;
+        Defs.Weapon w = v.mounts().get(seat).arm().w;
+        Vector from = v.muzzle(seat).toVector(), aim = null, speed = new Vector();
+        if (target != null && target.present() && spotted >= 0) {
+            aim = torso(target);
+            if (aim == null) aim = target.location().toVector().add(new Vector(0, 1, 0));
+        } else if (armor != null && armor.alive()) { aim = armor.center(); speed = armor.velocity(); }
+        if (aim == null) { v.order(seat, null, false); return; }
+        double d = aim.distance(from), t = d / Math.max(1, w.speed());
+        aim.add(speed.multiply(t)).add(new Vector(0, w.gravity() * t * t / 2, 0))
+                .add(new Vector(random.nextGaussian(), random.nextGaussian() * 0.5, random.nextGaussian()).multiply((1.3 - skill) * (0.4 + d * 0.02)));
+        v.order(seat, aim, (now + id.hashCode() & 63) < 34);              // 短い連射で区切る
     }
 
     void leaveVehicle() {
         if (vehicle == null) return;
         Vehicle v = vehicle;
+        int was = seat;
         vehicle = null;
-        v.crew = null;
-        v.order(0, 0, null, false, 0);
+        seat = 0;
+        if (was > 0) { v.order(was, null, false); v.mounts().get(was).bot = null; }
+        else { v.crew = null; v.order(0, 0, null, false, 0); }
         if (body == null || !body.isValid()) return;
         body.setInvisible(false);
         body.setCustomNameVisible(true);
-        body.getEquipment().setHelmet(plugin.items().create("combat_helmet"));
-        body.getEquipment().setChestplate(plugin.items().create("light_vest"));
+        body.getEquipment().setHelmet(plugin.items().create(force().item(plugin.defs(), "combat_helmet")));
+        body.getEquipment().setChestplate(plugin.items().create(force().item(plugin.defs(), "light_vest")));
         int c = match.nav.near(match.nav.cell(v.location().getX() + 3, v.location().getZ()), false);
         if (c >= 0) body.teleport(new Location(body.getWorld(), match.nav.x(c) + 0.5, match.nav.y(c), match.nav.z(c) + 0.5));
         hold(0);
@@ -715,7 +776,8 @@ final class Bot extends Fighter {
         Vector aim = null;
         boolean fire = false;
         int arm = 0;
-        if (armor != null && armor.alive()) {
+        if (v.arms().isEmpty()) {                                       // 銃座だけの車両。運転だけする
+        } else if (armor != null && armor.alive()) {
             Defs.Weapon w = v.arms().getFirst().w;
             double t = armor.center().distance(v.muzzle().toVector()) / Math.max(1, w.speed());
             aim = armor.center().add(armor.velocity().multiply(t)).add(new Vector(0, w.gravity() * t * t / 2, 0));
@@ -746,6 +808,10 @@ final class Bot extends Fighter {
             if (now < reverseEnd) { want = -0.8; steer = -steer; }
             else if (want > 0 && v.velocity().setY(0).lengthSquared() < 0.002) { if (++carStuck > 50) { carStuck = 0; reverseEnd = now + 30; bail -= 700; } }
             else if (want > 0) carStuck = Math.max(0, carStuck - 2);
+        }
+        if (aim != null && Math.abs(v.excess()) > 1) {              // 砲が横を向けない車両は、車体ごと向ける
+            steer = Math.signum(v.excess()) * Math.min(1, Math.abs(v.excess()) / 8);
+            want = v.def().drive() == Defs.Drive.TRACKED ? 0 : 0.3;
         }
         v.order(want, steer, aim, fire, arm);
         if (now > bail || f != null && c >= 0 && f[c] == Nav.FAR && !near) leaveVehicle();

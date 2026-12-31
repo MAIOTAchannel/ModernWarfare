@@ -35,7 +35,7 @@ final class Jungle extends Plan {
 
     private static double river(int x) { return 92 + 28 * Math.sin(x / 58.0) + 82 * ease((Math.abs(x) - 190) / 70.0); }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66 + fbm(x, z, 52, 3, 111) * 3;
         h += ease((Math.abs(x) - 340) / 60.0) * (18 + 26 * ridge(x, z, 60, 3, 113)) + ease((Math.abs(z) - 292) / 60.0) * (16 + 30 * ridge(x, z, 70, 3, 115));
         for (int s = -1; s <= 1; s += 2) h += 10 * bump(x, z, s * 62, -92, 40, 34) + 9 * bump(x, z, s * 226, -76, 30, 36) + 13 * bump(x, z, s * 86, -256, 50, 36) + 8 * bump(x, z, s * 232, 250, 44, 34);
@@ -46,7 +46,7 @@ final class Jungle extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 100;
         double n = noise(x / 14.0, z / 14.0, 121) + (r - 50) / 300.0;
         s.sub = Pal.of("dirt");
@@ -58,7 +58,7 @@ final class Jungle extends Plan {
 
     private void rd(Pave p, int w, int... pts) { way(p, w, 6, p == PATH ? 6 : 10, pts); if (p != PATH) roads.add(pts); }
 
-    @Override void build() {
+    @Override public void build() {
         roads = new ArrayList<>();
         prepare(66, 66, 66, 66, 66, 66, 66, 66, 66);
         flat(0, 0, 58, 56, 66, 14);

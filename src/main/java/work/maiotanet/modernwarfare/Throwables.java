@@ -265,7 +265,7 @@ public final class Throwables implements Listener {
         for (Entity e : c.world.getNearbyEntities(l, r, c.fire ? 1.5 : r, r, x -> x instanceof LivingEntity && !(x instanceof ArmorStand))) {
             LivingEntity le = (LivingEntity) e;
             Vehicle v = plugin.vehicles().riding(le);
-            if (v != null && v.def().enclosed()) continue;
+            if (v != null && v.sheltered(v.seat(e))) continue;
             if (c.fire) {
                 le.setFireTicks(Math.max(le.getFireTicks(), 60));
                 Ballistics.damage(le, 2, c.owner);

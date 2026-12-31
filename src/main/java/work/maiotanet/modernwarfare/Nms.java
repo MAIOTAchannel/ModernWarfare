@@ -72,6 +72,35 @@ final class Nms {
         }
     }
 
+    private static Method living;
+    private static Field cooldown;
+    private static boolean cooldownFound;
+
+    /**
+     * 直前の被弾による無敵時間を消す。26.3 からは setNoDamageTicks とは別の変数(damageCooldownTime)になり、API では消せない。
+     * 無い版では setNoDamageTicks だけで足りる
+     */
+    static void vulnerable(org.bukkit.entity.LivingEntity e) {
+        e.setNoDamageTicks(0);
+        e.setLastDamage(0);             // 変数に触れない環境でも、次のダメージが前の分だけ減らされないようにする
+        try {
+            if (!cooldownFound) {
+                cooldownFound = true;
+                living = Class.forName("org.bukkit.craftbukkit" + craft() + ".entity.CraftLivingEntity").getMethod("getHandle");
+                cooldown = living.getReturnType().getField("damageCooldownTime");
+            }
+            if (cooldown != null) cooldown.setInt(living.invoke(e), 0);
+        } catch (ReflectiveOperationException | RuntimeException x) {
+            cooldown = null;
+        }
+    }
+
+    /** CraftBukkit のパッケージに付く版の名前(1.21.11 の Spigot だけ) */
+    private static String craft() {
+        String n = org.bukkit.Bukkit.getServer().getClass().getPackageName();
+        return n.substring("org.bukkit.craftbukkit".length());
+    }
+
     private static Constructor<?> score;
     private static Method text;
     private static Object blank;

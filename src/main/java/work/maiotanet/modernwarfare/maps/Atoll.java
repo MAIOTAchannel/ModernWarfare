@@ -36,7 +36,7 @@ final class Atoll extends Plan {
         return 63.6 + Math.min(2.6, (r - q) * 0.22);
     }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double n = noise(x / 19.0, z / 19.0, 311), n2 = fbm(x, z, 46, 3, 313);
         double r = Math.hypot(x, z), deg = Math.toDegrees(Math.atan2(z, x));
         // 環礁の輪。ところどころの水路で切れる
@@ -65,7 +65,7 @@ final class Atoll extends Plan {
     }
 
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 100;
         double n = noise(x / 13.0, z / 13.0, 319);
         s.sub = Pal.of("sandstone");
@@ -93,7 +93,7 @@ final class Atoll extends Plan {
         }
     }
 
-    @Override void build() {
+    @Override public void build() {
         roads = new ArrayList<>();
         prepare(65, 65, 65, 65, 65, 65, 65, 65, 65);
         flat(152, -142, 34, 32, 65, 10);

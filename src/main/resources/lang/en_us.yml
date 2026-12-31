@@ -2131,6 +2131,7 @@ log:
     nms-tab: "Cannot show the TAB scoreboard"
     nms-title: "Shadowless titles are unavailable"
     nms-tracking: "Could not change the soldier tracking range"
+    old-balance: "NPC damage and Breakthrough balance still have the old defaults, so the new defaults are used"
     old-config: "Old config.yml: using new defaults for players, vehicle counts and match length ({0} per team, up to {1} min)"
     pack-missing: "No resource pack is bundled"
     pack-no-address: "Cannot determine the pack address. Set resource-pack.builtin.public-host"
@@ -2153,6 +2154,8 @@ log:
     unreadable: "Cannot read {0}; using the bundled defaults"
     vehicle-bad-weapon: "vehicles.yml: weapon {1} of {0} is not in weapons.yml"
     vehicle-no-model: "vehicles.yml: ignoring vehicle without a model: {0}"
+    station-no-part: "vehicles.yml, {0}: the model has no part with a muzzle for station {1}"
+    pack-addon-no-url: "No download URL for the resource pack of {0}. Set resource-pack.addons.{0} in config.yml"
   game:
     load-broken: "Could not read the saved inventory; keeping it as: {0}"
     lobby-renew: "Rebuilding the lobby world with the new terrain"
@@ -2626,6 +2629,7 @@ menu:
     size-npc: "{0} per team (NPCs fill the rest)"
     start: "Click to start {0}"
     title: "Start a match"
+    page: "Maps, page {0}/{1}"
   join:
     attack: "Attackers"
     auto: "Auto join"
@@ -2929,6 +2933,7 @@ vehicle:
     gun: "Look: aim  LMB/Space: fire  RMB: sight"
     plane: "W/S: throttle  Look: steer  Pitch up once up to speed to take off  LMB/Space: fire  RMB: sight  F: weapon"
     rotor: "W/S/A/D: move  Look: turn  Space: up  Ctrl (sprint): down  LMB: fire  RMB: sight  F: weapon"
+    seats: "Number keys change seats (*=exposed)"
   hud:
     altitude: "Alt {0}"
     detonate: "LMB to detonate"
@@ -2938,6 +2943,7 @@ vehicle:
     reloading: "Reload {0}%"
     stall: "Stall"
     thrust: "Thrust {0}%"
+    arc: "Out of arc {0}"
   land-first: "Land before packing up"
   match-only: "This vehicle is for matches"
   max: "Placement limit reached ({0})"
@@ -2953,6 +2959,10 @@ vehicle:
   type-gone: "The plugin that added this vehicle is not running, so it cannot be packed up"
   undamaged: "No damage"
   use-controller: "Right-click with a drone controller to connect"
+  seat:
+    driver: "Driver / main gun"
+    passenger: "Passenger"
+    exposed: "You are exposed and can be shot"
 weapon:
   aa_autocannon:
     name: "Twin AA Autocannon"
@@ -3048,3 +3058,21 @@ weapon:
     name: "Surface-to-Air Missile"
   warhead:
     name: "Self-Destruct Warhead"
+station:
+  commander: "Commander's gun"
+  loader: "Loader's gun"
+  gunner: "Gunner"
+  hull_mg: "Hull gun"
+  rear_mg: "Rear gun"
+  left_mg: "Left gun"
+  right_mg: "Right gun"
+  front_mg: "Front gun"
+  nose: "Nose turret"
+  dorsal: "Dorsal turret"
+  ventral: "Ventral turret"
+  tail: "Tail turret"
+  waist_left: "Left waist gun"
+  waist_right: "Right waist gun"
+  sponson_left: "Left sponson"
+  sponson_right: "Right sponson"
+  aa_mg: "AA gun"

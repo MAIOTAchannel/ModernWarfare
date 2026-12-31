@@ -17,8 +17,9 @@ game:
   team-size: 64             # 1チームの人数の初期値(4〜64)。足りない分は NPC。重いサーバーでは減らす
   bot-skill: 0.5            # NPC の腕前 0〜1
   bot-skill-spread: 1       # NPC どうしの腕前の差。0 で全員同じ、1 で新兵から精鋭まで
-  bot-damage: 0.55          # NPC の攻撃がプレイヤーに与える割合
+  bot-damage: 0.45          # NPC の攻撃がプレイヤーに与える割合
   bot-vehicles: 8           # 1チームの NPC が同時に操縦する車両の数
+  bot-gunners: 6            # 1チームの NPC が同時に車両の銃座につく数(銃座のある車両だけ)
   respawn-seconds: 6
   vehicle-respawn: 45       # 車両が壊れてから再配置されるまで(秒)
   vehicle-cooldown: 60      # 出撃画面で車両に乗った人が、次に要請できるまで(秒)。軽車両は対象外
@@ -26,7 +27,7 @@ game:
   # 試合の長さは 15分〜1時間が目安。短くするなら戦力を減らすか、減り方・占領の速さを上げる
   conquest-drain: 0.12      # 拠点数の差1つにつき、負けている側の戦力が1秒に減る量
   conquest-capture-speed: 0.75      # 占領の速さ。1 で、4人多いとき約14秒
-  breakthrough-capture-speed: 0.15  # 同上。0.15 なら 4人多いとき約1分35秒
+  breakthrough-capture-speed: 0.11  # 同上。0.11 なら 4人多いとき約2分10秒
   supply-repair: 0.04       # 補給地点に止めた車両が1秒ごとに直る割合。0.04 なら全損寸前から約25秒
   # 仮死: 倒れてから seconds 秒の間、同じ分隊の仲間か衛生兵がしゃがんで近づくと起こせる。体力は 2 でハート1個
   # instant-death は、残り体力を超えたダメージがこれ以上なら即死(戦車砲の直撃など)
@@ -68,8 +69,8 @@ game:
   # margin=歩兵と地上車両 air-margin=航空機 が、区域の外へ出てよい距離(ブロック)。damage は 2 でハート1個、vehicle-damage は耐久の割合
   out-of-bounds: {seconds: 5, margin: 0, air-margin: 400, far: 60, damage: 4, vehicle-damage: 0.08}
   conquest-tickets: 900     # コンクエストの戦力(1チーム64人のとき。人数で増減する)
-  breakthrough-tickets: 600 # ブレークスルーの攻撃側の戦力(1チーム64人のとき。人数に比例)
-  sector-bonus: 200         # 区画を突破したときの増援(同上)
+  breakthrough-tickets: 360 # ブレークスルーの攻撃側の戦力(1チーム64人のとき。人数に比例)
+  sector-bonus: 70          # 区画を突破したときの増援(同上)
 
 # 試合を待つ専用ワールド mw_lobby(射撃場つき)。元の持ち物と場所は退避され、/mw leave で戻る
 lobby:
@@ -95,6 +96,8 @@ resource-pack:
   required: false
   # 外部に置いた場合の URL。空なら下の内蔵サーバーから配布する
   url: ''
+  # 上の url を使う場合に、アドオンのパックを置いた URL。「プラグイン名: URL」
+  addons: {}
   builtin:
     # プラグインに同梱したパックを HTTP で配る。外部公開するときはこのポートも開放すること
     enabled: true

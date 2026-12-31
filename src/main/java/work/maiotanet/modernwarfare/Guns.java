@@ -454,7 +454,7 @@ public final class Guns implements Listener {
         Vehicle v = plugin.vehicles().controlling(p);
         boolean scoped = s != null && s.aimSlot >= 0 && d != null && !blocked;
         if (scoped) scope(p, d, now);
-        else if (stings.containsKey(p.getUniqueId()) && (v == null || !v.sight())) overlay(p, null, false);
+        else if (stings.containsKey(p.getUniqueId()) && (v == null || !v.sight(p))) overlay(p, null, false);
         if (d == null || blocked) return;
         if (gun) tickGun(p, d, state(p), now);
     }
@@ -462,7 +462,7 @@ public final class Guns implements Listener {
     /** 武器のある乗り物を運転しているか */
     private boolean gunner(Player p) {
         Vehicle v = plugin.vehicles().controlling(p);
-        return v != null && !v.arms().isEmpty();
+        return v != null && !v.post(p).arms.isEmpty();
     }
 
     /** 運転中も銃と同じ目印を置き、持ち物に関係なく届くようにする。これが無いと、空を狙ったときに長押しで連射できない */

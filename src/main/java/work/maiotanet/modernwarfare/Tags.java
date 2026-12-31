@@ -44,7 +44,7 @@ final class Tags {
         for (Vehicle v : plugin.vehicles().active()) {
             if (v.side == null || v.world() != match.world || !v.alive()) continue;
             List<String> names = new ArrayList<>();
-            if (v.crew != null) names.add(v.crew.name);
+            for (Bot b : v.bots()) names.add(b.name);
             for (Player p : v.riders()) names.add(p.getName());
             if (names.isEmpty()) continue;
             live.add(v);

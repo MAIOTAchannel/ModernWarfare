@@ -28,7 +28,7 @@ final class Chart {
         return b.toString();
     }
 
-    private static int index(MapDef d) { return Maps.all().indexOf(d); }
+    private static int index(MapDef d) { return Maps.chart(d); }
 
     /** 出撃画面の題。左 6×6 マスの下に地図の絵を敷く */
     static String title(MapDef d, String text) {

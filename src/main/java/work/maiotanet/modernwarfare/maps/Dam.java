@@ -32,7 +32,7 @@ final class Dam extends Plan {
     /** 貯水湖の半幅。北へ行くほど狭まる */
     private static double lake(int z) { return 128 - Math.max(0, -z - 212) * 3.0; }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double ax = Math.abs(x), az = Math.abs(z), rough = fbm(x, z, 46, 3, 14);
         double h = TOP + ease((ax - 200) / 60) * ease((az - 30) / 60) * 2.5 * rough;
         // 台地の上の尾根と、外側の山
@@ -60,7 +60,7 @@ final class Dam extends Plan {
 
     private static boolean damAt(int x, int z, int h) { return Math.abs(x) < 142 && (Math.abs(z) <= HALF || z > HALF && z < 30 && Math.abs(h - (TOP - (z - HALF) * 1.5)) < 1); }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 100;
         s.sub = Pal.of("dirt");
         if (damAt(x, z, h)) { s.top = s.sub = Pal.pick(CONC, x, h, z); return; }
@@ -74,7 +74,7 @@ final class Dam extends Plan {
     }
 
     // ---- 組み立て ----
-    @Override void build() {
+    @Override public void build() {
         prepare(TOP, TOP, TOP, TOP, Double.NaN, TOP, TOP, TOP, 66);
         for (int z = -80; z <= 60; z++) for (int x = -141; x <= 141; x++) hf[i(x, z)] = (float) land(x, z);   // 出撃地点の整地を堤の面に残さない
         water();

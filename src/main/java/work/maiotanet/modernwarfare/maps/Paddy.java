@@ -42,7 +42,7 @@ final class Paddy extends Plan {
 
     private static double river(int z) { return 46 + 20 * Math.sin(z / 55.0) + 150 * ease((Math.abs(z) - 185) / 70.0); }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66.4 + fbm(x, z, 90, 3, 211) * 3.2;
         h += 9 * ease((Math.abs(x) - 190) / 110.0) + 12 * bump(x, z, -212, 0, 78, 92) + 5 * bump(x, z, -90, 0, 42, 70) + 6 * bump(x, z, 108, 10, 34, 60);
         h += ease((Math.abs(x) - 322) / 50.0) * (14 + 30 * ridge(x, z, 60, 3, 213)) + ease((Math.abs(z) - 350) / 50.0) * 20;
@@ -55,7 +55,7 @@ final class Paddy extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 100;
         s.sub = Pal.of("dirt");
         if (slope > 1 || h > 92) { s.top = Pal.of(slope > 1 ? r < 45 ? "stone" : r < 70 ? "andesite" : r < 85 ? "calcite" : "mossy_cobblestone" : "moss_block"); s.sub = Pal.of("stone"); if (slope <= 1 && r < 30) s.deco = Pal.of("fern"); return; }
@@ -66,7 +66,7 @@ final class Paddy extends Plan {
 
     private void rd(Pave p, int w, int... pts) { way(p, w, 6, p == AZE ? 6 : 10, pts); if (p != AZE) roads.add(pts); }
 
-    @Override void build() {
+    @Override public void build() {
         roads = new ArrayList<>();
         zones = new ArrayList<>();
         prepare(67, 67, 67, 67, 67, 67, 67, 70, 76);

@@ -24,7 +24,7 @@ final class Zagros extends Plan {
     Zagros(MapDef d) { super(d, 56, "stone", 71002); }
 
     // ---- 地形 ----
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66 + fbm(x, z, 60, 3, 21) * 3, ax = Math.abs(x), az = Math.abs(z);
         double r = ridge(x, z, 120, 4, 27), rough = ridge(x, z, 34, 3, 33), k = 0.75 + 0.35 * rough;
         h += ease((ax - 306 - 10 * noise(z / 46.0, 3, 25)) / 80) * (20 + 58 * r + 9 * rough);        // 外側の山
@@ -45,7 +45,7 @@ final class Zagros extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 1000;
         double n = noise(x / 38.0, z / 38.0, 41) * 0.55 + noise(x / 9.0, z / 9.0, 42) * 0.3 + (r % 100 - 50) / 260.0;
         if (slope > 1) {                                     // 地層の縞
@@ -60,7 +60,7 @@ final class Zagros extends Plan {
     }
 
     // ---- 組み立て ----
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 66, 66, Double.NaN, 66, 66, PIT);
         basin();
         flat(-105, -150, 9, 8, CAVE, 14);

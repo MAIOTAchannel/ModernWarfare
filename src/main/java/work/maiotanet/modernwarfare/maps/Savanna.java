@@ -39,7 +39,7 @@ final class Savanna extends Plan {
 
     private static final int[][] HEAPS = {{232, -34, 36, 16}, {226, 44, 30, 12}, {150, -34, 22, 9}, {48, -38, 26, 11}, {-30, 40, 20, 8}, {262, -100, 28, 13}};
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66 + 2.6 * fbm(x, z, 75, 3, 61) + 1.1 * fbm(x, z, 21, 2, 62);
         for (int[] m : new int[][]{{-262, 150, 46, 14}, {268, 170, 50, 15}, {-270, -130, 52, 16}, {120, -238, 30, 8}, {-110, 236, 32, 8}, {-236, -40, 24, 7}, {96, 44, 26, 6}, {-100, -60, 22, 5}})
             h += m[3] * Math.min(1, 1.5 * bump(x, z, m[0], m[1], m[2], m[2] * 0.8)) * (0.75 + 0.35 * ridge(x, z, 26, 3, 63));
@@ -58,7 +58,7 @@ final class Savanna extends Plan {
         return false;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 1000;
         double n = noise(x / 34.0, z / 34.0, 41) + 0.45 * noise(x / 8.0, z / 8.0, 42) + (r % 100 - 50) / 300.0;
         s.sub = Pal.of("terracotta");
@@ -75,7 +75,7 @@ final class Savanna extends Plan {
     }
 
     // ---- 組み立て ----
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 66, 66, 66, 66, 66, 66);
         for (MapDef.Flag f : def.flags()) flat(f.x(), f.z(), 30, 30, 66, 18);
         roads();

@@ -24,7 +24,7 @@ final class Oasis extends Plan {
     Oasis(MapDef d) { super(d, 56, "sandstone", 94127); }
 
     // ---- 地形 ----
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66 + fbm(x, z, 55, 2, 31) * 1.2;
         for (int[] m : new int[][]{{-88, -200, 8, 34}, {92, -204, 7, 30}, {-96, 200, 7, 30}, {86, 196, 8, 34}, {-262, -130, 12, 46}, {262, 134, 12, 46}, {258, -150, 10, 40}, {-258, 146, 10, 40}, {96, -52, 4, 24}, {-98, 54, 4, 24}})
             h += m[2] * Math.min(1, 1.5 * bump(x, z, m[0], m[1], m[3], m[3] * 0.8)) * (0.8 + 0.3 * ridge(x, z, 30, 3, 33));
@@ -37,7 +37,7 @@ final class Oasis extends Plan {
         return Math.hypot(x, z) + n < 128 || Math.hypot((x - 196) * 1.2, z) + n < 100 || Math.abs(Math.abs(x) - Math.abs(z)) + n < 8 && Math.abs(x) < 165;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 1000;
         double n = noise(x / 26.0, z / 26.0, 41) + 0.4 * noise(x / 7.0, z / 7.0, 42) + (r % 100 - 50) / 300.0;
         if (slope > 1) { s.top = s.sub = Pal.of(Math.floorMod(h, 7) < 3 ? "sandstone" : Math.floorMod(h, 7) < 5 ? "cut_sandstone" : "terracotta"); return; }
@@ -56,7 +56,7 @@ final class Oasis extends Plan {
     }
 
     // ---- 組み立て ----
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 66, 66, 66, 66, 66, 66);
         for (MapDef.Flag f : def.flags()) flat(f.x(), f.z(), 32, 32, 66, 22);
         flat(-188, 0, 56, 56, 66, 18);

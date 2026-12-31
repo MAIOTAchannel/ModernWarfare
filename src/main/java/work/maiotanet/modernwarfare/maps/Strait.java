@@ -36,7 +36,7 @@ final class Strait extends Plan {
     private static double river(int x) { return RIVER + 6 * noise(x / 45.0, 4, 67); }
     private static boolean basin(int x, int z) { return x < -240 && x > -300 && z > -32 && z < 38; }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double n = noise(x / 40.0, z / 40.0, 51), n2 = fbm(x, z, 40, 3, 53);
         double south = SHORE + 4 * noise(x / 24.0, 1, 55) - z, east = 286 + 9 * n - x, west = x + 290 + 9 * noise(1, z / 40.0, 57);     // 正なら陸
         double in = Math.min(south, Math.min(east, west));
@@ -54,7 +54,7 @@ final class Strait extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 100;
         double n = noise(x / 12.0, z / 12.0, 71);
         s.sub = Pal.of("dirt");
@@ -67,7 +67,7 @@ final class Strait extends Plan {
     /** 道を引いて、後の飾り付けのために覚えておく */
     private void rd(Pave p, int w, int... pts) { way(p, w, p == MAIN || p == BRIDGE ? 8 : 6, p == STREET ? 9 : p == PATH ? 6 : 10, pts); if (p != PATH) roads.add(pts); }
 
-    @Override void build() {
+    @Override public void build() {
         roads = new ArrayList<>();
         prepare(66, 67, 67, 66, 66, 84, 67, 66, 66);
         flat(0, 0, 88, 72, 66, 14);

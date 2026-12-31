@@ -121,11 +121,15 @@ public final class Game implements Listener {
     }
 
     // ------------------------------------------------------------ 開催と参加
+    /** 登録が外れた地図の地形を捨てる */
+    void forget(String map) { generators.remove(map); }
+
     void start(Player host, MapDef map, Match.Mode mode, int size) { Lang.as(host, () -> open(host, map, mode, size)); }
 
     private void open(Player host, MapDef map, Match.Mode mode, int size) {
         if (!host.hasPermission("modernwarfare.host") || !host.hasPermission("modernwarfare.play")) { host.sendMessage(ChatColor.RED + Lang.t("common.no-permission")); return; }
         if (match != null) { host.sendMessage(ChatColor.RED + Lang.t("game.already")); return; }
+        if (work.maiotanet.modernwarfare.maps.Maps.get(map.id()) != map) { host.sendMessage(ChatColor.RED + Lang.t("game.world-failed")); return; }      // 画面を開いている間に、アドオンが外れた
         String name = WORLD + map.id();
         World old = Bukkit.getWorld(name);
         if (old != null && (!old.getPlayers().isEmpty() || !Bukkit.unloadWorld(old, false))) { host.sendMessage(ChatColor.RED + Lang.t("game.cleaning")); return; }
@@ -346,7 +350,7 @@ public final class Game implements Listener {
         Fighter by = source(cause != null ? cause : Ballistics.culprit());
         if (!f.alive || match.phase != Match.Phase.PLAYING || plugin.now() < f.protectUntil || by != null && by != f && by.side == f.side) { e.setCancelled(true); return; }
         if (f instanceof Bot b && (b.vehicle != null || e.getCause() == EntityDamageEvent.DamageCause.SUFFOCATION)) { e.setCancelled(true); return; }
-        if (by instanceof Bot && f instanceof Trooper) e.setDamage(e.getDamage() * plugin.getConfig().getDouble("game.bot-damage", 0.55));
+        if (by instanceof Bot && f instanceof Trooper) e.setDamage(e.getDamage() * plugin.getConfig().getDouble("game.bot-damage", 0.45));
         if (by != null && by.down && e.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK) { e.setCancelled(true); return; }      // 倒れたまま殴れない
         f.hurtAt = plugin.now();
         if (by != null && by != f && by.present()) {

@@ -35,7 +35,7 @@ final class Levant extends Plan {
 
     private static double near(double x, double c, double r) { return 1 - ease(Math.abs(x - c) / r); }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double coast = 264 + 5 * noise(x / 46.0, 3, 81) - 30 * near(x, -150, 80) - 26 * near(x, 0, 85) - z;
         double h = 66 + fbm(x, z, 60, 3, 83) * 3.2;
         h += 14 * Math.min(1, 1.35 * bump(x, z, 152, -146, 82, 66)) + 12 * Math.min(1, 1.4 * bump(x, z, 0, -192, 105, 72));
@@ -52,7 +52,7 @@ final class Levant extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 1000;
         double n = noise(x / 40.0, z / 40.0, 91) * 0.5 + noise(x / 10.0, z / 10.0, 92) * 0.35 + (r % 100 - 50) / 240.0;
         s.sub = Pal.of("dirt");
@@ -65,7 +65,7 @@ final class Levant extends Plan {
         if (s.top == Pal.of("sand")) s.sub = Pal.of("sandstone");
     }
 
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 67, 66, 66, 80, 78, 65);
         flat(-150, -136, 44, 42, 67, 14); flat(-150, 172, 52, 26, 66, 10); flat(150, 152, 40, 32, 66, 10); flat(4, 8, 30, 20, 66, 12);
         flat(0, -188, 58, 38, 78, 24); flat(0, 186, 62, 24, 65, 12); flat(0, 224, 68, 13, 65, 3);

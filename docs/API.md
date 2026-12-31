@@ -21,7 +21,7 @@ repositories {
 
 dependencies {
     compileOnly("org.spigotmc:spigot-api:1.21.11-R0.2-SNAPSHOT")
-    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.4.0:api")
+    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.5.0:api")
 }
 ```
 
@@ -36,7 +36,7 @@ repositories {
 
 dependencies {
     compileOnly 'org.spigotmc:spigot-api:1.21.11-R0.2-SNAPSHOT'
-    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.4.0:api'
+    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.5.0:api'
 }
 ```
 
@@ -54,7 +54,7 @@ dependencies {
     <dependency>
         <groupId>com.github.MAIOTAchannel</groupId>
         <artifactId>ModernWarfare</artifactId>
-        <version>v1.4.0</version>
+        <version>v1.5.0</version>
         <classifier>api</classifier>
         <scope>provided</scope>
     </dependency>
@@ -63,7 +63,7 @@ dependencies {
 
 ### From a local build
 
-Run `mvn install` in this repository and use `work.maiotanet:ModernWarfare:1.4.0:api` (with Gradle, add `mavenLocal()`).
+Run `mvn install` in this repository and use `work.maiotanet:ModernWarfare:1.5.0:api` (with Gradle, add `mavenLocal()`).
 
 ### plugin.yml
 
@@ -130,4 +130,39 @@ ModernWarfareApi.get().register(this, c -> {
 - If any entry is invalid, `IllegalArgumentException` is thrown and nothing is registered.
 - Content is removed when your plugin is disabled. Vehicles already placed keep working until the server stops but cannot be packed up. They stay in the save data and return the next time the type is registered.
 
-**Not supported**: new 3D models for vehicles (they reuse a built-in shape), new maps, new match rules, and new types of robot dog.
+### Gun stations and firing arcs (vehicles)
+
+List `stations` in a vehicle to give its passengers their own guns. The driver can only fire the vehicle's own `weapons`; the other machine guns need crew.
+
+```yaml
+my_tank:
+  weapons: [my_cannon, my_coax]
+  arc: [-12, 12]            # traverse of the main gun (full circle if omitted), e.g. for assault guns
+  era: ww2                  # separates gear, and which maps the vehicle appears on
+  seats: 5
+  stations:
+    - {key: commander, weapons: [my_mg], turret: true, exposed: true, pitch: [-8, 45]}
+    - {key: hull_mg, weapons: [my_mg], arc: [-14, 14], pitch: [-8, 14]}
+    - {key: rear_mg, weapons: [my_mg], facing: 180, arc: [-55, 55], exposed: true}
+```
+
+- `facing`: centre of the station, in degrees clockwise from the hull front. `arc`: traverse either side of it. `pitch`: elevation limits. `turret: true` makes the station turn with the turret.
+- `exposed: true`: the gunner's body is outside and can be shot. Other seats are protected by the armour.
+- The model needs a part with a muzzle whose `station` is the station number (from 1). For exposed seats, a part with `crew` is shown only while somebody mans the gun.
+- Crew change seats with the number keys. F switches weapons, or moves to the next free seat if there is only one weapon.
+- `engine: prop` gives a plane propeller sounds.
+
+### Your own models, resource pack and maps
+
+```java
+c.models(json);                       // same format as models.json; these ids need no base-model
+c.resourcePack(zipBytes);             // sent after the main pack
+c.map(MyMap.def(), MyMap::new, rules); // a map that extends Plan
+```
+
+- Maps extend `Plan` from `work.maiotanet.modernwarfare.maps`. `chart` in `rules` is the number of the map picture: 32 to 63, not used by another add-on.
+- `blue` / `red` in `rules` set the forces for that map: `id` (keeps loadouts separate), `skin` (soldier clothes), `vehicles` (by type), `arms` (allowed guns and melee weapons) and `items` (replacements for modern items).
+- If you serve the pack yourself with `resource-pack.url`, put the add-on pack's URL in `resource-pack.addons.<PluginName>`. A copy of the pack is written to `plugins/ModernWarfare/<PluginName>-ResourcePack.zip`.
+- See [ModernWarfare WW2](https://github.com/MAIOTAchannel/ModernWarfareWW2) for a full example.
+
+**Not supported**: new match rules and new types of robot dog.

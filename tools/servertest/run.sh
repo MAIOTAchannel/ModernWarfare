@@ -1,11 +1,11 @@
 #!/bin/bash
 # 使い方: tools/servertest/run.sh <段階...>  (reload は auto の後に自動で実行)
-#   ground air guns auto dog / arms0〜9 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false) / gear (車両の装備) / squad (ロビーの分隊と TAB の成績表) / api (公開API・見本のアドオン・言語ファイル) / lang (プレイヤーごとの言語) / newyear (年越し) / update (以前の版の設定ファイルの置き換え)
+#   ground air guns auto dog / arms0〜9 (全銃) / motor0〜7 (全車両) / warc_<地図> warb_<地図> (対戦) / long<c|b><0互角|1青優勢|2赤優勢><地図> (最後まで回して長さを測る。MW_TIMEOUT=580) / chart<地図> (俯瞰図 run/chart_<地図>.png と到達の検査。約40秒) / lobby lobby2 (待機ワールド。lobby2 は on-join: false) / gear (車両の装備) / squad (ロビーの分隊と TAB の成績表) / api (公開API・見本のアドオン・言語ファイル) / lang (プレイヤーごとの言語) / newyear (年越し) / ww2 (アドオン ModernWarfareWW2 の銃座と乗員。アドオンのリポジトリは隣の ../ModernWarfareWW2 か、環境変数 MW_WW2_DIR で指定し、先に mvn package しておく。war・chart なども、地図の名前が ww2_ ならアドオンを入れる。ほかの段階でも入れるなら MW_WW2=1) / update (以前の版の設定ファイルの置き換え)
 # MW_SERVER=1.21.11 で、ほかの版の run/spigot-<版>.jar を使う(結果は run/<版>/)。同時に動かすのは MW_JOBS 個まで(既定 4)。1.21 系は JDK 21 で動かす(MW_JDK で変えられる)
-# run/spigot-26.3.jar が必要。段階ごとに別フォルダ・別ポートで同時に動かす。 MW_LOBBY=1 で、ほかの段階でも待機ワールドを使う(フォルダを渡すと mw_lobby として写す)。
+# MW_JAR=<jar> で、target の代わりに別の本体を試す(直す前との比較用)。run/spigot-26.3.jar が必要。段階ごとに別フォルダ・別ポートで同時に動かす。 MW_LOBBY=1 で、ほかの段階でも待機ワールドを使う(フォルダを渡すと mw_lobby として写す)。
 set -e
 cd "$(dirname "$0")/../.."
-MW=target/ModernWarfare-$(sed -n "s:^    <version>\(.*\)</version>.*:\1:p" pom.xml | tr -d "\r").jar
+MW=${MW_JAR:-target/ModernWarfare-$(sed -n "s:^    <version>\(.*\)</version>.*:\1:p" pom.xml | tr -d "\r").jar}
 VER=${MW_SERVER:-26.3}; R=run; [ "$VER" = 26.3 ] || R=run/$VER
 JDK=/c/tools/jdk-25.0.4+7/bin; RUNJDK=$JDK; [[ "$VER" = 1.21* ]] && RUNJDK="/c/Program Files/Java/jdk-21.0.10/bin"
 [ -n "$MW_JDK" ] && RUNJDK="$MW_JDK/bin"
@@ -50,6 +50,7 @@ one() {
     sed -i '1i language: fr_fr' "$d/plugins/ModernWarfare/config.yml"
     cp ${B}_addon.jar "$d/plugins/"
   fi
+  if [[ "$ph" = *ww2* || -n "$MW_WW2" ]]; then cp "${MW_WW2_DIR:-../ModernWarfareWW2}"/target/ModernWarfareWW2-*.jar "$d/plugins/"; fi       # 第二次大戦のアドオン
   if [ "$ph" = update ]; then           # 1.0.0 の設定ファイルを、値を変えて置いておく
     local c="$d/plugins/ModernWarfare" r=src/main/resources/old/1.0.0
     sed '/^assault_rifle:/s/damage: 6,/damage: 9,/' $r/weapons.yml > "$c/weapons.yml"; echo "my_cannon: {name: 'うちの砲: 改', damage: 33, vehicle: 44, modes: [semi], mag: 3}" >> "$c/weapons.yml"

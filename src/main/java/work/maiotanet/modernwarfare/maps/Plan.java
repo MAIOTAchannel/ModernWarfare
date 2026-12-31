@@ -9,31 +9,31 @@ import java.util.SplittableRandom;
 import java.util.function.Consumer;
 
 /** 地図1枚の配置計画。高さ・地表・占有の格子と、チャンクごとに描く部品の一覧。作った後は読むだけ */
-abstract class Plan {
-    static final int R = 480, N = R * 2;
+public abstract class Plan {
+    public static final int R = 480, N = R * 2;
     /** 占有の印。CLEAR は旗・出撃地点・車両置き場 */
-    static final int ROAD = 1, BUILD = 2, CLEAR = 4, PROP = 8, FIELD = 16;
+    public static final int ROAD = 1, BUILD = 2, CLEAR = 4, PROP = 8, FIELD = 16;
 
     private record Piece(int x1, int z1, int x2, int z2, Consumer<Canvas> draw) {}
     /** 地表の材料。deco は地面の上の草など */
-    static final class Skin { short top, sub, deco; }
+    public static final class Skin { public short top, sub, deco; }
 
-    final MapDef def;
-    final SplittableRandom rnd;
-    final float[] hf = new float[N * N];
-    final short[] h = new short[N * N], top = new short[N * N], sub = new short[N * N], deco = new short[N * N], walk = new short[N * N];
-    final byte[] occ = new byte[N * N];
+    public final MapDef def;
+    public final SplittableRandom rnd;
+    public final float[] hf = new float[N * N];
+    public final short[] h = new short[N * N], top = new short[N * N], sub = new short[N * N], deco = new short[N * N], walk = new short[N * N];
+    public final byte[] occ = new byte[N * N];
     /** 橋の床の高さと材料(0=橋ではない)、海抜と別の水面の高さ(0=なし) */
-    final short[] deck = new short[N * N], deckTop = new short[N * N], pool = new short[N * N];
-    final int sea;
-    final short rock;
-    final List<String> skipped = new ArrayList<>();
+    public final short[] deck = new short[N * N], deckTop = new short[N * N], pool = new short[N * N];
+    public final int sea;
+    public final short rock;
+    public final List<String> skipped = new ArrayList<>();
     /** 建てた建物の範囲(検査用): x1,z1,x2,z2,床の高さ */
-    final Map<int[], String> built = new java.util.LinkedHashMap<>();
+    public final Map<int[], String> built = new java.util.LinkedHashMap<>();
     private final List<Piece> pieces = new ArrayList<>();
     private final Map<Long, List<Piece>> index = new HashMap<>();
 
-    Plan(MapDef def, int sea, String rock, long seed) {
+    public Plan(MapDef def, int sea, String rock, long seed) {
         this.def = def; this.sea = sea; this.rock = Pal.of(rock); rnd = new SplittableRandom(seed);
         for (int z = -R; z < R; z++) for (int x = -R; x < R; x++) hf[i(x, z)] = (float) land(x, z);
         Arrays.fill(walk, Short.MIN_VALUE);
@@ -55,22 +55,22 @@ abstract class Plan {
     }
 
     /** 手を加える前の地形の高さ。どの座標でも呼べる */
-    abstract double land(int x, int z);
-    abstract void skin(int x, int z, int h, int slope, Skin s);
+    public abstract double land(int x, int z);
+    public abstract void skin(int x, int z, int h, int slope, Skin s);
     /** 道・建物・小物を置く。乱数は rnd だけを使う */
-    abstract void build();
+    public abstract void build();
 
-    static int i(int x, int z) { return (z + R) * N + x + R; }
-    static boolean in(int x, int z) { return x >= -R && z >= -R && x < R && z < R; }
-    int y(int x, int z) { return in(x, z) ? Math.round(hf[i(x, z)]) : (int) Math.round(land(x, z)); }
-    int slope(int x, int z) {
+    public static int i(int x, int z) { return (z + R) * N + x + R; }
+    public static boolean in(int x, int z) { return x >= -R && z >= -R && x < R && z < R; }
+    public int y(int x, int z) { return in(x, z) ? Math.round(hf[i(x, z)]) : (int) Math.round(land(x, z)); }
+    public int slope(int x, int z) {
         int a = y(x, z);
         return Math.max(Math.max(Math.abs(y(x + 1, z) - a), Math.abs(y(x - 1, z) - a)), Math.max(Math.abs(y(x, z + 1) - a), Math.abs(y(x, z - 1) - a)));
     }
 
     // ---- 描画 ----
 
-    Canvas render(int cx, int cz) {
+    public Canvas render(int cx, int cz) {
         Canvas c = new Canvas(cx, cz);
         Skin s = new Skin();
         for (int z = 0; z < Canvas.W; z++) for (int x = 0; x < Canvas.W; x++) {
@@ -111,7 +111,7 @@ abstract class Plan {
     }
 
     /** チャンク内 16×16 の歩ける高さ */
-    short[] surface(Canvas c) {
+    public short[] surface(Canvas c) {
         short[] r = new short[256];
         for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
             int wx = c.x0 + 1 + x, wz = c.z0 + 1 + z;
@@ -135,10 +135,10 @@ abstract class Plan {
 
     // ---- 地形 ----
 
-    static double ease(double t) { t = Math.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+    public static double ease(double t) { t = Math.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
     /** 中心と半幅で指定した長方形を高さ y に均し、blend ブロックかけて元の地形へつなぐ */
-    void flat(int cx, int cz, int hx, int hz, double y, int blend) {
+    public void flat(int cx, int cz, int hx, int hz, double y, int blend) {
         int m = blend + 1;
         for (int z = cz - hz - m; z <= cz + hz + m; z++) for (int x = cx - hx - m; x <= cx + hx + m; x++) {
             if (!in(x, z)) continue;
@@ -150,33 +150,33 @@ abstract class Plan {
     }
 
     /** 旗や出撃地点の周りを平らにして空けておく */
-    void clear(int cx, int cz, int hx, int hz, double y, int blend) {
+    public void clear(int cx, int cz, int hx, int hz, double y, int blend) {
         flat(cx, cz, hx, hz, y, blend);
         mark(cx - hx, cz - hz, cx + hx, cz + hz, CLEAR);
     }
 
-    void mark(int x1, int z1, int x2, int z2, int bit) {
+    public void mark(int x1, int z1, int x2, int z2, int bit) {
         for (int z = z1; z <= z2; z++) for (int x = x1; x <= x2; x++) if (in(x, z)) occ[i(x, z)] |= (byte) bit;
     }
 
-    boolean free(int x1, int z1, int x2, int z2, int bits) {
+    public boolean free(int x1, int z1, int x2, int z2, int bits) {
         for (int z = z1; z <= z2; z++) for (int x = x1; x <= x2; x++) if (!in(x, z) || (occ[i(x, z)] & bits) != 0) return false;
         return true;
     }
 
-    void paint(int x1, int z1, int x2, int z2, short[] t) {
+    public void paint(int x1, int z1, int x2, int z2, short[] t) {
         for (int z = z1; z <= z2; z++) for (int x = x1; x <= x2; x++) if (in(x, z)) paint(x, z, t);
     }
 
-    void paint(int x, int z, short[] t) { int k = i(x, z); top[k] = Pal.pick(t, x, 0, z); sub[k] = Pal.of("dirt"); }
+    public void paint(int x, int z, short[] t) { int k = i(x, z); top[k] = Pal.pick(t, x, 0, z); sub[k] = Pal.of("dirt"); }
 
     /** 舗装の種類。edge は路肩、line は中央線(無ければ null) */
-    record Pave(short[] body, short[] edge, int edgeW, short line) {}
+    public record Pave(short[] body, short[] edge, int edgeW, short line) {}
 
     /** 折れ線の道。width は車道、両側に pave.edgeW の路肩。前後の高さをならして車両が通れる勾配にする */
-    void road(Pave p, int width, int... pts) { way(p, width, 6, 9, pts); }
+    public void road(Pave p, int width, int... pts) { way(p, width, 6, 9, pts); }
 
-    void way(Pave p, int width, int blend, int smooth, int... pts) {
+    public void way(Pave p, int width, int blend, int smooth, int... pts) {
         List<double[]> line = curve(pts);
         int n = line.size();
         double[] y = new double[n];
@@ -237,7 +237,7 @@ abstract class Plan {
     private int roadY(int x, int z) { return in(x, z) && deck[i(x, z)] > 0 ? deck[i(x, z)] : y(x, z); }
 
     /** 角を丸めて 1 ブロックごとの点にする */
-    static List<double[]> curve(int... p) {
+    public static List<double[]> curve(int... p) {
         List<double[]> l = new ArrayList<>();
         for (int k = 0; k < p.length; k += 2) l.add(new double[]{p[k], p[k + 1]});
         for (int it = 0; it < 2 && l.size() > 2; it++) {
@@ -263,7 +263,7 @@ abstract class Plan {
     }
 
     /** 塹壕。片側に 1 段の足場があり、どこからでも登って出られる。土は両側に盛る */
-    void trench(short[] floor, short[] bank, int... pts) {
+    public void trench(short[] floor, short[] bank, int... pts) {
         List<double[]> line = curve(pts);
         Map<Integer, Double> side = new HashMap<>();
         for (int k = 0; k + 1 < line.size(); k++) {
@@ -290,7 +290,7 @@ abstract class Plan {
     }
 
     /** 砲弾の穴 */
-    void crater(int cx, int cz, int r, short[] t) {
+    public void crater(int cx, int cz, int r, short[] t) {
         if (!free(cx - r, cz - r, cx + r, cz + r, ROAD | BUILD | CLEAR | PROP)) return;
         for (int z = cz - r - 1; z <= cz + r + 1; z++) for (int x = cx - r - 1; x <= cx + r + 1; x++) {
             if (!in(x, z)) continue;
@@ -304,21 +304,21 @@ abstract class Plan {
         }
     }
 
-    static int hash2(int x, int z) { return Pal.hash(x, 77, z); }
+    public static int hash2(int x, int z) { return Pal.hash(x, 77, z); }
 
     // ---- 部品 ----
 
-    void piece(int x1, int z1, int x2, int z2, Consumer<Canvas> d) { pieces.add(new Piece(Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2), d)); }
+    public void piece(int x1, int z1, int x2, int z2, Consumer<Canvas> d) { pieces.add(new Piece(Math.min(x1, x2), Math.min(z1, z2), Math.max(x1, x2), Math.max(z1, z2), d)); }
 
     /** 原点が左手前の角になるペンで描く部品。w,d は回す前の大きさ、m は外へはみ出す量 */
-    void draw(int x1, int y, int z1, int w, int d, int rot, int m, Consumer<Pen> f) {
+    public void draw(int x1, int y, int z1, int w, int d, int rot, int m, Consumer<Pen> f) {
         int ww = (rot & 1) == 0 ? w : d, dd = (rot & 1) == 0 ? d : w, seed = rnd.nextInt(1 << 20);
         int ox = rot == 1 ? x1 + d - 1 : rot == 2 ? x1 + w - 1 : x1, oz = rot == 2 ? z1 + d - 1 : rot == 3 ? z1 + w - 1 : z1;
         piece(x1 - m, z1 - m, x1 + ww - 1 + m, z1 + dd - 1 + m, c -> f.accept(new Pen(c, ox, y, oz, rot, seed)));
     }
 
     /** 建物を中心座標で置く。敷地を平らにし、周りへ gap ブロックの余地を取る。向きは正面の向き 0北 1東 2南 3西 */
-    boolean site(String name, int cx, int cz, int w, int d, int rot, int gap, Consumer<Pen> f) {
+    public boolean site(String name, int cx, int cz, int w, int d, int rot, int gap, Consumer<Pen> f) {
         int ww = (rot & 1) == 0 ? w : d, dd = (rot & 1) == 0 ? d : w, x1 = cx - ww / 2, z1 = cz - dd / 2;
         if (name != null) {                                 // 道や隣と重なる時は、近くの空いている所へずらす
             int bx = 0, bz = 0, best = 999;
@@ -346,7 +346,7 @@ abstract class Plan {
     }
 
     /** 建物の敷地。道・ほかの建物・空き地の高さは変えない */
-    void level(int x1, int z1, int x2, int z2, int y, int gap) {
+    public void level(int x1, int z1, int x2, int z2, int y, int gap) {
         int b = 5;
         for (int z = z1 - gap - b; z <= z2 + gap + b; z++) for (int x = x1 - gap - b; x <= x2 + gap + b; x++) {
             if (!in(x, z) || (occ[i(x, z)] & (ROAD | BUILD | CLEAR)) != 0) continue;
@@ -358,9 +358,9 @@ abstract class Plan {
     }
 
     /** 小物。空いていて傾きが小さい所にだけ置く */
-    boolean prop(int cx, int cz, int w, int d, int rot, Consumer<Pen> f) { return prop(cx, cz, w, d, rot, ROAD | BUILD | CLEAR | PROP, f); }
+    public boolean prop(int cx, int cz, int w, int d, int rot, Consumer<Pen> f) { return prop(cx, cz, w, d, rot, ROAD | BUILD | CLEAR | PROP, f); }
 
-    boolean prop(int cx, int cz, int w, int d, int rot, int avoid, Consumer<Pen> f) {
+    public boolean prop(int cx, int cz, int w, int d, int rot, int avoid, Consumer<Pen> f) {
         int ww = (rot & 1) == 0 ? w : d, dd = (rot & 1) == 0 ? d : w, x1 = cx - ww / 2, z1 = cz - dd / 2;
         if (!free(x1, z1, x1 + ww - 1, z1 + dd - 1, avoid)) return false;
         int lo = 999, hi = -999;
@@ -372,14 +372,14 @@ abstract class Plan {
     }
 
     /** 範囲内にでたらめに n 回置いてみる */
-    void scatter(int n, int x1, int z1, int x2, int z2, int w, int d, Consumer<Pen> f) {
+    public void scatter(int n, int x1, int z1, int x2, int z2, int w, int d, Consumer<Pen> f) {
         for (int k = 0; k < n; k++) prop(rnd.nextInt(x1, x2 + 1), rnd.nextInt(z1, z2 + 1), w, d, rnd.nextInt(4), f);
     }
 
-    interface Spot { void at(int x, int z, int rot); }
+    public interface Spot { void at(int x, int z, int rot); }
 
     /** 道に沿って gap ごとに、中心から off 離れた両側(both)または片側。rot は道の方を向く向き */
-    void along(int gap, int off, boolean both, Spot s, int... pts) {
+    public void along(int gap, int off, boolean both, Spot s, int... pts) {
         List<double[]> l = curve(pts);
         for (int k = gap / 2, c = 0; k + 1 < l.size(); k += gap, c++) {
             double[] a = l.get(k), b = l.get(Math.min(l.size() - 1, k + 2)), o = l.get(Math.max(0, k - 2));
@@ -394,12 +394,12 @@ abstract class Plan {
     }
 
     /** 歩ける高さを部品側から指定する(橋・トンネル) */
-    void walkAt(int x, int z, int y) { if (in(x, z)) walk[i(x, z)] = (short) y; }
+    public void walkAt(int x, int z, int y) { if (in(x, z)) walk[i(x, z)] = (short) y; }
 
     // ---- 共通の場所 ----
 
     /** 旗・途中の出撃地点・本拠地の高さを先に均す。道を引く前に呼ぶ */
-    void prepare(double blueY, double redY, double... flagY) {
+    public void prepare(double blueY, double redY, double... flagY) {
         MapDef d = def;
         baseFlat(edge(d.blue()), blueY);
         baseFlat(edge(d.red()), redY);
@@ -411,7 +411,7 @@ abstract class Plan {
     }
 
     /** 道を引いた後で、旗と出撃地点を空き地として押さえ、本拠地を描く */
-    void reserve() {
+    public void reserve() {
         for (MapDef.Flag f : def.flags()) {
             mark(f.x() - 3, f.z() - 3, f.x() + 3, f.z() + 3, CLEAR);
             for (int z = -3; z <= 3; z++) for (int x = -3; x <= 3; x++) if (Math.hypot(x, z) < 3.4 && walk[i(f.x() + x, f.z() + z)] == Short.MIN_VALUE) paint(f.x() + x, f.z() + z, Math.hypot(x, z) > 2.3 ? YELLOW : PAVE);
@@ -425,7 +425,7 @@ abstract class Plan {
     private static final short[] YELLOW = Pal.mix("yellow_concrete"), PAVE = Pal.mix("smooth_stone*3", "polished_andesite", "stone"), APRON = Pal.mix("smooth_stone*6", "andesite*2", "stone"),
             RUNWAY = Pal.mix("gray_concrete*7", "cyan_terracotta*2", "deepslate_tiles"), WHITE = Pal.mix("white_concrete");
 
-    static Maps.Edge edge(MapDef.Base b) { for (Maps.Edge e : Maps.Edge.values()) if (e.x(36, 0) == b.x() && e.z(36, 0) == b.z()) return e; throw new IllegalArgumentException(); }
+    public static Maps.Edge edge(MapDef.Base b) { for (Maps.Edge e : Maps.Edge.values()) if (e.x(36, 0) == b.x() && e.z(36, 0) == b.z()) return e; throw new IllegalArgumentException(); }
 
     private void baseFlat(Maps.Edge e, double y) {
         int cx = e.x(12, 0), cz = e.z(12, 0);
@@ -433,10 +433,11 @@ abstract class Plan {
         flat(cx, cz, side ? 46 : 96, side ? 96 : 46, y, 26);
     }
 
-    private void spot(Maps.Edge e, int v, int u, short[] t) { paint(e.x(v, u), e.z(v, u), t); }
+    public void spot(Maps.Edge e, int v, int u, short[] t) { paint(e.x(v, u), e.z(v, u), t); }
 
     /** 本拠地。滑走路・駐機場・司令部・外周の土盛り */
-    private void camp(Maps.Edge e, String side) {
+    /** 本拠地。別の見た目にするときは上書きする */
+    public void camp(Maps.Edge e, String side) {
         short[] col = Pal.mix(side + "_concrete");
         for (int v = 1; v <= 52; v++) for (int u = -88; u <= 88; u++) {
             boolean run = v >= 4 && v <= 19;
@@ -484,13 +485,13 @@ abstract class Plan {
     }
 
     /** 本拠地の座標で部品を置く。q=0 なら正面が戦場側 */
-    private void at(Maps.Edge e, int v, int u, int y, int w, int d, int q, Consumer<Pen> f) {
+    public void at(Maps.Edge e, int v, int u, int y, int w, int d, int q, Consumer<Pen> f) {
         int rot = e.rot + 1 + q & 3, x = e.x(v, u), z = e.z(v, u), ww = (rot & 1) == 0 ? w : d, dd = (rot & 1) == 0 ? d : w;
         draw(x - ww / 2, y, z - dd / 2, w, d, rot, 5, f);
     }
 
     /** 畑。k: 0麦 1ひまわり 2耕した土 3刈り跡(干し草) 4豆 */
-    void field(int x1, int z1, int x2, int z2, int kind) {
+    public void field(int x1, int z1, int x2, int z2, int kind) {
         short[] farm = Pal.mix("farmland[moisture=7]"), dirt = Pal.mix("coarse_dirt*2", "dirt"), rough = Pal.mix("grass_block*3", "coarse_dirt", "dirt"), stub = Pal.mix("coarse_dirt", "packed_mud", "dirt");
         short wheat = Pal.of("wheat[age=7]"), sun = Pal.of("sunflower[half=lower]"), pot = Pal.of("potatoes[age=7]"), dry = Pal.of("short_dry_grass"), tall = Pal.of("tall_dry_grass");
         for (int z = z1; z <= z2; z++) for (int x = x1; x <= x2; x++) {
@@ -511,13 +512,13 @@ abstract class Plan {
         if (kind == 3) scatter((x2 - x1) * (z2 - z1) / 130, x1 + 2, z1 + 2, x2 - 2, z2 - 2, 3, 2, Props::hay);
     }
 
-    boolean nearFlag(int x, int z, int r) {
+    public boolean nearFlag(int x, int z, int r) {
         for (MapDef.Flag f : def.flags()) if (Math.hypot(x - f.x(), z - f.z()) < r) return true;
         return false;
     }
 
     /** 中が空の通路をくり抜く。覆いが薄い所は切り通しになる */
-    void bore(int x1, int z1, int x2, int z2, int y, int hh, short[] lining, short[] floor) {
+    public void bore(int x1, int z1, int x2, int z2, int y, int hh, short[] lining, short[] floor) {
         for (int z = z1; z <= z2; z++) for (int x = x1; x <= x2; x++) {
             int k = i(x, z);
             if (hf[k] < y + hh + 1.5) { hf[k] = y; paint(x, z, floor); } else walk[k] = (short) y;
@@ -538,7 +539,7 @@ abstract class Plan {
 
     // ---- 起伏の素 ----
 
-    static double noise(double x, double z, int seed) {
+    public static double noise(double x, double z, int seed) {
         int xi = (int) Math.floor(x), zi = (int) Math.floor(z);
         double u = ease(x - xi), v = ease(z - zi);
         double a = val(xi, zi, seed), b = val(xi + 1, zi, seed), c = val(xi, zi + 1, seed), d = val(xi + 1, zi + 1, seed);
@@ -546,19 +547,19 @@ abstract class Plan {
     }
     private static double val(int x, int z, int s) { return Pal.hash(x, s, z) / (double) 0x7fffffff * 2 - 1; }
 
-    static double fbm(double x, double z, double size, int oct, int seed) {
+    public static double fbm(double x, double z, double size, int oct, int seed) {
         double s = 0, a = 1, t = 0;
         for (int k = 0; k < oct; k++) { s += a * noise(x / size, z / size, seed + k); t += a; a *= 0.5; size *= 0.5; }
         return s / t;
     }
     /** 尾根のとがった起伏 0..1 */
-    static double ridge(double x, double z, double size, int oct, int seed) {
+    public static double ridge(double x, double z, double size, int oct, int seed) {
         double s = 0, a = 1, t = 0;
         for (int k = 0; k < oct; k++) { double n = 1 - Math.abs(noise(x / size, z / size, seed + k)); s += a * n * n; t += a; a *= 0.5; size *= 0.5; }
         return s / t;
     }
     /** 山なりの重み。中心で1、半径 r で0 */
-    static double bump(double x, double z, double cx, double cz, double rx, double rz) {
+    public static double bump(double x, double z, double cx, double cz, double rx, double rz) {
         return 1 - ease(Math.hypot((x - cx) / rx, (z - cz) / rz));
     }
 }

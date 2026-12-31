@@ -1,22 +1,22 @@
 package work.maiotanet.modernwarfare.maps;
 
 /** 中に入れる建物。1階と各階、屋上(または屋根裏)まで階段で上がれる。y=0 が1階の床で、外の地面と同じ高さ */
-final class House {
+public final class House {
     private House() {}
 
     /** 見た目の設定。win=窓の幅 gap=窓の間隔(柱から柱) pane=ガラスが残る割合% arcade=1階正面の引っ込み */
-    record Style(short[] wall, short[] base, short[] trim, short[] floor, short[] roof, String stair, short glass, int win, int gap, int pane,
+    public record Style(short[] wall, short[] base, short[] trim, short[] floor, short[] roof, String stair, short glass, int win, int gap, int pane,
                  boolean balcony, int arcade, boolean gable, String kind) {}
 
-    static final int FH = 4;
-    static final short LAMP = Pal.of("lantern[hanging=true]");
-    static final short[] RUBBLE = Pal.mix("cobblestone*3", "gravel*2", "andesite*2", "stone_brick_slab*2", "cobblestone_slab*2", "light_gray_concrete");
+    public static final int FH = 4;
+    public static final short LAMP = Pal.of("lantern[hanging=true]");
+    public static final short[] RUBBLE = Pal.mix("cobblestone*3", "gravel*2", "andesite*2", "stone_brick_slab*2", "cobblestone_slab*2", "light_gray_concrete");
 
-    static short stair(String s, String facing) { return Pal.of(s + "_stairs[facing=" + facing + "]"); }
-    static short slabTop(String s) { return Pal.of(s + "_slab[type=top]"); }
+    public static short stair(String s, String facing) { return Pal.of(s + "_stairs[facing=" + facing + "]"); }
+    public static short slabTop(String s) { return Pal.of(s + "_slab[type=top]"); }
 
     /** damage: 0=無傷 1=角が欠けた 2=大きく壊れた 3=廃墟 */
-    static void draw(Pen p, int w, int d, int floors, Style s, int damage) {
+    public static void draw(Pen p, int w, int d, int floors, Style s, int damage) {
         int top = floors * FH, za = s.gable ? d - 4 : d - 2, zb = za - 1, mid = w / 2;
         p.air(-1, 1, -1, w, 3, d);
         if (s.arcade > 0) p.air(0, 1, -1, w - 1, 3, s.arcade);
@@ -196,7 +196,7 @@ final class House {
     }
 
     /** 角や屋根を欠けさせ、足元にがれきを散らす。奥の左にある階段は残す */
-    static void damage(Pen p, int w, int d, int top, int level) {
+    public static void damage(Pen p, int w, int d, int top, int level) {
         if (level <= 0) return;
         for (int k = 0; k < level + 1; k++) {
             int cx = (int) (w * (0.62 + p.rnd(k, 1, 1, 40) / 100.0)), cz = p.rnd(k, 2, 1, Math.max(1, (int) (d * 0.6))), cy = top - p.rnd(k, 3, 1, Math.max(1, top / 2 + 2)) + 2;
@@ -207,7 +207,7 @@ final class House {
         if (level >= 3) { p.carve(w / 2 + 2, top + 1, d / 3, Math.max(w, d) * 0.55, 3); pile(p, w / 2 + 1, d / 3, w / 2, w, d); }
     }
 
-    static void pile(Pen p, int cx, int cz, int r, int w, int d) {
+    public static void pile(Pen p, int cx, int cz, int r, int w, int d) {
         for (int z = cz - r; z <= cz + r; z++) for (int x = cx - r; x <= cx + r; x++) {
             double q = Math.hypot(x - cx, z - cz) / r;
             if (q > 1 || p.rnd(x, 9, z, 100) > 62 - q * 50 || x < -4 || z < -4 || x > w + 3 || z > d + 3) continue;
@@ -216,7 +216,7 @@ final class House {
     }
 
     /** 鉄骨の大きな平屋。前後に車両が入れる口、中2階の通路、天窓。broken で屋根が抜ける */
-    static void hall(Pen p, int w, int d, int hh, short[] wall, short[] base, short[] roof, boolean broken, boolean skylight) {
+    public static void hall(Pen p, int w, int d, int hh, short[] wall, short[] base, short[] roof, boolean broken, boolean skylight) {
         short[] steel = Pal.mix("light_gray_concrete"), floor = Pal.mix("smooth_stone*6", "stone*2", "andesite*2", "light_gray_concrete_powder");
         p.fill(0, 0, 0, w - 1, 0, d - 1, floor);
         p.air(0, 1, 0, w - 1, hh + 3, d - 1);

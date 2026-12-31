@@ -37,7 +37,7 @@ final class Volcano extends Plan {
 
     private static double coast(int x, int z) { return Math.pow(Math.pow(Math.abs(x) / 322.0, 4) + Math.pow(Math.abs(z) / 366.0, 4), 0.25) + 0.045 * fbm(x, z, 38, 3, 411); }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66.2 + fbm(x, z, 48, 3, 413) * 3.4;
         h += 9 * bump(x, z, 92, -48, 34, 32) + 9 * bump(x, z, 92, 48, 34, 32) + 7 * bump(x, z, 252, 150, 36, 44) + 7 * bump(x, z, 252, -150, 36, 44) + 6 * bump(x, z, -44, 150, 26, 26) + 6 * bump(x, z, -44, -150, 26, 26);
         h = Math.max(h, 66 + 24 * Math.min(1, 1.8 * bump(x, z, 190, 0, 62, 46)) * (0.9 + 0.2 * ridge(x, z, 22, 3, 415)));   // 洞のある溶岩台地
@@ -56,7 +56,7 @@ final class Volcano extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 100;
         double n = noise(x / 17.0, z / 17.0, 421) + (r - 50) / 260.0, green = noise(x / 46.0, z / 46.0, 423), rv = Math.hypot(x - VX, z);
         s.sub = Pal.of("basalt");
@@ -76,7 +76,7 @@ final class Volcano extends Plan {
 
     private void rd(Pave p, int w, int... pts) { way(p, w, 6, p == PATH ? 5 : 10, pts); if (p != PATH) roads.add(pts); }
 
-    @Override void build() {
+    @Override public void build() {
         roads = new ArrayList<>();
         prepare(66, 66, 66, 66, 66, 66, 66, SHELF, Double.NaN);
         flat(0, 0, 58, 54, 66, 14);

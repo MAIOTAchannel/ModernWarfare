@@ -37,7 +37,7 @@ final class Fjord extends Plan {
     private static double shore(int x, int z) { return Math.abs(z - mid(x)) - half(x) - 3 * noise(x / 19.0, z > mid(x) ? 3 : 8, 5) * Math.min(1, Math.abs(x) / 40.0); }
     private static double cliff(int x) { return 1 - ease((Math.abs(Math.abs(x) - 100) - 14) / 34.0); }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double ax = Math.abs(x), az = Math.abs(z), d = shore(x, z), isle = Math.hypot(x, z) - 30 - 3 * noise(x / 9.0, z / 9.0, 9);
         if (isle < 0) return DECK;
         if (d < 0) return Math.max(46, 59 + d * 1.6);
@@ -51,7 +51,7 @@ final class Fjord extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 100;
         double n = noise(x / 20.0, z / 20.0, 41) + noise(x / 6.0, z / 6.0, 42) * 0.4;
         s.sub = Pal.of("dirt");
@@ -61,7 +61,7 @@ final class Fjord extends Plan {
         if (r < 30) s.deco = Pal.of("short_grass"); else if (r < 37) s.deco = Pal.of("fern"); else if (r < 39) s.deco = Pal.of("dandelion"); else if (r < 41) s.deco = Pal.of("oxeye_daisy"); else if (r < 43) s.deco = Pal.of("bush");
     }
 
-    @Override void build() {
+    @Override public void build() {
         prepare(68, 68, 67, 67, DECK, 68, 67, 66, 66);
         flat(-190, -4, 24, 20, 66, 10);
         flat(190, 4, 24, 20, 66, 10);

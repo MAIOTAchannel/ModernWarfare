@@ -39,40 +39,58 @@ final class Loadouts {
 
     void kit(UUID u, Kit k) { set(u + ".kit", k.name()); }
 
-    private boolean usable(String id, java.util.List<String> classes) {
+    /** 軍ごとに分けた記録の鍵。現代は分けない */
+    private static String key(UUID u, Roster.Force f, String k) { return f.id().isEmpty() ? u + "." + k : u + ".forces." + f.id() + "." + k; }
+
+    private boolean usable(String id, java.util.List<String> classes, Roster.Force f) {
         Defs.ItemDef d = id == null ? null : plugin.defs().items.get(id);
-        return d != null && d.type().equals("gun") && classes.contains(d.data().getString("class", ""));
+        return d != null && d.type().equals("gun") && f.allows(d) && classes.contains(d.data().getString("class", ""));
     }
 
-    String gun(UUID u, Kit k) {
-        String g = y.getString(u + ".gun." + k.name());
-        return usable(g, k.guns) ? g : k.gun(plugin.defs());
+    String gun(UUID u, Kit k) { return gun(u, k, Roster.MODERN.blue()); }
+
+    String gun(UUID u, Kit k, Roster.Force f) {
+        String g = y.getString(key(u, f, "gun." + k.name()));
+        if (usable(g, k.guns, f)) return g;
+        String d = f.first(plugin.defs(), k.guns);
+        return d != null ? d : k.gun(plugin.defs());
     }
 
-    String second(UUID u, Kit k) {
-        String g = y.getString(u + ".second." + k.name());
-        return usable(g, java.util.List.of(k.second)) ? g : "rocket_launcher";
+    String second(UUID u, Kit k) { return second(u, k, Roster.MODERN.blue()); }
+
+    String second(UUID u, Kit k, Roster.Force f) {
+        String g = y.getString(key(u, f, "second." + k.name()));
+        if (usable(g, java.util.List.of(k.second), f)) return g;
+        String d = f.first(plugin.defs(), java.util.List.of(k.second));
+        return d != null ? d : "rocket_launcher";
     }
 
-    void choose(UUID u, Kit k, boolean second, String id) { set(u + (second ? ".second." : ".gun.") + k.name(), id); }
+    void choose(UUID u, Kit k, boolean second, String id, Roster.Force f) { set(key(u, f, (second ? "second." : "gun.") + k.name()), id); }
 
     /** 拳銃。選んでいなければ軍ごとの標準 */
-    String sidearm(UUID u, Side side) {
-        String g = y.getString(u + ".sidearm");
-        if (usable(g, List.of("pistol"))) return g;
+    String sidearm(UUID u, Side side) { return sidearm(u, side, Roster.MODERN.blue()); }
+
+    String sidearm(UUID u, Side side, Roster.Force f) {
+        String g = y.getString(key(u, f, "sidearm"));
+        if (usable(g, List.of("pistol"), f)) return g;
+        String own = f.first(plugin.defs(), List.of("pistol"));
+        if (own != null) return own;
         String d = side == Side.BLUE ? "glock17" : side == Side.RED ? "makarov" : "pistol";
         return plugin.defs().items.containsKey(d) ? d : "pistol";
     }
 
-    void sidearm(UUID u, String id) { set(u + ".sidearm", id); }
+    void sidearm(UUID u, String id, Roster.Force f) { set(key(u, f, "sidearm"), id); }
 
-    String melee(UUID u) {
-        String g = y.getString(u + ".melee");
+    String melee(UUID u) { return melee(u, Roster.MODERN.blue()); }
+
+    String melee(UUID u, Roster.Force f) {
+        String g = y.getString(key(u, f, "melee"));
         Defs.ItemDef d = g == null ? null : plugin.defs().items.get(g);
-        return d != null && d.type().equals("melee") ? g : "combat_knife";
+        if (d != null && d.type().equals("melee") && f.allows(d)) return g;
+        return f.arms().stream().filter(a -> plugin.defs().items.containsKey(a) && plugin.defs().items.get(a).type().equals("melee")).findFirst().orElse("combat_knife");
     }
 
-    void melee(UUID u, String id) { set(u + ".melee", id); }
+    void melee(UUID u, String id, Roster.Force f) { set(key(u, f, "melee"), id); }
 
     /** 持っていくガジェット「ID 個数」。選んでいない枠は兵科の初期品で、同じ物は重ならない */
     List<String> gadgets(UUID u, Kit k) {

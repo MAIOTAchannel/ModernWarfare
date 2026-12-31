@@ -39,7 +39,7 @@ final class Canyon extends Plan {
     /** 切り通し(南北の渡り場)の度合い */
     private static double pass(int z) { return 1 - ease((Math.abs(Math.abs(z) - 175) - 30) / 30.0); }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = TOP + 1.2 * fbm(x, z, 48, 2, 13);
         // 外周の段丘と岩台
         double edge = Math.max(Math.abs(z) - 290, Math.abs(x) - 345) + 18 * noise(x / 33.0, z / 33.0, 14);
@@ -72,7 +72,7 @@ final class Canyon extends Plan {
 
     private static short band(int x, int y, int z) { return BAND[Math.floorMod(y + (int) Math.round(1.6 * noise(x / 46.0, z / 46.0, 19)), BAND.length)]; }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 1000;
         double n = noise(x / 31.0, z / 31.0, 41) + 0.4 * noise(x / 8.0, z / 8.0, 42) + (r % 100 - 50) / 300.0;
         boolean side = h > FLOOR + 2 && h < TOP - 3 && Math.abs(x - center(z)) < 130;
@@ -85,7 +85,7 @@ final class Canyon extends Plan {
     }
 
     // ---- 組み立て ----
-    @Override void build() {
+    @Override public void build() {
         strata();
         prepare(TOP, TOP, TOP, 76, TOP, TOP, TOP, FLOOR, FLOOR);
         for (MapDef.Flag f : def.flags()) if (f.x() != 0 && !f.key().equals("B")) flat(f.x(), f.z(), 34, 34, TOP, 16);
