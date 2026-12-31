@@ -43,6 +43,7 @@ import work.maiotanet.modernwarfare.maps.MapGenerator;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Deque;
@@ -99,17 +100,10 @@ final class Match {
 
     record Spawn(String key, String name, Location at, Fighter mate) {}
 
-    private static final Map<Side, Map<String, List<String>>> MOTOR = Map.of(
-            Side.BLUE, Map.of("tank", List.of("m1a2", "leopard2", "type10", "k2", "merkava4", "challenger2"), "ifv", List.of("m2bradley", "puma", "ifv", "stryker", "mobile_gun"),
-                    "light", List.of("humvee", "mrap", "buggy", "recon_bike"), "aa", List.of("spaag", "aa_missile_vehicle"), "artillery", List.of("himars", "caesar", "sp_howitzer"),
-                    "heli", List.of("ah1z", "mh6", "attack_heli", "transport_heli"), "jet", List.of("f16", "f15", "f35b", "fighter"), "static", List.of("heavy_mg", "atgm_launcher", "aa_gun", "mortar")),
-            Side.RED, Map.of("tank", List.of("t90m", "t72b3"), "ifv", List.of("bmp2", "btr82a", "type96"),
-                    "light", List.of("technical", "buggy", "recon_bike", "armored_car"), "aa", List.of("pantsir", "spaag"), "artillery", List.of("mlrs", "rocket_technical"),
-                    "heli", List.of("mi24", "ka52", "mi8"), "jet", List.of("su27", "mig29", "su25"), "static", List.of("heavy_mg", "atgm_launcher", "aa_gun", "mortar")));
-
     final ModernWarfarePlugin plugin;
     final Game game;
     final MapDef map;
+    final Roster roster;
     final Mode mode;
     final World world;
     final MapGenerator generator;
@@ -166,6 +160,7 @@ final class Match {
         film = new Highlight(plugin, this);
         this.game = game;
         this.map = map;
+        roster = plugin.content().roster(map);
         this.mode = mode;
         this.world = world;
         this.generator = generator;
@@ -243,7 +238,7 @@ final class Match {
         phase = Phase.PLAYING;
         startedAt = now;
         // 戦死で減る分は人数に比例するので、1チーム64人を基準に戦力を合わせる
-        double crowd = perSide / 64.0, full = mode == Mode.CONQUEST ? conf("conquest-tickets", 900) * (0.6 + 0.4 * crowd) : conf("breakthrough-tickets", 600) * Math.max(0.15, crowd);
+        double crowd = perSide / 64.0, full = mode == Mode.CONQUEST ? conf("conquest-tickets", 900) * (0.6 + 0.4 * crowd) : conf("breakthrough-tickets", 360) * Math.max(0.15, crowd);
         full = Math.round(full);
         tickets.put(Side.BLUE, full);
         tickets.put(Side.RED, mode == Mode.CONQUEST ? full : 0);
@@ -351,7 +346,7 @@ final class Match {
             for (Trooper t : troopers()) if (!t.alive && !t.down && t.player() != null) Lang.as(t.player(), () -> game.menu().refresh(t.player()));
             capture();
             command(now);
-            if (phase == Phase.PLAYING) { garage(now); resupply(now); wild(now); }
+            if (phase == Phase.PLAYING) { garage(now); gunners(); resupply(now); wild(now); }
             if (now % 20 == 0) for (Trooper t : troopers()) if (t.present()) Lang.as(t.player(), () -> load(t, now));
         }
         if (now % 20 == 0) {
@@ -366,7 +361,7 @@ final class Match {
 
     // ------------------------------------------------------------ 拠点
     private void capture() {
-        double speed = mode == Mode.CONQUEST ? conf("conquest-capture-speed", 0.75) : conf("breakthrough-capture-speed", 0.15);
+        double speed = mode == Mode.CONQUEST ? conf("conquest-capture-speed", 0.75) : conf("breakthrough-capture-speed", 0.11);
         for (Flag g : flags) {
             g.blue = g.red = 0;
             if (!g.open) continue;
@@ -400,7 +395,7 @@ final class Match {
             if (b != r) lose(b > r ? Side.RED : Side.BLUE, Math.abs(b - r) * conf("conquest-drain", 0.12) / 2);
         } else if (flags.stream().filter(g -> g.open).allMatch(g -> g.owner == Side.BLUE)) {
             if (sector + 1 >= map.sectors().size()) { finish(Side.BLUE); return; }
-            tickets.merge(Side.BLUE, (double) Math.round(conf("sector-bonus", 200) * Math.max(0.15, perSide / 64.0)), Double::sum);
+            tickets.merge(Side.BLUE, (double) Math.round(conf("sector-bonus", 70) * Math.max(0.15, perSide / 64.0)), Double::sum);
             sector(sector + 1);
             announce(() -> ChatColor.GOLD + Lang.t("match.breakthrough"), () -> ChatColor.WHITE + Lang.t("match.next-sector", Lang.sector(map, sector)), "modernwarfare:game.start");
         }
@@ -833,28 +828,31 @@ final class Match {
         PlayerInventory inv = p.getInventory();
         inv.clear();
         Items items = plugin.items();
-        String gun = game.loadouts().gun(t.id, t.kit);
+        Roster.Force own = roster.of(t.side);
+        String gun = game.loadouts().gun(t.id, t.kit, own);
         int slot = 0;
         inv.setItem(slot++, game.loadouts().build(t.id, gun));
         ammo(inv, gun, 7);
         if (t.kit.second != null) {
-            String g = game.loadouts().second(t.id, t.kit);
+            String g = game.loadouts().second(t.id, t.kit, own);
             inv.setItem(slot++, game.loadouts().build(t.id, g));
             ammo(inv, g, 5);
         }
-        String side = game.loadouts().sidearm(t.id, t.side);
+        String side = game.loadouts().sidearm(t.id, t.side, own);
         inv.setItem(slot++, game.loadouts().build(t.id, side));
         ammo(inv, side, 4);
-        t.gadgets = game.loadouts().gadgets(t.id, t.kit);
+        Map<String, Integer> kit = new LinkedHashMap<>();             // 置き換えて同じ品になったら、多いほうの数だけ持つ
+        for (String g : game.loadouts().gadgets(t.id, t.kit)) kit.merge(own.item(plugin.defs(), Kit.id(g)), Kit.count(g), Math::max);
+        t.gadgets = kit.entrySet().stream().map(g -> g.getKey() + " " + g.getValue()).toList();
         for (String g : t.gadgets) {
             ItemStack st = items.create(Kit.id(g));
             if (st == null) continue;
             st.setAmount(Kit.count(g));
             inv.setItem(slot++, st);
         }
-        inv.setItem(slot, items.create(game.loadouts().melee(t.id)));
-        inv.setHelmet(items.create("combat_helmet"));
-        inv.setChestplate(items.create("light_vest"));
+        inv.setItem(slot, items.create(game.loadouts().melee(t.id, own)));
+        inv.setHelmet(items.create(own.item(plugin.defs(), "combat_helmet")));
+        inv.setChestplate(items.create(own.item(plugin.defs(), "light_vest")));
         inv.setLeggings(Bot.uniform(Material.LEATHER_LEGGINGS, t.side.color));
         inv.setBoots(Bot.uniform(Material.LEATHER_BOOTS, t.side.color));
         inv.setHeldItemSlot(0);
@@ -1087,7 +1085,7 @@ final class Match {
             }
             if (g.vehicle == null) {
                 if (now < g.next) continue;
-                List<String> l = MOTOR.get(g.side).getOrDefault(g.pad.kind(), List.of()).stream().filter(plugin.defs().vehicles::containsKey).toList();
+                List<String> l = motors(g.side, g.pad.kind());
                 if (l.isEmpty()) continue;
                 Location at = ground(g.pad.x(), g.pad.z());
                 at.setYaw(g.pad.yaw());
@@ -1098,7 +1096,7 @@ final class Match {
                 continue;
             }
             Vehicle v = g.vehicle;
-            boolean used = v.driver() != null || v.crew != null;
+            boolean used = v.manned();
             if (used) g.idle = now;
             boolean away = v.location().distanceSquared(ground(g.pad.x(), g.pad.z())) > 20 * 20;
             if (away && now - g.idle > 1800) { plugin.vehicles().discard(v); continue; }       // 乗り捨てられた車両は片付ける
@@ -1127,13 +1125,31 @@ final class Match {
     private void crew(Vehicle v, Side side, double range) {
         int max = plugin.getConfig().getInt("game.bot-vehicles", 8);
         fighters.values().stream().filter(f -> f instanceof Bot b && (side == null || b.side == side) && b.present() && b.vehicle == null && b.squad != null && b.squad.goal != null && spare(b)
-                        && fighters.values().stream().filter(o -> o instanceof Bot c && c.side == b.side && c.vehicle != null).count() < max)
+                        && fighters.values().stream().filter(o -> o instanceof Bot c && c.side == b.side && c.vehicle != null && c.seat == 0).count() < max)
                 .min(Comparator.comparingDouble(f -> f.location().distanceSquared(v.location()))).filter(f -> f.location().distanceSquared(v.location()) < range * range)
                 .ifPresent(f -> ((Bot) f).board(v));
     }
 
-    private List<String> motors(Side s, String kind) { return MOTOR.get(s).getOrDefault(kind, List.of()).stream().filter(plugin.defs().vehicles::containsKey).toList(); }
-    private static boolean empty(Vehicle v) { return v.alive() && v.crew == null && v.riders().isEmpty(); }
+    /** 銃座の空きに近くの NPC を座らせる。操縦手がいて、地上に止まっているか遅い車両だけ。人が銃座にいて操縦手がいなければ、NPC が運転を代わる */
+    private void gunners() {
+        int max = plugin.getConfig().getInt("game.bot-gunners", 6);
+        for (Vehicle v : plugin.vehicles().active()) {
+            if (v.world() != world || !v.stationed() || v.side == null || !v.alive() || v.airborne() || v.velocity().lengthSquared() > 0.09) continue;
+            if (v.driver() == null && v.crew == null) {
+                if (v.def().ground() && !v.riders().isEmpty()) crew(v, v.side, 40);
+                continue;
+            }
+            long on = v.bots().stream().filter(b -> b.seat > 0).count(), all = fighters.values().stream().filter(f -> f instanceof Bot b && b.side == v.side && b.vehicle != null && b.seat > 0).count();
+            int seat = v.post();
+            if (seat < 0 || on >= (v.def().flies() ? 6 : 2) || all >= max) continue;
+            fighters.values().stream().filter(f -> f instanceof Bot b && b.side == v.side && b.present() && b.vehicle == null && b.squad != null && spare(b)
+                            && b.location().distanceSquared(v.location()) < 35 * 35)
+                    .min(Comparator.comparingDouble(f -> f.location().distanceSquared(v.location()))).ifPresent(f -> ((Bot) f).man(v, seat));
+        }
+    }
+
+    private List<String> motors(Side s, String kind) { return roster.of(s).motors(kind).stream().filter(plugin.defs().vehicles::containsKey).toList(); }
+    private static boolean empty(Vehicle v) { return v.alive() && !v.manned(); }
 
     // ---- 拠点の置き場
     private static final int WILD = 1;          // 置き場の先頭は、自然に現れる車両のために空けておく
@@ -1195,7 +1211,7 @@ final class Match {
             for (Flag f : flags) for (String e : plugin.getConfig().getStringList("game.front-depot")) depot(f, e);
             return;
         }
-        for (Flag f : flags) for (String e : plugin.getConfig().getStringList("game.depots." + map.id() + "." + f.key)) depot(f, e);
+        for (Flag f : flags) for (String e : plugin.getConfig().contains("game.depots." + map.id()) || roster.depots() == null ? plugin.getConfig().getStringList("game.depots." + map.id() + "." + f.key) : roster.depots().getStringList(f.key)) depot(f, e);
     }
 
     private void depot(Flag f, String e) {
@@ -1326,7 +1342,8 @@ final class Match {
         }
         if (wildDone) return;               // 最初に各拠点へ置くだけで、壊れても補充しない
         wildDone = true;
-        List<String> kinds = plugin.getConfig().getStringList("game.wild-vehicles.kinds").stream().filter(KINDS::contains).filter(k -> !k.equals("jet")).toList();
+        List<String> kinds = plugin.getConfig().getStringList("game.wild-vehicles.kinds").stream().filter(KINDS::contains).filter(k -> !k.equals("jet"))
+                .filter(k -> Arrays.stream(Side.values()).anyMatch(x -> !motors(x, k).isEmpty())).toList();       // 編成に無い車種(大戦のヘリなど)は選ばない
         if (kinds.isEmpty()) return;
         int max = plugin.getConfig().getInt("game.wild-vehicles.max", 7);
         for (Flag f : flags) {

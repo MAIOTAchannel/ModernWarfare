@@ -88,6 +88,17 @@ final class GameMenu implements Listener {
         else lobby(p);
     }
 
+    private int maps;                        // 地図の一覧の、開いているページ
+
+    /** 1枚目は同梱の地図、アドオンの地図はその後のページ。1ページ27枚 */
+    private static List<List<MapDef>> pages() {
+        List<List<MapDef>> out = new ArrayList<>();
+        List<MapDef> all = Maps.all();
+        for (int[] r : new int[][]{{0, Maps.builtin()}, {Maps.builtin(), all.size()}})
+            for (int a = r[0]; a < r[1]; a += 27) out.add(all.subList(a, Math.min(r[1], a + 27)));
+        return out;
+    }
+
     private void host(Player p) {
         if (size == 0) size = Math.max(4, Math.min(64, plugin.getConfig().getInt("game.team-size", 64)));
         Menu m = menu(Lang.t("menu.host.title"));
@@ -101,9 +112,14 @@ final class GameMenu implements Listener {
         put(m, 16, icon(Material.PLAYER_HEAD, Lang.t("menu.host.size", size), false, Lang.t("menu.host.npc-fill")), null);
         put(m, 17, icon(Material.LIME_DYE, Lang.t("menu.host.more"), false, Lang.t("menu.host.size", size)), () -> { size = Math.min(64, size + 4); host(p); });
         put(m, 49, icon(Material.SMITHING_TABLE, Lang.t("menu.kit.name"), false, Lang.t("menu.kit.desc")), () -> armory(p));
+        List<List<MapDef>> pages = pages();
+        maps = Math.floorMod(maps, pages.size());
+        if (pages.size() > 1) {
+            put(m, 47, picture(icon(Material.ARROW, Lang.t("common.prev"), false, Lang.t("menu.host.page", maps + 1, pages.size())), "ui_prev"), () -> { maps--; host(p); });
+            put(m, 51, picture(icon(Material.ARROW, Lang.t("common.next"), false, Lang.t("menu.host.page", maps + 1, pages.size())), "ui_next"), () -> { maps++; host(p); });
+        }
         i = 18;
-        for (MapDef d : Maps.all()) {
-            if (i > 44) break;
+        for (MapDef d : pages.get(maps)) {
             Material mat = Material.matchMaterial(d.icon());
             put(m, i, icon(mat == null || !mat.isItem() ? Material.MAP : mat, Lang.map(d), false, Lang.desc(d), "", ok ? ChatColor.YELLOW + Lang.t("menu.host.start", mode.label()) : ChatColor.RED + Lang.t("menu.host.denied")),
                     ok ? () -> { p.closeInventory(); game.start(p, d, mode, size); } : null);
@@ -218,7 +234,7 @@ final class GameMenu implements Listener {
             boolean ok = spawns.stream().anyMatch(s -> s.key().equals("mate" + f.id));
             pin(m, p, t, Chart.slot(x.map, f.location()), ok ? Material.PLAYER_HEAD : Material.SKELETON_SKULL, f.mark(true, true) + ChatColor.WHITE + " " + Lang.t("menu.deploy.mate", f.name), "mate" + f.id, ok, ok ? null : f.down ? Lang.t("menu.deploy.mate-down") : Lang.t("menu.deploy.mate-busy"));
         }
-        put(m, 6, icon(game.loadouts().gun(p.getUniqueId(), t.kit), Lang.t("menu.deploy.kit", t.kit.label()), false, t.kit.desc(), ChatColor.YELLOW + Lang.t("menu.deploy.change")), () -> kits(p, t));
+        put(m, 6, icon(game.loadouts().gun(p.getUniqueId(), t.kit, force(t)), Lang.t("menu.deploy.kit", t.kit.label()), false, t.kit.desc(), ChatColor.YELLOW + Lang.t("menu.deploy.change")), () -> kits(p, t));
         Runnable back = () -> deploy(p);
         gun(m, 7, p, t, t.kit, "main", back);
         gun(m, 8, p, t, t.kit, t.kit.second != null ? "launcher" : "sidearm", back);
@@ -299,7 +315,7 @@ final class GameMenu implements Listener {
         m.trooper = t;
         int i = 9;
         for (Kit k : Kit.values()) {
-            put(m, i, icon(game.loadouts().gun(p.getUniqueId(), k), k.label(), t.kit == k, k.desc(), t.kit == k ? Lang.t("common.selected") : Lang.t("common.click-select")), () -> { t.kit = k; game.loadouts().kit(p.getUniqueId(), k); kits(p, t); });
+            put(m, i, icon(game.loadouts().gun(p.getUniqueId(), k, force(t)), k.label(), t.kit == k, k.desc(), t.kit == k ? Lang.t("common.selected") : Lang.t("common.click-select")), () -> { t.kit = k; game.loadouts().kit(p.getUniqueId(), k); kits(p, t); });
             i += 2;
         }
         Runnable back = () -> kits(p, t);
@@ -386,20 +402,25 @@ final class GameMenu implements Listener {
     /** いま選んでいる武器。what = main(主武器) / second(発射器) / sidearm(拳銃) / melee(近接武器)。拳銃と近接武器は全部の兵科で共通 */
     private String chosen(Player p, Trooper t, Kit k, String what) {
         Loadouts l = game.loadouts();
+        Roster.Force f = force(t);
         return switch (what) {
-            case "launcher" -> l.second(p.getUniqueId(), k);
-            case "sidearm" -> l.sidearm(p.getUniqueId(), t == null ? null : t.side);
-            case "melee" -> l.melee(p.getUniqueId());
-            default -> l.gun(p.getUniqueId(), k);
+            case "launcher" -> l.second(p.getUniqueId(), k, f);
+            case "sidearm" -> l.sidearm(p.getUniqueId(), t == null ? null : t.side, f);
+            case "melee" -> l.melee(p.getUniqueId(), f);
+            default -> l.gun(p.getUniqueId(), k, f);
         };
     }
 
-    private void choose(Player p, Kit k, String what, String id) {
+    /** 装備を選ぶ軍。試合の外では現代 */
+    private Roster.Force force(Trooper t) { return t == null || game.match() == null ? Roster.MODERN.blue() : game.match().roster.of(t.side); }
+
+    private void choose(Player p, Trooper t, Kit k, String what, String id) {
         Loadouts l = game.loadouts();
+        Roster.Force f = force(t);
         switch (what) {
-            case "sidearm" -> l.sidearm(p.getUniqueId(), id);
-            case "melee" -> l.melee(p.getUniqueId(), id);
-            default -> l.choose(p.getUniqueId(), k, what.equals("launcher"), id);
+            case "sidearm" -> l.sidearm(p.getUniqueId(), id, f);
+            case "melee" -> l.melee(p.getUniqueId(), id, f);
+            default -> l.choose(p.getUniqueId(), k, what.equals("launcher"), id, f);
         }
     }
 
@@ -423,7 +444,7 @@ final class GameMenu implements Listener {
     private void guns(Player p, Trooper t, Kit k, String what, int page, Runnable back) {
         boolean melee = what.equals("melee");
         List<String> cls = switch (what) { case "launcher" -> List.of(k.second); case "sidearm" -> List.of("pistol"); default -> k.guns; };
-        List<Defs.ItemDef> all = plugin.defs().items.values().stream().filter(d -> melee ? d.type().equals("melee") : d.type().equals("gun") && cls.contains(d.data().getString("class", "")))
+        List<Defs.ItemDef> all = plugin.defs().items.values().stream().filter(d -> force(t).allows(d) && (melee ? d.type().equals("melee") : d.type().equals("gun") && cls.contains(d.data().getString("class", ""))))
                 .sorted(java.util.Comparator.comparingInt(d -> cls.indexOf(d.data().getString("class", "")))).toList();
         Menu m = menu(Lang.t("menu.gun.title-" + what, k.label(), page + 1, (all.size() - 1) / 45 + 1));
         if (t != null) m.match = game.match();
@@ -446,7 +467,7 @@ final class GameMenu implements Listener {
             im.setLore(l);
             if (d.id().equals(cur)) im.setEnchantmentGlintOverride(true);
             st.setItemMeta(im);
-            put(m, i, st, () -> { choose(p, k, what, d.id()); if (t == null) plugin.game().lobby().refit(p); back.run(); });
+            put(m, i, st, () -> { choose(p, t, k, what, d.id()); if (t == null) plugin.game().lobby().refit(p); back.run(); });
         }
         if (page > 0) put(m, 45, picture(icon(Material.ARROW, Lang.t("common.prev"), false), "ui_prev"), () -> guns(p, t, k, what, page - 1, back));
         if ((page + 1) * 45 < all.size()) put(m, 53, picture(icon(Material.ARROW, Lang.t("common.next"), false), "ui_next"), () -> guns(p, t, k, what, page + 1, back));
@@ -455,15 +476,15 @@ final class GameMenu implements Listener {
     }
 
     // ---- ガジェット
-    private ItemStack gadget(String g, List<String> more) {
-        ItemStack st = plugin.items().create(Kit.id(g));
+    private ItemStack gadget(String g, List<String> more, Trooper t) {
+        ItemStack st = plugin.items().create(force(t).item(plugin.defs(), Kit.id(g)));
         if (st == null) return null;
         st.setAmount(Kit.count(g));
         return note(st, more);
     }
 
     private void gadget(Menu m, int slot, Player p, Trooper t, Kit k, int no, Runnable back) {
-        ItemStack st = gadget(game.loadouts().gadgets(p.getUniqueId(), k).get(no), List.of("", ChatColor.YELLOW + Lang.t("menu.gadget.pick")));
+        ItemStack st = gadget(game.loadouts().gadgets(p.getUniqueId(), k).get(no), List.of("", ChatColor.YELLOW + Lang.t("menu.gadget.pick")), t);
         if (st != null) put(m, slot, st, () -> gadgets(p, t, k, no, back));
     }
 
@@ -476,7 +497,7 @@ final class GameMenu implements Listener {
         int i = 0;
         for (String g : k.gadgets()) {
             boolean cur = g.equals(on.get(no)), used = !cur && on.contains(g);
-            ItemStack st = gadget(g, List.of("", cur ? ChatColor.GREEN + Lang.t("common.selected") : used ? ChatColor.RED + Lang.t("menu.gadget.used") : ChatColor.YELLOW + Lang.t("common.click-select")));
+            ItemStack st = gadget(g, List.of("", cur ? ChatColor.GREEN + Lang.t("common.selected") : used ? ChatColor.RED + Lang.t("menu.gadget.used") : ChatColor.YELLOW + Lang.t("common.click-select")), t);
             if (st == null) continue;
             if (cur) { ItemMeta im = st.getItemMeta(); im.setEnchantmentGlintOverride(true); st.setItemMeta(im); }
             put(m, i++, st, used ? null : () -> { game.loadouts().gadget(p.getUniqueId(), k, no, Kit.id(g)); back.run(); });
@@ -499,7 +520,8 @@ final class GameMenu implements Listener {
 
     /** 車両の一覧。上2段が分類 */
     void garage(Player p, String wish) {
-        List<Defs.ItemDef> all = plugin.defs().vehicles.values().stream().filter(v -> v.drive() != Defs.Drive.DOG).map(v -> plugin.defs().items.get(v.id())).toList();
+        String era = game.match() == null ? "" : game.match().roster.era();
+        List<Defs.ItemDef> all = plugin.defs().vehicles.values().stream().filter(v -> v.drive() != Defs.Drive.DOG && v.era().equals(era)).map(v -> plugin.defs().items.get(v.id())).toList();
         List<String> tabs = new ArrayList<>(Armory.CLASSES.keySet().stream().filter(c -> all.stream().anyMatch(d -> type(d).equals(c))).toList());
         if (all.stream().anyMatch(d -> type(d).equals("other"))) tabs.add("other");
         if (tabs.isEmpty()) return;

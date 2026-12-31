@@ -59,6 +59,32 @@ public final class Vehicle {
         Quaternionf rot;
     }
 
+    /** 武器を撃つ席。0番は操縦手、1番からは銃座(Defs.Station)。席の番号と同じ */
+    static final class Mount {
+        final int seat;
+        final Defs.Station def;                 // 操縦手なら null
+        final List<Arm> arms = new ArrayList<>();
+        final Lock lock = new Lock();
+        int selected, holdUntil = -1;
+        boolean sight;
+        float yaw, pitch;                       // 正面からの相対(度)
+        double off;                             // 狙いが射界の外へ何度はみ出しているか。右が正
+        // NPC の射手
+        Bot bot;
+        Vector aim;
+        boolean fire;
+        double left = 180;
+
+        Mount(int seat, Defs.Station def, List<Defs.Weapon> weapons) {
+            this.seat = seat;
+            this.def = def;
+            for (Defs.Weapon w : weapons) arms.add(new Arm(w));
+        }
+
+        boolean blocked() { return Math.abs(off) > 2; }
+        Arm arm() { return arms.get(selected); }
+    }
+
     private final ModernWarfarePlugin plugin;
     private Defs.VehicleDef def;         // 装備を替えると入れ替わる
     private final UUID id, owner;
@@ -67,14 +93,14 @@ public final class Vehicle {
     private Interaction box;
     private final Map<String, ItemDisplay> displays = new HashMap<>();
     private final Map<String, Pose> poses = new HashMap<>();
-    private final List<UUID> riders = new ArrayList<>();
-    private final List<Arm> arms = new ArrayList<>();
-    private final Lock lock = new Lock();
-    private int selected, holdUntil = -1, warned = -100, flareUntil = -1, hurtAt = -200, apsAt;
+    private final List<UUID> riders = new ArrayList<>();        // 銃座のある車両では席の番号順で、空席は null
+    private final List<Mount> mounts = new ArrayList<>();
+    private Mount main;
+    private final java.util.Set<String> crewShown = new java.util.HashSet<>();
+    private int warned = -100, flareUntil = -1, hurtAt = -200, apsAt;
     private int smokeUntil = -1;
     private double health;
-    private boolean sight;
-    private float yaw, pitch, roll, turretYaw, gunPitch;     // turretYaw は車体からの相対(度)
+    private float yaw, pitch, roll;
     private double speed, throttle, rotor, rotorSpeed;
     private Vector vel = new Vector();
     private boolean removed, airborne;
@@ -85,9 +111,7 @@ public final class Vehicle {
     String kind;                // 対戦での車種(tank, ifv など)
     boolean target;             // 射撃場の標的。乗れない
     Bot crew;
-    private double botWant, botSteer, aimLeft = 180;
-    private Vector botAim;
-    private boolean botFire;
+    private double botWant, botSteer;
 
     Vehicle(ModernWarfarePlugin plugin, Defs.VehicleDef def, UUID id, UUID owner, Location at, double health) {
         this.plugin = plugin;
@@ -97,9 +121,38 @@ public final class Vehicle {
         this.home = at.clone();
         this.yaw = at.getYaw();
         this.health = health;
-        for (Defs.Weapon w : def.weapons()) arms.add(new Arm(w));
-        if (def.elevate() > 0) gunPitch = (float) -def.elevate();
+        arm();
+        if (def.elevate() > 0) main.pitch = (float) -def.elevate();
+        if (stationed()) for (int i = 0; i < def.seats(); i++) riders.add(null);
     }
+
+    private void arm() {
+        mounts.clear();
+        mounts.add(main = new Mount(0, null, def.weapons()));
+        for (Defs.Station s : def.stations()) mounts.add(new Mount(mounts.size(), s, s.weapons()));
+    }
+
+    /** 銃座があり、席を選んで座る車両か */
+    boolean stationed() { return !def.stations().isEmpty(); }
+    List<Mount> mounts() { return mounts; }
+
+    /** その人が武器を扱う席。操縦手はいつも、ほかは武器のある銃座だけ。無ければ null */
+    Mount post(Entity p) {
+        int i = seat(p);
+        return i < 0 || i >= mounts.size() || i > 0 && mounts.get(i).arms.isEmpty() ? null : mounts.get(i);
+    }
+
+    /** 主砲の狙いが射界の外へ何度はみ出しているか。車体を回して合わせる */
+    double excess() { return main.off; }
+
+    int seat(Entity p) { return p == null ? -1 : riders.indexOf(p.getUniqueId()); }
+    private Player at(int seat) { return seat >= riders.size() || riders.get(seat) == null ? null : Bukkit.getPlayer(riders.get(seat)); }
+
+    /** 体を外に出している席か */
+    boolean exposed(int seat) { return seat > 0 && seat < mounts.size() && mounts.get(seat).def.exposed(); }
+
+    /** 車体に守られていて、外からの被害を受けない席か */
+    boolean sheltered(int seat) { return def.enclosed() && !exposed(seat); }
 
     // ------------------------------------------------------------ 実体
     void spawn() {
@@ -125,7 +178,7 @@ public final class Vehicle {
         for (Defs.Part p : def.model().parts()) {
             ItemDisplay d = w.spawn(l, ItemDisplay.class, x -> {
                 x.setPersistent(false);
-                x.setItemStack(plugin.ballistics().modelItem(p.model()));
+                if (p.crew() == 0) x.setItemStack(plugin.ballistics().modelItem(p.model()));
                 x.setViewRange((float) Math.max(1, Math.min(8, def.len())));
                 x.setInterpolationDuration(2);
                 x.setShadowRadius(0);
@@ -159,6 +212,7 @@ public final class Vehicle {
         }
         displays.values().forEach(Entity::remove);
         displays.clear();
+        crewShown.clear();
         if (box != null) box.remove();
         root = null;
         box = null;
@@ -169,7 +223,10 @@ public final class Vehicle {
         despawn();
     }
 
-    void ejectAll() { for (Player p : riders()) p.leaveVehicle(); riders.clear(); }
+    void ejectAll() {
+        for (Player p : riders()) p.leaveVehicle();
+        if (stationed()) java.util.Collections.fill(riders, null); else riders.clear();
+    }
 
     boolean owns(Entity e) { return e != null && (e.equals(root) || e.equals(box) || displays.containsValue(e)); }
     boolean alive() { return !removed && health > 0 && spawned(); }
@@ -183,11 +240,12 @@ public final class Vehicle {
     Vector velocity() { return vel.clone(); }
     ArmorStand root() { return root; }
     Map<String, ItemDisplay> displays() { return displays; }
-    List<Arm> arms() { return arms; }
-    int selected() { return selected; }
+    List<Arm> arms() { return main.arms; }
+    int selected() { return main.selected; }
+    private List<Arm> allArms() { return mounts.stream().flatMap(m -> m.arms.stream()).toList(); }
     float yaw() { return yaw; }
-    float gunPitch() { return gunPitch; }
-    float turretYaw() { return turretYaw; }
+    float gunPitch() { return main.pitch; }
+    float turretYaw() { return main.yaw; }
 
     Location location() {
         Location l = root != null ? root.getLocation() : home.clone();
@@ -201,30 +259,75 @@ public final class Vehicle {
     // ------------------------------------------------------------ 搭乗
     List<Player> riders() {
         List<Player> out = new ArrayList<>();
-        for (UUID u : riders) { Player p = Bukkit.getPlayer(u); if (p != null) out.add(p); }
+        for (int i = 0; i < riders.size(); i++) { Player p = at(i); if (p != null) out.add(p); }
         return out;
     }
 
-    Player driver() { return riders.isEmpty() ? null : Bukkit.getPlayer(riders.getFirst()); }
-    boolean full() { return riders.size() >= def.seats(); }
+    Player driver() { return at(0); }
+    boolean full() { return stationed() ? riders.stream().noneMatch(java.util.Objects::isNull) : riders.size() >= def.seats(); }
+
+    /** 次に乗る人の席: 操縦席、空いている銃座、同乗席、NPC のいる銃座(譲らせる)の順。無ければ -1 */
+    int vacant() {
+        if (!stationed()) return full() ? -1 : riders.size();
+        if (riders.getFirst() == null) return 0;
+        for (int i = 1; i < riders.size(); i++) if (riders.get(i) == null && (i >= mounts.size() || mounts.get(i).bot == null && !mounts.get(i).arms.isEmpty())) return i;
+        return riders.indexOf(null);
+    }
+
+    /** NPC を座らせてよい銃座。無ければ -1 */
+    int post() {
+        for (int i = 1; i < mounts.size(); i++) if (riders.get(i) == null && mounts.get(i).bot == null && !mounts.get(i).arms.isEmpty()) return i;
+        return -1;
+    }
+
+    /** NPC に席を空けさせる */
+    private void evict(int seat) {
+        if (seat == 0 && crew != null) crew.leaveVehicle();
+        if (seat > 0 && seat < mounts.size() && mounts.get(seat).bot != null) mounts.get(seat).bot.leaveVehicle();
+    }
+
+    /** 車内で席を移る。埋まっていれば false */
+    boolean move(Player p, int seat) {
+        int was = seat(p);
+        if (!stationed() || was < 0 || seat < 0 || seat >= riders.size() || riders.get(seat) != null) return false;
+        if (was == 0 && airborne) return false;               // 飛行中に操縦席を空けない
+        evict(seat);
+        release(p, was);
+        riders.set(was, null);
+        riders.set(seat, p.getUniqueId());
+        refreshVisibility();
+        return true;
+    }
+
+    /** 席を離れる人の照準器と引き金を戻す */
+    private void release(Player p, int seat) {
+        if (seat < 0 || seat >= mounts.size()) return;
+        Mount m = mounts.get(seat);
+        if (m.sight) sight(p, false);
+        m.holdUntil = -1;
+        m.lock.clear();
+    }
 
     boolean mount(Player p) {
-        if (!spawned() || full() || p.isInsideVehicle()) return false;
+        int seat = vacant();
+        if (!spawned() || seat < 0 || p.isInsideVehicle()) return false;
         if (!root.addPassenger(p)) return false;
-        riders.add(p.getUniqueId());
+        evict(seat);
+        if (stationed()) riders.set(seat, p.getUniqueId()); else riders.add(p.getUniqueId());
         if (box != null) p.hideEntity(plugin, box);      // 席が乗り込み判定の内側にあると、常に自分の機体を指して長押しが届かない
         refreshVisibility();
         return true;
     }
 
-    /** 照準器を覗いているか(運転者だけ) */
-    boolean sight() { return sight; }
+    /** 照準器を覗いているか(武器を扱う席だけ) */
+    boolean sight(Entity p) { Mount m = post(p); return m != null && m.sight; }
 
     /** 照準器を覗く。視界を遮らないよう、覗いている本人にだけ自分の車体を隠す */
     void sight(Player p, boolean on) {
-        if (on == sight || on && (arms.isEmpty() || def.drive() == Defs.Drive.AUTO)) return;
-        sight = on;
-        double zoom = def.drive() == Defs.Drive.PLANE ? 0.5 : def.flies() ? 0.75 : 0.92;
+        Mount m = post(p);
+        if (m == null || on == m.sight || on && (m.arms.isEmpty() || def.drive() == Defs.Drive.AUTO)) return;
+        m.sight = on;
+        double zoom = m != main ? 0.7 : def.drive() == Defs.Drive.PLANE ? 0.5 : def.flies() ? 0.75 : 0.92;
         plugin.guns().zoom(p, on ? zoom : 0);
         for (ItemDisplay d : displays.values()) if (d.isValid()) { if (on) p.hideEntity(plugin, d); else p.showEntity(plugin, d); }
         if (!on) { p.resetTitle(); return; }
@@ -247,72 +350,79 @@ public final class Vehicle {
     }
 
     void unmounted(Player p) {
-        if (sight && !riders.isEmpty() && riders.getFirst().equals(p.getUniqueId())) sight(p, false);
-        riders.remove(p.getUniqueId());
+        int seat = seat(p);
+        release(p, seat);
+        if (!stationed()) riders.remove(p.getUniqueId());
+        else if (seat >= 0) riders.set(seat, null);
         if (box != null) p.showEntity(plugin, box);
         plugin.vehicles().setHidden(p, false);
         refreshVisibility();
-        holdUntil = -1;
     }
 
     /** 乗客は全員同じ点に座るため、運転者以外は車内にいるものとして隠す。屋根のある車両では運転者も外から見えない */
     private void refreshVisibility() {
         for (int i = 0; i < riders.size(); i++) {
-            Player p = Bukkit.getPlayer(riders.get(i));
+            Player p = at(i);
             if (p != null) plugin.vehicles().setHidden(p, i > 0 || def.remote() || def.enclosed());
         }
     }
 
     // ------------------------------------------------------------ 操作
-    void press(int ticks) { holdUntil = Math.max(holdUntil, plugin.now() + ticks); }
+    void press(Player p, int ticks) { Mount m = post(p); if (m != null) m.holdUntil = Math.max(m.holdUntil, plugin.now() + ticks); }
 
-    void click() {
-        if (arms.isEmpty()) return;
-        press(arms.get(selected).w.rpm() >= 200 ? 6 : 1);
+    void click(Player p) {
+        Mount m = post(p);
+        if (m == null || m.arms.isEmpty()) return;
+        press(p, m.arm().w.rpm() >= 200 ? 6 : 1);
     }
 
     void cycle(Player p) {
-        if (arms.size() < 2) return;
-        selected = (selected + 1) % arms.size();
-        lock.clear();
-        holdUntil = -1;         // 撃ちながら切り替えたとき、次の武器(爆弾など)が勝手に出ないようにする
+        Mount m = post(p);
+        if (m == null || m.arms.size() < 2) return;
+        m.selected = (m.selected + 1) % m.arms.size();
+        m.lock.clear();
+        m.holdUntil = -1;         // 撃ちながら切り替えたとき、次の武器(爆弾など)が勝手に出ないようにする
         p.playSound(p, "modernwarfare:vehicle.switch", SoundCategory.PLAYERS, 0.8f, 1);
     }
 
-    void refill() { arms.forEach(Arm::refill); }
-    String ammo() { return String.join(",", arms.stream().map(a -> a.w.id() + ":" + a.mag + "+" + a.reserve).toList()); }
+    void refill() { allArms().forEach(Arm::refill); }
+    String ammo() { return String.join(",", allArms().stream().map(a -> a.w.id() + ":" + a.mag + "+" + a.reserve).toList()); }
 
     /** 装備を替える。耐久の割合と、同じ武器の残弾は引き継ぐ */
     void refit(String gear) {
         Defs.VehicleDef d = plugin.defs().vehicle(def.id(), gear);
         if (d == null || removed || d.gear().equals(def.gear())) return;
-        Player p = driver();
-        if (sight && p != null) sight(p, false);
+        for (Player p : riders()) release(p, seat(p));
         String left = ammo();
         health = d.health() * Math.min(1, health / def.health());
         def = d;
-        arms.clear();
-        for (Defs.Weapon w : def.weapons()) arms.add(new Arm(w));
+        List<Mount> old = List.copyOf(mounts);
+        arm();
+        for (int i = 0; i < Math.min(old.size(), mounts.size()); i++) {       // 向きと、銃座の NPC は引き継ぐ
+            Mount a = old.get(i), b = mounts.get(i);
+            b.yaw = a.yaw;
+            b.pitch = a.pitch;
+            b.bot = a.bot;
+        }
         loadAmmo(left);
-        selected = 0;
-        holdUntil = -1;
-        lock.clear();
     }
 
     void loadAmmo(String s) {
         if (s == null || s.isEmpty()) return;
         String[] am = s.split(",");
+        List<Arm> arms = new ArrayList<>(allArms()), rest = new ArrayList<>(arms);      // 左右の銃座のように、同じ武器が複数あることがある
         for (int i = 0; i < am.length && (i < arms.size() || am[i].indexOf(':') > 0); i++) {
             int c = am[i].indexOf(':');                 // 以前の記録には武器の ID が無く、並び順で対応する
             String id = c < 0 ? null : am[i].substring(0, c);
-            Arm to = id == null ? arms.get(i) : arms.stream().filter(x -> x.w.id().equals(id)).findFirst().orElse(null);
+            Arm to = id == null ? arms.get(i) : rest.stream().filter(x -> x.w.id().equals(id)).findFirst().orElse(null);
+            rest.remove(to);
             String[] a = am[i].substring(c + 1).split("\\+");
             if (to == null || a.length != 2) continue;
             to.mag = Math.min(to.w.mag(), Integer.parseInt(a[0]));
             to.reserve = Math.min(Math.max(0, to.w.total() - to.w.mag()), Integer.parseInt(a[1]));
         }
     }
-    boolean needsAmmo() { return arms.stream().anyMatch(a -> a.mag + a.reserve < Math.max(a.w.total(), a.w.mag())); }
+    boolean needsAmmo() { return allArms().stream().anyMatch(a -> a.mag + a.reserve < Math.max(a.w.total(), a.w.mag())); }
 
     boolean repair(double hp) {
         if (health >= def.health()) return false;
@@ -339,7 +449,8 @@ public final class Vehicle {
         aim(d);
         if (def.aps() > 0 && plugin.now() >= apsAt) protect();
         if (def.regen() > 0 && plugin.now() % 20 == 0 && plugin.now() - hurtAt > 100) repair(def.regen());
-        if (d != null && in != null && in.isJump() && !(def.drive() == Defs.Drive.HELI || def.drive() == Defs.Drive.QUAD)) press(1);
+        if (d != null && in != null && in.isJump() && !(def.drive() == Defs.Drive.HELI || def.drive() == Defs.Drive.QUAD)) press(d, 1);
+        for (int i = 1; i < mounts.size(); i++) { Player p = at(i); if (p != null && p.getCurrentInput().isJump()) press(p, 1); }
         weapons(d);
         if (removed) return;
         render();
@@ -349,8 +460,12 @@ public final class Vehicle {
         }
         effects();
         if (plugin.now() % 20 == 0) for (Player p : riders()) plugin.vehicles().strip(p);
-        if (d != null) Lang.as(d, () -> hud(d));
-        if (sight && d != null) plugin.guns().overlay(d, def.flies() ? Guns.POD : Guns.GUNNER, false);
+        for (Mount m : mounts) {
+            Player p = at(m.seat);
+            if (p == null || m != main && m.arms.isEmpty()) continue;
+            Lang.as(p, () -> hud(p, m));
+            if (m.sight) plugin.guns().overlay(p, def.flies() ? Guns.POD : Guns.GUNNER, false);
+        }
     }
 
     private Vector forward() {
@@ -377,19 +492,31 @@ public final class Vehicle {
     void order(double want, double steer, Vector aim, boolean fire, int arm) {
         botWant = want;
         botSteer = steer;
-        botAim = aim;
-        botFire = fire;
-        if (arm < arms.size()) selected = arm;
+        main.aim = aim;
+        main.fire = fire;
+        if (arm < main.arms.size()) main.selected = arm;
+    }
+
+    /** NPC の射手。aim が null なら正面へ戻す */
+    void order(int seat, Vector aim, boolean fire) { Mount m = mounts.get(seat); m.aim = aim; m.fire = fire; }
+
+    /** 銃座から world の点が射界に入っているか(余裕 1 度) */
+    boolean covers(int seat, Vector p) {
+        Mount m = mounts.get(seat);
+        float[] w = want(m, p.clone().subtract(gunOrigin(m)));
+        return w[0] >= lo(m) - 1 && w[0] <= hi(m) + 1 && -w[1] >= m.def.pitchMin() - 1 && -w[1] <= m.def.pitchMax() + 1;
     }
 
     /** 歩兵に使う武器: 連射の速いもの */
     int antiInfantry() {
         int best = 0;
+        List<Arm> arms = main.arms;
         for (int i = 1; i < arms.size(); i++) if (arms.get(i).w.rpm() > arms.get(best).w.rpm() && arms.get(i).w.homing() == Defs.Homing.NONE && !arms.get(i).w.flare()) best = i;
         return best;
     }
 
-    Location muzzle() { return gunOrigin().toLocation(world()); }
+    Location muzzle() { return gunOrigin(main).toLocation(world()); }
+    Location muzzle(int seat) { return gunOrigin(mounts.get(seat)).toLocation(world()); }
 
     private final java.util.Map<UUID, Integer> struck = new java.util.HashMap<>();
 
@@ -621,8 +748,21 @@ public final class Vehicle {
 
     // ------------------------------------------------------------ 照準
     private void aim(Player d) {
+        for (Mount m : mounts) {
+            if (m == main || m.arms.isEmpty()) continue;
+            Player p = at(m.seat);
+            if (p != null) turn(m, aimPoint(p.getEyeLocation(), p.getEyeLocation().getDirection()).subtract(gunOrigin(m)));
+            else if (m.bot != null && m.aim != null) m.left = turn(m, m.aim.clone().subtract(gunOrigin(m)));
+            else {                                              // 誰も狙っていない銃は正面へ戻す
+                float r = (float) m.def.turret() / 3;
+                m.yaw += clamp(-m.yaw, -r, r);
+                m.pitch += clamp(-m.pitch, -r, r);
+                m.off = 0;
+                m.left = 180;
+            }
+        }
         if (def.drive() == Defs.Drive.AUTO) { autoAim(); return; }
-        if (d == null && crew != null) { aimLeft = turn(botAim == null ? forward() : botAim.clone().subtract(gunOrigin())); return; }
+        if (d == null && crew != null) { main.left = turn(main, main.aim == null ? forward() : main.aim.clone().subtract(gunOrigin(main))); return; }
         if (d == null || def.drive() == Defs.Drive.PLANE) return;
         Location eye = d.getEyeLocation();
         Vector look = eye.getDirection();
@@ -632,10 +772,10 @@ public final class Vehicle {
             Vector flat = look.clone();
             double pitchNow = Math.toRadians(Math.max(-89, eye.getPitch() - def.elevate())), y = Math.toRadians(eye.getYaw());
             flat.setX(-Math.sin(y) * Math.cos(pitchNow)).setY(-Math.sin(pitchNow)).setZ(Math.cos(y) * Math.cos(pitchNow));
-            turn(flat);
+            turn(main, flat);
             return;
         }
-        turn(aimPoint(eye, look).subtract(gunOrigin()));
+        turn(main, aimPoint(eye, look).subtract(gunOrigin(main)));
     }
 
     /** 視線が当たる点(最大 160m)。銃口と目の位置のずれを補正するために使う */
@@ -645,35 +785,65 @@ public final class Vehicle {
         return eye.toVector().add(look.clone().multiply(dist));
     }
 
-    private Vector gunOrigin() {
-        Defs.Part g = gunPart();
+    private Vector gunOrigin(Mount m) {
+        Defs.Part g = gunPart(m);
         Pose p = g == null ? null : poses.get(g.name());
         return p == null ? center() : root.getLocation().toVector().add(new Vector(p.pos.x, p.pos.y, p.pos.z));
     }
 
-    private Defs.Part gunPart() {
-        for (Defs.Part p : def.model().parts()) if (!p.muzzles().isEmpty()) return p;
+    private Defs.Part gunPart(Mount m) {
+        for (Defs.Part p : def.model().parts()) if (p.station() == m.seat && !p.muzzles().isEmpty()) return p;
         return null;
     }
 
-    /** 砲塔を world 方向へ、旋回速度と俯仰の範囲内で向ける。残り角度(度)を返す */
-    private double turn(Vector world) {
-        if (world.lengthSquared() < 1e-6) return 0;
+    /** 銃座の、台(parent)に直接付いて回る部品 */
+    private Defs.Part root(int seat, String parent) {
+        for (Defs.Part p : def.model().parts()) if (p.station() == seat && p.crew() == 0 && java.util.Objects.equals(p.parent(), parent)) return p;
+        return null;
+    }
+
+    /** 銃座の台(車体や砲塔)の向き */
+    private Quaternionf base(Mount m) {
+        if (m != main) for (Defs.Part p : def.model().parts()) if (p.station() == m.seat && p.crew() == 0) {
+            Pose q = p.parent() == null ? null : poses.get(p.parent());
+            return q == null ? body() : new Quaternionf(q.rot);
+        }
+        return body();
+    }
+
+    private float lo(Mount m) { return m == main ? def.lo() : m.def.lo(); }
+    private float hi(Mount m) { return m == main ? def.hi() : m.def.hi(); }
+
+    /** world 方向へ向けるのに要る、正面からの方位と俯仰(度) */
+    private float[] want(Mount m, Vector world) {
         Vector3f v = new Vector3f((float) world.getX(), (float) world.getY(), (float) world.getZ()).normalize();
-        body().invert().transform(v);
-        float wantYaw = def.traverseBody() ? 0 : (float) -Math.toDegrees(Math.atan2(v.x, v.z));
-        float wantPitch = (float) -Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z)));
-        wantPitch = clamp(wantPitch, (float) -def.pitchMax(), (float) -def.pitchMin());
-        float r = (float) def.turret();
-        turretYaw = wrap(turretYaw + clamp(wrap(wantYaw - turretYaw), -r, r));
-        gunPitch += clamp(wantPitch - gunPitch, -r, r);
-        return Math.hypot(wrap(wantYaw - turretYaw), wantPitch - gunPitch);
+        base(m).invert().transform(v);
+        return new float[]{wrap((float) -Math.toDegrees(Math.atan2(v.x, v.z)) - (m == main ? 0 : m.def.facing())), (float) -Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z)))};
+    }
+
+    /** 砲塔を world 方向へ、旋回速度と俯仰の範囲内で向ける。残り角度(度)を返す */
+    private double turn(Mount m, Vector world) {
+        if (world.lengthSquared() < 1e-6) return 0;
+        float[] w = want(m, world);
+        float yaw = m == main && def.traverseBody() ? 0 : w[0], lo = lo(m), hi = hi(m), r = (float) (m == main ? def.turret() : m.def.turret());
+        float pitch = clamp(w[1], (float) -(m == main ? def.pitchMax() : m.def.pitchMax()), (float) -(m == main ? def.pitchMin() : m.def.pitchMin()));
+        if (hi - lo >= 360) {
+            m.yaw = wrap(m.yaw + clamp(wrap(yaw - m.yaw), -r, r));
+            m.off = 0;
+        } else {                                                // 射界の端で止まり、裏側を回り込まない
+            float in = clamp(yaw, lo, hi);
+            m.off = yaw - in;
+            m.yaw += clamp(in - m.yaw, -r, r);
+        }
+        if (m != main && m.off == 0 && Math.abs(w[1] - pitch) > 2) m.off = 0.01 + Math.abs(w[1] - pitch);
+        m.pitch += clamp(pitch - m.pitch, -r, r);
+        return Math.hypot(wrap(yaw - m.yaw), pitch - m.pitch);
     }
 
     private void autoAim() {
-        Location eye = gunOrigin().toLocation(world());
+        Location eye = muzzle();
         Ballistics b = plugin.ballistics();
-        Arm arm = arms.isEmpty() ? null : arms.getFirst();
+        Arm arm = main.arms.isEmpty() ? null : main.arms.getFirst();
         if (arm == null) return;
         if (def.intercept()) {
             Ballistics.Shot best = null;
@@ -684,8 +854,8 @@ public final class Vehicle {
                 if (q < bd && b.sees(eye, s.pos)) { bd = q; best = s; }
             }
             if (best != null) {
-                if (turn(best.position().subtract(eye.toVector())) < 6 && ready(arm)) {
-                    shoot(arm, null);
+                if (turn(main, best.position().subtract(eye.toVector())) < 6 && ready(arm)) {
+                    shoot(main, arm, null);
                     if (b.random.nextInt(100) < (arm.w.beam() != null ? 45 : 22)) best.destroy();
                 }
                 return;
@@ -695,7 +865,7 @@ public final class Vehicle {
         if (autoTarget != null) {
             Vector p = autoTarget.getBoundingBox().getCenter();
             if (arm.w.speed() > 0) p.add(autoTarget.getVelocity().setY(0).multiply(p.distance(eye.toVector()) / arm.w.speed()));
-            if (turn(p.subtract(eye.toVector())) < 4 && ready(arm)) shoot(arm, null);
+            if (turn(main, p.subtract(eye.toVector())) < 4 && ready(arm)) shoot(main, arm, null);
             return;
         }
         if (plugin.getConfig().getBoolean("autonomous.target-players")) {
@@ -703,13 +873,13 @@ public final class Vehicle {
                 Player dr = v.driver();
                 if (v == this || v.world() != world() || dr == null || b.friendly(dr, owner) || v.center().distanceSquared(eye.toVector()) > def.range() * def.range()) continue;
                 if (!b.sees(eye, v.center())) continue;
-                if (turn(v.center().subtract(eye.toVector())) < 4 && ready(arm)) shoot(arm, null);
+                if (turn(main, v.center().subtract(eye.toVector())) < 4 && ready(arm)) shoot(main, arm, null);
                 return;
             }
         }
         // 待機中はゆっくり見回す
-        turretYaw = wrap(turretYaw + 0.8f);
-        gunPitch += clamp(-8 - gunPitch, -2, 2);
+        main.yaw = wrap(main.yaw + 0.8f);
+        main.pitch += clamp(-8 - main.pitch, -2, 2);
     }
 
     private boolean same(UUID other) {
@@ -722,8 +892,15 @@ public final class Vehicle {
     private boolean ready(Arm a) { return a.reloadEnd < 0 && a.mag > 0 && plugin.now() >= a.next; }
 
     private void weapons(Player d) {
+        for (Mount m : mounts) {
+            weapons(m, m == main ? d : at(m.seat));
+            if (removed) return;
+        }
+    }
+
+    private void weapons(Mount m, Player d) {
         int now = plugin.now();
-        for (Arm a : arms) {
+        for (Arm a : m.arms) {
             if (a.reloadEnd >= 0 && now >= a.reloadEnd) {
                 a.reloadEnd = -1;
                 int n = Math.min(a.w.mag(), a.reserve);
@@ -734,26 +911,35 @@ public final class Vehicle {
                 if (d != null && a.w.reload() >= 40) d.playSound(root, "modernwarfare:vehicle.reload", SoundCategory.PLAYERS, 0.8f, 1);
             }
         }
-        if (d == null && crew != null && botFire && botAim != null && aimLeft < 1.5 && !arms.isEmpty()) {
-            Arm a = arms.get(selected);
-            if (!ready(a)) return;
-            if (a.next < now - 1) a.next = now;
-            for (int i = 0; i < 4 && a.next < now + 1 && a.mag > 0; i++) shoot(a, null);
+        if (m.arms.isEmpty()) return;
+        Arm a = m.arm();
+        if (d == null) {
+            if ((m == main ? crew : m.bot) == null || !m.fire || m.aim == null || m.left > (m == main ? 1.5 : 4) || m.blocked()) return;
+            burst(m, a, null);
             if (a.mag + a.reserve <= 0) a.refill();
             return;
         }
-        if (d == null || arms.isEmpty() || !d.hasPermission("modernwarfare.use")) return;
-        Arm a = arms.get(selected);
-        if (a.w.homing() != Defs.Homing.NONE) lock.update(plugin, d, d.getEyeLocation(), d.getEyeLocation().getDirection(), a.w, owner, this);
-        if (now > holdUntil) return;
+        if (!d.hasPermission("modernwarfare.use")) return;
+        if (a.w.homing() != Defs.Homing.NONE) m.lock.update(plugin, d, d.getEyeLocation(), d.getEyeLocation().getDirection(), a.w, owner, this);
+        if (now > m.holdUntil) return;
         if (a.w.suicide()) { detonate(); return; }
-        if (!ready(a)) return;
-        if (a.w.homing() != Defs.Homing.NONE && !lock.locked()) return;
-        if (a.next < now - 1) a.next = now;
-        for (int i = 0; i < 4 && a.next < now + 1 && a.mag > 0; i++) shoot(a, d);
+        if (m.blocked() && !a.w.flare()) {                      // 射界の外は撃てない
+            if (now % 10 == 0) d.playSound(d, "modernwarfare:gun.empty", SoundCategory.PLAYERS, 0.6f, 0.8f);
+            return;
+        }
+        if (a.w.homing() != Defs.Homing.NONE && !m.lock.locked()) return;
+        burst(m, a, d);
     }
 
-    private void shoot(Arm a, Player d) {
+    /** この tick に撃てるだけ撃つ */
+    private void burst(Mount m, Arm a, Player d) {
+        int now = plugin.now();
+        if (!ready(a)) return;
+        if (a.next < now - 1) a.next = now;
+        for (int i = 0; i < 4 && a.next < now + 1 && a.mag > 0; i++) shoot(m, a, d);
+    }
+
+    private void shoot(Mount m, Arm a, Player d) {
         int now = plugin.now();
         a.next = Math.max(a.next, now) + a.w.interval();
         if (a.mag > 0) a.mag--;
@@ -768,18 +954,18 @@ public final class Vehicle {
             return;
         }
         Vector origin = root.getLocation().toVector(), from, dir;
-        Defs.Part gp = gunPart();
-        boolean pod = a.w.model() != null && !def.pods().isEmpty();
+        Defs.Part gp = gunPart(m);
+        boolean pod = m == main && a.w.model() != null && !def.pods().isEmpty();
         if (gp != null && !pod) {
             Pose p = poses.get(gp.name());
-            Vector m = gp.muzzles().get(a.muzzle++ % gp.muzzles().size());
-            from = origin.clone().add(vec(p.rot.transform(toSpace(m)).add(p.pos)));
+            Vector mz = gp.muzzles().get(a.muzzle++ % gp.muzzles().size());
+            from = origin.clone().add(vec(p.rot.transform(toSpace(mz)).add(p.pos)));
             dir = vec(p.rot.transform(new Vector3f(0, 0, 1)));
         } else {
             List<Vector> pts = pod ? def.pods() : def.muzzles();
-            Vector m = pts.isEmpty() ? new Vector(0, def.hei() / 2, def.len() / 2) : pts.get(a.muzzle++ % pts.size());
+            Vector mz = pts.isEmpty() ? new Vector(0, def.hei() / 2, def.len() / 2) : pts.get(a.muzzle++ % pts.size());
             // vehicles.yml の座標は 右,上,前
-            from = origin.clone().add(vec(body().transform(new Vector3f((float) -m.getX(), (float) m.getY(), (float) m.getZ()))));
+            from = origin.clone().add(vec(body().transform(new Vector3f((float) -mz.getX(), (float) mz.getY(), (float) mz.getZ()))));
             dir = vec(body().transform(new Vector3f(0, 0, 1)));
             if (d != null) {
                 Vector look = aimPoint(d.getEyeLocation(), d.getEyeLocation().getDirection()).subtract(from).normalize();
@@ -787,8 +973,9 @@ public final class Vehicle {
             }
         }
         Location l = from.toLocation(world());
-        Entity shooter = d != null ? d : crew != null ? crew.entity() : owner == null ? null : Bukkit.getPlayer(owner);
-        plugin.ballistics().fire(l, dir.normalize(), a.w, 1, shooter, d != null ? d.getUniqueId() : crew != null ? crew.id : owner, this, a.w.homing() == Defs.Homing.NONE ? null : lock.get());
+        Bot bot = m == main ? crew : m.bot;
+        Entity shooter = d != null ? d : bot != null ? bot.entity() : owner == null ? null : Bukkit.getPlayer(owner);
+        plugin.ballistics().fire(l, dir.normalize(), a.w, 1, shooter, d != null ? d.getUniqueId() : bot != null ? bot.id : owner, this, a.w.homing() == Defs.Homing.NONE ? null : m.lock.get());
         if (a.w.drop() || a.w.beam() != null) return;
         boolean big = a.w.model() != null;
         world().spawnParticle(Particle.FLAME, l, big ? 14 : 2, 0.08, 0.08, 0.08, big ? 0.08 : 0.02, null, true);
@@ -843,7 +1030,7 @@ public final class Vehicle {
         hurtAt = plugin.now();
         if (health > 0) return;
         List<Player> crew = riders();
-        Bot bot = this.crew;
+        List<Bot> bots = bots();
         plugin.game().wrecked(this, by);
         ApiImpl.later(new work.maiotanet.modernwarfare.api.event.VehicleDestroyEvent(plugin.api().view(this), by));
         Location l = location().add(0, def.hei() / 2, 0);
@@ -853,7 +1040,64 @@ public final class Vehicle {
         plugin.vehicles().shield(crew, () -> plugin.ballistics().explode(l, power, by, 60, null));     // 乗員が受けるのは下の固定ダメージだけ
         l.getWorld().spawnParticle(Particle.FLAME, l, 80, def.len() / 4, 0.6, def.len() / 4, 0.05, null, true);
         if (!def.remote()) for (Player p : crew) if (!p.isDead()) Ballistics.damage(p, 9, by);
-        if (bot != null) plugin.game().kill(bot, by);
+        for (Bot b : bots) plugin.game().kill(b, by);
+    }
+
+    /** 乗っている NPC。操縦手が先 */
+    List<Bot> bots() {
+        List<Bot> l = new ArrayList<>();
+        if (crew != null) l.add(crew);
+        for (Mount m : mounts) if (m.bot != null) l.add(m.bot);
+        return l;
+    }
+
+    /** 誰かが乗っているか */
+    boolean manned() { return !riders().isEmpty() || !bots().isEmpty(); }
+
+    // ------------------------------------------------------------ 銃座から身を出している人
+    /** seat の人の中心。外に出ていなければ null。半分の高さを half[0] に入れる */
+    private Vector torso(int seat, double[] half) {
+        if (root == null || !exposed(seat)) return null;
+        for (Defs.Part p : def.model().parts()) if (p.crew() > 0 && p.station() == seat) {
+            Pose q = poses.get(p.name());
+            if (q == null) return null;
+            half[0] = 0.4 * p.crew();
+            return root.getLocation().toVector().add(vec(new Vector3f(0, (float) half[0], 0).rotate(q.rot).add(q.pos)));
+        }
+        return null;
+    }
+
+    /** 外に出ている e の胴の中心。出ていなければ null */
+    Vector torso(LivingEntity e) {
+        for (int i = 1; i < mounts.size(); i++) if (occupant(i) == e) return torso(i, new double[1]);
+        return null;
+    }
+
+    LivingEntity occupant(int seat) {
+        Player p = at(seat);
+        if (p != null) return p;
+        Bot b = seat == 0 ? crew : seat < mounts.size() ? mounts.get(seat).bot : null;
+        return b == null ? null : b.entity();
+    }
+
+    record Struck(double distance, LivingEntity entity, boolean head) {}
+
+    /** 光線が、外に出ている射手に当たるか */
+    Struck strike(Vector from, Vector dir, double max, java.util.function.Predicate<Entity> who) {
+        Struck best = null;
+        double[] h = new double[1];
+        for (int i = 1; i < mounts.size(); i++) {
+            if (!exposed(i)) continue;
+            LivingEntity e = occupant(i);
+            Vector c = e == null || !who.test(e) ? null : torso(i, h);
+            if (c == null) continue;
+            double w = h[0] * 0.8;
+            RayTraceResult r = new org.bukkit.util.BoundingBox(c.getX() - w, c.getY() - h[0], c.getZ() - w, c.getX() + w, c.getY() + h[0], c.getZ() + w).rayTrace(from, dir, max);
+            if (r == null) continue;
+            double d = r.getHitPosition().distance(from);
+            if (best == null || d < best.distance) best = new Struck(d, e, r.getHitPosition().getY() > c.getY() + h[0] * 0.2);
+        }
+        return best;
     }
 
     // ------------------------------------------------------------ 表示
@@ -871,10 +1115,18 @@ public final class Vehicle {
             Pose parent = p.parent() == null ? null : poses.get(p.parent());
             Quaternionf pr = parent == null ? b : parent.rot;
             Pose q = new Pose();
-            q.pos = pr.transform(toSpace(p.pivot()), new Vector3f());
+            Mount m = p.station() < mounts.size() ? mounts.get(p.station()) : main;
+            float ty = (float) Math.toRadians(-m.yaw - (m == main ? 0 : m.def.facing()));
+            Vector3f at = toSpace(p.pivot());
+            Defs.Part gun = p.crew() > 0 ? root(m.seat, p.parent()) : null;
+            if (gun != null) {                                      // 撃つ人は、銃の回転の中心を軸に、銃の後ろを回る
+                Vector3f g = toSpace(gun.pivot());
+                at.sub(g).rotateY(ty).add(g);
+            }
+            q.pos = pr.transform(at, new Vector3f());
             if (parent != null) q.pos.add(parent.pos);
             q.rot = new Quaternionf(pr);
-            float ty = (float) Math.toRadians(-turretYaw), gp = (float) Math.toRadians(gunPitch), ro = (float) Math.toRadians(rotor % 360) * (p.name().contains("lower") ? -1 : 1);
+            float gp = (float) Math.toRadians(m.pitch), ro = (float) Math.toRadians(rotor % 360) * (p.name().contains("lower") ? -1 : 1);
             switch (p.role()) {
                 case "yaw" -> q.rot.rotateY(ty);
                 case "pitch" -> q.rot.rotateX(gp);
@@ -889,6 +1141,13 @@ public final class Vehicle {
             poses.put(p.name(), q);
             ItemDisplay d = displays.get(p.name());
             if (d == null || !d.isValid()) continue;
+            if (p.crew() > 0) {                                 // 射手の体は、席に人がいる間だけ見せる
+                boolean on = occupant(p.station()) != null;
+                if (on != crewShown.contains(p.name())) {
+                    d.setItemStack(on ? plugin.ballistics().modelItem(p.model()) : null);
+                    if (on) crewShown.add(p.name()); else crewShown.remove(p.name());
+                }
+            }
             float dy = (float) (d.getLocation().getY() - root.getLocation().getY());
             Vector3f t = new Vector3f(q.pos).sub(0, dy, 0);
             Transformation old = d.getTransformation();
@@ -907,7 +1166,7 @@ public final class Vehicle {
         if (flareActive() && now >= smokeUntil && now % 3 == 0) w.spawnParticle(Particle.FIREWORK, l.clone().add(0, 0.4, 0), 8, 0.8, 0.2, 0.8, 0.15, null, true);
         if (def.drive() == Defs.Drive.PLANE && throttle > 0.3) {
             Vector back = vec(body().transform(new Vector3f(0, (float) (def.hei() * 0.4), (float) (-def.len() / 2))));
-            if (!def.remote()) w.spawnParticle(Particle.FLAME, l.clone().add(back), 2, 0.15, 0.1, 0.15, 0.01, null, true);
+            if (!def.remote() && !def.prop()) w.spawnParticle(Particle.FLAME, l.clone().add(back), 2, 0.15, 0.1, 0.15, 0.01, null, true);
         }
         if (def.recon() > 0 && now % 20 == 0 && driver() != null) {
             for (Entity e : root.getNearbyEntities(def.recon(), def.recon(), def.recon())) {
@@ -944,7 +1203,7 @@ public final class Vehicle {
             }
             case PLANE -> {
                 if (throttle <= 0.02) return;
-                name = def.remote() || def.id().equals("ac130") ? "prop" : "jet";
+                name = def.remote() || def.prop() || def.id().equals("ac130") ? "prop" : "jet";
                 reach = def.remote() ? 6 : 10;
                 loud = 0.4 + 0.6 * throttle;
                 pitch = 0.75 + 0.4 * throttle;
@@ -968,26 +1227,28 @@ public final class Vehicle {
         }
     }
 
-    private void hud(Player p) {
+    private void hud(Player p, Mount m) {
         int now = plugin.now();
         if (now - warned < 10 && now % 5 == 0) p.playSound(p, "modernwarfare:lock.warning", SoundCategory.PLAYERS, 0.8f, 1);
         if (now % 2 != 0) return;
         double r = health / def.health();
-        StringBuilder s = new StringBuilder(ChatColor.WHITE + (sight ? "" : def.name() + " ") + (r > 0.6 ? ChatColor.GREEN : r > 0.3 ? ChatColor.YELLOW : ChatColor.RED) + Math.round(r * 100) + "%");
-        if (!arms.isEmpty()) {
-            Arm a = arms.get(selected);
+        StringBuilder s = new StringBuilder(ChatColor.WHITE + (m.sight ? "" : (m == main ? def.name() : m.def.name()) + " ") + (r > 0.6 ? ChatColor.GREEN : r > 0.3 ? ChatColor.YELLOW : ChatColor.RED) + Math.round(r * 100) + "%");
+        if (!m.arms.isEmpty()) {
+            Arm a = m.arm();
             s.append(ChatColor.GRAY).append("  [").append(a.w.name()).append("] ");
             if (a.w.suicide()) s.append(ChatColor.RED).append(Lang.t("vehicle.hud.detonate"));
             else if (a.reloadEnd >= 0) s.append(ChatColor.YELLOW).append(Lang.t("vehicle.hud.reloading", Math.max(0, 100 - (a.reloadEnd - now) * 100 / Math.max(1, a.w.reload()))));
             else s.append(a.mag == 0 ? ChatColor.RED : ChatColor.WHITE).append(a.mag).append(ChatColor.GRAY).append("+").append(a.reserve);
-            if (a.w.homing() != Defs.Homing.NONE) s.append("  ").append(lock.text());
+            if (a.w.homing() != Defs.Homing.NONE) s.append("  ").append(m.lock.text());
+            if (m.blocked()) s.append(ChatColor.RED).append("  ").append(Lang.t("vehicle.hud.arc", m.off < 0 ? "◀" : "▶"));
         }
-        if (sight) { int m = range(p); s.append(ChatColor.GREEN).append("  ").append(Lang.t("vehicle.hud.distance", m < 0 ? "---" : m + "m")); }
+        if (m.sight) { int far = range(p); s.append(ChatColor.GREEN).append("  ").append(Lang.t("vehicle.hud.distance", far < 0 ? "---" : far + "m")); }
+        if (m != main) { Items.hud(p, s.toString()); return; }
         if (def.flies()) {
             s.append(ChatColor.AQUA).append("  ").append(Lang.t("vehicle.hud.altitude", root.getLocation().getBlockY())).append("  ").append(Math.round(vel.length() * 72)).append("km/h");
             if (def.drive() == Defs.Drive.PLANE) s.append(" ").append(Lang.t("vehicle.hud.thrust", Math.round(throttle * 100))).append(airborne && speed < def.stall() ? ChatColor.RED + " " + Lang.t("vehicle.hud.stall") : "");
         } else if (def.ground()) s.append(ChatColor.AQUA).append("  ").append(Math.round(Math.abs(speed) * 72)).append("km/h");
-        else if (def.elevate() > 0) s.append(ChatColor.AQUA).append("  ").append(Lang.t("vehicle.hud.elevation", Math.round(-gunPitch)));
+        else if (def.elevate() > 0) s.append(ChatColor.AQUA).append("  ").append(Lang.t("vehicle.hud.elevation", Math.round(-main.pitch)));
         if (now - warned < 10) s.append(ChatColor.DARK_RED).append(ChatColor.BOLD).append("  " + Lang.t("vehicle.hud.missile"));
         Items.hud(p, s.toString());
     }

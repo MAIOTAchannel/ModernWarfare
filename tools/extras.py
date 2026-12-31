@@ -394,26 +394,33 @@ ZOOM = 30                                                               # 拡大
 MARKS = 24                                                              # 印の種類の数。1つ 7×24 画素(上の7だけ使う)、4倍の解像度
 
 
+def map_glyph(font, i, id, im):
+    """地図1枚の絵(ミニマップ90・出撃画面108・拡大)。i=絵の番号(アドオンは 32〜63)"""
+    prov = []
+    im = im.convert("RGB")
+    c = (im.width - 640) // 2
+    full = im.crop((c, c, c + 640, c + 640))
+    im = full.resize((256, 256), Image.LANCZOS)
+    a = np.asarray(im).astype(float)
+    a = (a - 128) * 1.08 + 112                                      # 印が見えるよう少し暗くする
+    a[[0, 1, -1, -2]] = 24
+    a[:, [0, 1, -1, -2]] = 24
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA").save(font / f"map_{id}.png")
+    for first, h, asc in ((0xEC00, 90, 7), (0xEC40, 108, -4)):
+        prov.append({"type": "bitmap", "file": f"{NS}:font/map_{id}.png", "height": h, "ascent": asc, "chars": [chr(first + i)]})
+    # 拡大したミニマップ。270 画素の地図を 9 画素角に切り、情報欄の1行に10枚ずつ並べる
+    near = np.asarray(full.resize((ZOOM * 16, ZOOM * 16), Image.LANCZOS)).astype(float)
+    Image.fromarray(np.clip((near - 128) * 1.08 + 112, 0, 255).astype(np.uint8)).convert("RGBA").quantize(64, method=Image.Quantize.FASTOCTREE, dither=0).save(font / f"near_{id}.png", optimize=True)
+    prov.append({"type": "bitmap", "file": f"{NS}:font/near_{id}.png", "height": 9, "ascent": 7,
+                 "chars": ["".join(chr(0xF0000 + i * ZOOM * ZOOM + r * ZOOM + c) for c in range(ZOOM)) for r in range(ZOOM)]})
+    return prov
+
+
 def chart_glyphs(font):
     """地図の絵(ミニマップ90・出撃画面108)と、その上に重ねる印。Chart.java と対"""
     prov = []
     for i, id in enumerate(CHARTS):
-        im = Image.open(ROOT / "tools" / "data" / "maps" / f"{id}.png").convert("RGB")
-        c = (im.width - 640) // 2
-        full = im.crop((c, c, c + 640, c + 640))
-        im = full.resize((256, 256), Image.LANCZOS)
-        a = np.asarray(im).astype(float)
-        a = (a - 128) * 1.08 + 112                                      # 印が見えるよう少し暗くする
-        a[[0, 1, -1, -2]] = 24
-        a[:, [0, 1, -1, -2]] = 24
-        Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).convert("RGBA").save(font / f"map_{id}.png")
-        for first, h, asc in ((0xEC00, 90, 7), (0xEC40, 108, -4)):
-            prov.append({"type": "bitmap", "file": f"{NS}:font/map_{id}.png", "height": h, "ascent": asc, "chars": [chr(first + i)]})
-        # 拡大したミニマップ。270 画素の地図を 9 画素角に切り、情報欄の1行に10枚ずつ並べる
-        near = np.asarray(full.resize((ZOOM * 16, ZOOM * 16), Image.LANCZOS)).astype(float)
-        Image.fromarray(np.clip((near - 128) * 1.08 + 112, 0, 255).astype(np.uint8)).convert("RGBA").quantize(64, method=Image.Quantize.FASTOCTREE, dither=0).save(font / f"near_{id}.png", optimize=True)
-        prov.append({"type": "bitmap", "file": f"{NS}:font/near_{id}.png", "height": 9, "ascent": 7,
-                     "chars": ["".join(chr(0xF0000 + i * ZOOM * ZOOM + r * ZOOM + c) for c in range(ZOOM)) for r in range(ZOOM)]})
+        prov += map_glyph(font, i, id, Image.open(ROOT / "tools" / "data" / "maps" / f"{id}.png"))
     sheet = Image.new("RGBA", (28 * MARKS, 96), (0, 0, 0, 0))
     ink, white = (16, 16, 16, 255), (255, 255, 255, 255)
     from build import font as ttf

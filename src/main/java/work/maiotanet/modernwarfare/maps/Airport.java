@@ -24,13 +24,13 @@ final class Airport extends Plan {
     Airport(MapDef d) { super(d, 40, "stone", 81003); }
 
     // ---- 地形 ----
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66, a = Math.max(Math.abs(x) - 345, Math.abs(z) - 300);
         if (a > 0) h += Math.min(20, a * 0.2) * (0.6 + 0.6 * fbm(x, z, 60, 3, 4));
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         s.sub = Pal.of("dirt");
         if (h == 66 && Math.abs(x) <= 190 && z >= -40 && z <= 66) { s.top = Math.floorMod(x, 20) == 0 || Math.floorMod(z, 20) == 0 ? Pal.of("andesite") : Pal.pick(APRON, x, 0, z); return; }
         int r = Pal.hash(x, 6, z) % 100;
@@ -39,7 +39,7 @@ final class Airport extends Plan {
     }
 
     // ---- 組み立て ----
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 66, 66, 66, 66, 66, 66);
         roads();
         runway();

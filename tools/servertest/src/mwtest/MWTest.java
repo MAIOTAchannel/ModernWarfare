@@ -179,6 +179,7 @@ public final class MWTest extends JavaPlugin {
             case "ground" -> { join(); ground(); sounds("engine.tracked", "gun.tank", "vehicle.reload", "explosion.large", "hit.metal"); }
             case "air" -> { join(); air(); sounds("engine.heli", "engine.jet", "engine.quad", "engine.tracked", "gun.rocket", "gun.release", "vehicle.switch", "lock.on", "lock.search", "remote.link", "remote.unlink", "explosion.small"); }
             case "guns" -> { join(); guns(); sounds("gun.rifle", "gun.suppressed", "gun.missile", "gun.reload_out", "gun.reload_in", "gun.aim", "hit.marker", "grenade.throw", "grenade.flash", "grenade.smoke", "grenade.detonator", "mine.place", "tool.medkit", "explosion.large"); }
+            case "ww2" -> { join(); new Ww2Phase(this).run(); }
             case "dog" -> { join(); dogFollow(); }
             case "api" -> new ApiPhase(this).run();
             case "lang" -> new LangPhase(this).run();
@@ -368,6 +369,7 @@ public final class MWTest extends JavaPlugin {
     void use() { sp.connection.handleUseItem(Compat.use(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, ++seq, sp.getYRot(), sp.getXRot()))); }
     void punch() { Compat.punch(sp); }
     void interact(Entity e) { Compat.interact(sp, ((org.bukkit.craftbukkit.entity.CraftEntity) e).getHandle(), p.isSneaking()); }
+    void slot(int n) { sp.connection.handleSetCarriedItem(new net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket(n)); }
     void swap() { sp.connection.handlePlayerAction(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN)); }
     void keys(String k) {
         sp.connection.handlePlayerInput(new ServerboundPlayerInputPacket(new Input(k.contains("w"), k.contains("s"), k.contains("a"), k.contains("d"), k.contains("_"), k.contains("^"), k.contains("+"))));
@@ -409,7 +411,7 @@ public final class MWTest extends JavaPlugin {
             int i = 0;
             for (Object id : ((Map<?, ?>) get(call(mw, "defs"), "vehicles")).keySet()) {
                 if (id.equals("robot_dog")) continue;
-                vs.add(spawn((String) id, at(-90 + (i % 10) * 20, 25 + (i / 10) * 20), 0));
+                vs.add(spawn((String) id, at(-90 + (i % 10) * 20, i < 100 ? 25 + (i / 10) * 20 : -25 - (i - 100) / 10 * 20), 0));
                 i++;
             }
         });
@@ -499,8 +501,8 @@ public final class MWTest extends JavaPlugin {
         then(50, () -> { Location l = loc(a); check("離陸", l.getY() > y + 8 && (boolean) call(a, "airborne") && l.getZ() > l0.getZ() + 30, l.toVector().subtract(l0.toVector())); look(0f, 0f); swap(); b = call(vehicles, "create", "transport_heli", loc(a).add(0, 0, 90), null, null); });
         then(2, () -> look(loc(b).add(0, 1.5, 0)));
         // 目標はすぐ降下するので毎 tick 視線を合わせる
-        for (int i = 0; i < 30; i++) { int n = i; then(1, () -> { if (!(boolean) call(b, "removed")) look(loc(b).add(0, 1.5, 0)); if (lockAt == 0 && (boolean) call(get(a, "lock"), "locked")) lockAt = n + 1; }); }
-        then(1, () -> { Object lk = get(a, "lock"); check("戦闘機は約0.5秒で捕捉する", lockAt > 0 && lockAt <= 14, lockAt + " tick " + call(lk, "text") + " 目標まで " + loc(a).distance(loc(b))); keys(""); });
+        for (int i = 0; i < 30; i++) { int n = i; then(1, () -> { if (!(boolean) call(b, "removed")) look(loc(b).add(0, 1.5, 0)); if (lockAt == 0 && (boolean) call(get(get(a, "main"), "lock"), "locked")) lockAt = n + 1; }); }
+        then(1, () -> { Object lk = get(get(a, "main"), "lock"); check("戦闘機は約0.5秒で捕捉する", lockAt > 0 && lockAt <= 14, lockAt + " tick " + call(lk, "text") + " 目標まで " + loc(a).distance(loc(b))); keys(""); });
         then(3, () -> { look(0f, 60f); });
         for (int i = 0; i < 12; i++) then(10, () -> { if (!(boolean) call(a, "removed")) getLogger().info("急降下 y=" + loc(a).getY() + " z=" + loc(a).getZ() + " v=" + call(a, "velocity") + " 体=" + get(a, "pitch") + " 実体=" + call(a, "spawned") + " 乗=" + p.isInsideVehicle() + " 視線=" + p.getLocation().getPitch()); });
         then(1, () -> { check("墜落で大破", (boolean) call(a, "removed"), hp(a)); check("墜落後の乗員", !p.isInsideVehicle(), p.getHealth()); clear(); if (p.isDead()) p.spigot().respawn(); });
@@ -544,6 +546,13 @@ public final class MWTest extends JavaPlugin {
     // ---- 個人火器
     Zombie z;
     void guns() {
+        // 連射: 同じ相手へ続けて当てた弾が、直前の被弾の無敵時間で消えない(26.3 から別の変数になった)
+        LivingEntity[] golem = {null}; double[] hp0 = {0};
+        then(3, () -> { golem[0] = w.spawn(at(20, 20), org.bukkit.entity.IronGolem.class, g -> g.setAI(false)); });
+        then(3, () -> hp0[0] = golem[0].getHealth());
+        for (int i = 0; i < 8; i++) then(1, () -> call(ballistics, "damage", golem[0], 5.0, null));
+        then(1, () -> { check("続けて当てた弾がすべて効く", Math.abs(hp0[0] - golem[0].getHealth() - 40) < 0.01, hp0[0] + " -> " + golem[0].getHealth()); hp0[0] = golem[0].getHealth(); for (int i = 0; i < 6; i++) call(ballistics, "damage", golem[0], 4.0, null); });
+        then(1, () -> { check("同時に当たった散弾もすべて効く", Math.abs(hp0[0] - golem[0].getHealth() - 24) < 0.01, hp0[0] + " -> " + golem[0].getHealth()); golem[0].remove(); });
         then(3, () -> { hold("assault_rifle", 1); p.getInventory().addItem((ItemStack) call(items, "create", "rifle_mag")); z = zombie(at(0, 15)); });
         then(5, () -> { look(z.getLocation().add(0, 1.2, 0)); });
         then(1, () -> firing = 1);
@@ -690,7 +699,7 @@ public final class MWTest extends JavaPlugin {
             List<?> arms = (List<?>) call(d, "weapons");
             for (int k = 0; k < arms.size(); k++) {
                 then(2, () -> { h0 = rounds(a); keys(drive.equals("PLANE") ? "w" : ""); firing = 6; });
-                then(8, () -> { double now = rounds(a); Object lk = get(a, "lock"); Object arm = ((List<?>) call(a, "arms")).get((int) get(a, "selected"));
+                then(8, () -> { double now = rounds(a); Object lk = get(get(a, "main"), "lock"); Object arm = ((List<?>) call(a, "arms")).get((int) call(a, "selected"));
                     boolean lock = !"NONE".equals(call(get(arm, "w"), "homing").toString());
                     check("武器 " + id + "/" + call(get(arm, "w"), "id"), now < h0 || lock, h0 + " -> " + now + (lock ? " 誘導" : "")); keys(""); swap(); });
             }
@@ -925,6 +934,9 @@ public final class MWTest extends JavaPlugin {
     }
 
     /** 試合を最後まで早回しして長さを測る。lean: 0=互角 1=青が圧倒 2=赤が圧倒 */
+    private final Map<Object, Integer> hurtSince = new HashMap<>();
+    private final Map<Object, Boolean> wasUp = new HashMap<>();
+    private final List<Integer> fallTimes = new ArrayList<>();
     void longGame(String map, boolean breakthrough, char lean) {
         int[] t0 = {0, 0};
         then(3, () -> {
@@ -941,12 +953,29 @@ public final class MWTest extends JavaPlugin {
             int now = (int) call(mw, "now");
             if (lean != '0' && now % 5 == 0) for (Object f : fighters()) if (f.getClass().getSimpleName().equals("Bot") && alive(f) && get2(f, "side") == side(lean == '1' ? 1 : 0)) { LivingEntity e = (LivingEntity) call(f, "entity"); if (e.getHealth() > 5) e.setHealth(5); }
             if (now % 5 == 0) falls();
+            for (Object f : fighters()) {           // 最初の被弾から倒れるまでの時間
+                if (!f.getClass().getSimpleName().equals("Bot")) continue;
+                boolean up = alive(f) && !(boolean) get2(f, "down");
+                double hp = up ? ((LivingEntity) call(f, "entity")).getHealth() : 0;
+                if (up && hp >= 20) hurtSince.remove(f);
+                else if (up) hurtSince.putIfAbsent(f, now);
+                else if (wasUp.getOrDefault(f, false)) { Integer h = hurtSince.remove(f); fallTimes.add(h == null ? 0 : now - h); }
+                wasUp.put(f, up);
+            }
             if ((now - t0[0]) % 6000 == 0) getLogger().info("MWLONG " + (now - t0[0]) / 1200 + "分 " + get(match, "tickets") + " 区画 " + get(match, "sector") + " 戦死 " + deaths(0) + "/" + deaths(1) + " 拠点 " + ((List<?>) get(match, "flags")).stream().map(g -> String.valueOf(get(g, "owner")).charAt(0)).toList());
+            if ((now - t0[0]) % 6000 == 0) {              // 同じ所に固まっていないか
+                Map<String, Integer> at = new HashMap<>();
+                for (Object f : fighters()) if (f.getClass().getSimpleName().equals("Bot") && alive(f) && get2(f, "vehicle") == null) { Location l = ((Entity) call(f, "entity")).getLocation(); at.merge(String.valueOf(get2(f, "side")).charAt(0) + " " + l.getBlockX() + "," + l.getBlockY() + "," + l.getBlockZ() + " " + get2(f, "state"), 1, Integer::sum); }
+                getLogger().info("MWCROWD " + at.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(8).map(e -> e.getValue() + "人 " + e.getKey()).toList());
+            }
             return get(match, "phase").toString().equals("ENDED");
         }; });
         then(1, () -> {
             double min = ((int) call(mw, "now") - t0[0]) / 1200.0;
             check("試合の長さ " + map + (breakthrough ? " ブレークスルー" : " コンクエスト") + " 片寄り" + lean, min >= 14 && min <= 60.1, String.format("%.1f分 勝者 %s 戦力 %s 区画 %s 戦死 %d/%d", min, get(match, "winner"), get(match, "tickets"), get(match, "sector"), deaths(0), deaths(1)));
+            fallTimes.sort(null);
+            int n = fallTimes.size();
+            if (n > 0) getLogger().info(String.format("MWTTK 倒れた数 %d 即死 %.0f%% 中央値 %.1f秒 25%% %.1f秒 75%% %.1f秒", n, 100.0 * fallTimes.stream().filter(x -> x <= 1).count() / n, fallTimes.get(n / 2) / 20.0, fallTimes.get(n / 4) / 20.0, fallTimes.get(n * 3 / 4) / 20.0));
             fell.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(24).forEach(e -> getLogger().info("MWFALL " + e.getValue() + " " + e.getKey()));
             Bukkit.getServerTickManager().setTickRate(60);
         });
@@ -1033,9 +1062,11 @@ public final class MWTest extends JavaPlugin {
             check("NPC に腕前の差がある", kd.size() == 3, sb);
             check("NPC どうしが戦う", kills > 3, kills + "撃破  青の戦死 " + deaths(0) + " 赤の戦死 " + deaths(1));
             check("拠点が動く", caps > 0 || breakthrough, caps + "制圧");
-            check("戦力が減る", num(((Map<?, ?>) get(match, "tickets")).get(side(0))) < (breakthrough ? 113 : 810) || deaths(0) == 0 || (int) get(match, "sector") > 0, get(match, "tickets"));
+            check("戦力が減る", num(((Map<?, ?>) get(match, "tickets")).get(side(0))) < (breakthrough ? 68 : 810) || deaths(0) == 0 || (int) get(match, "sector") > 0, get(match, "tickets"));
+            if (breakthrough) ((Map<Object, Double>) get(match, "tickets")).merge(side(0), 500.0, Double::sum);      // 残りの試験の間に、戦力切れで終わらないように
             check("処理が遅れない(平均 25ms/tick 未満)", ms < 25, String.format("%.1f", ms));
             check("画面表示", p.getScoreboard().getObjective("mw") != null, "");
+            call(match, "hud", trooper(), (int) call(mw, "now"));      // 情報欄は5tickごとの更新なので、今の状態にそろえてから数える
             List<?> hud = (List<?>) get2(trooper(), "hud");
             getLogger().info("MWHUD " + String.join("|", hud.stream().map(String::valueOf).toList()));
             check("ミニマップに拠点と味方が出る", hud.size() == 15 && hud.get(3).toString().chars().filter(c -> c >= 0xE200 && c < 0xEC00).count() >= 7 + fighters().stream().filter(f -> f != trooper() && alive(f) && get2(f, "side") == get2(trooper(), "side")).count(), hud.size() + "行");
@@ -1125,7 +1156,7 @@ public final class MWTest extends JavaPlugin {
             Object no = key == null ? "無し" : call(match, "ride", trooper(), key);
             Object v = call(vehicles, "riding", p);
             check("車両に乗って出撃", no == null && alive(trooper()) && v != null && get(v, "side") == get2(trooper(), "side"), key + " " + no);
-            check("出撃した車両に選んだ装備が付く", v != null && call(call(v, "def"), "gear").toString().startsWith("armor="), v == null ? "" : call(call(v, "def"), "id") + " " + call(call(v, "def"), "gear"));
+            check("出撃した車両に選んだ装備が付く", v != null && (map.startsWith("ww2_") /* 大戦の車両に付く装備は無い */ || call(call(v, "def"), "gear").toString().startsWith("armor=")), v == null ? "" : call(call(v, "def"), "id") + " " + call(call(v, "def"), "gear"));
             p.closeInventory();
         });
         then(3, () -> { p.setOp(false); chat.clear(); p.performCommand("mw menu"); });
@@ -1296,14 +1327,14 @@ public final class MWTest extends JavaPlugin {
         // 車両の照準器
         then(3, () -> { p.getInventory().clear(); h0 = walk(); a = spawn("m1a2", at(0, 0), 0); p.teleport(at(5, 0)); hold("binoculars", 1); });
         then(5, () -> interact(box(a)));
-        then(12, () -> { check("戦車に乗る", p.isInsideVehicle() && !(boolean) call(a, "sight"), ""); use(); });
-        then(5, () -> check("右クリックで照準器を覗く", (boolean) call(a, "sight") && walk() < h0 * .2 && ((List<?>) call(ballistics, "shots")).isEmpty(), walk()));
+        then(12, () -> { check("戦車に乗る", p.isInsideVehicle() && !(boolean) call(a, "sight", p), ""); use(); });
+        then(5, () -> check("右クリックで照準器を覗く", (boolean) call(a, "sight", p) && walk() < h0 * .2 && ((List<?>) call(ballistics, "shots")).isEmpty(), walk()));
         then(5, () -> { double n = rounds(a); punch(); setf(this, "h0b", n); });
-        then(5, () -> { check("覗いたまま左クリックで撃てる", rounds(a) < h0b && (boolean) call(a, "sight"), h0b + " -> " + rounds(a)); use(); });
-        then(5, () -> check("もう一度で戻る", !(boolean) call(a, "sight") && Math.abs(walk() - h0) < 1e-6, walk()));
+        then(5, () -> { check("覗いたまま左クリックで撃てる", rounds(a) < h0b && (boolean) call(a, "sight", p), h0b + " -> " + rounds(a)); use(); });
+        then(5, () -> check("もう一度で戻る", !(boolean) call(a, "sight", p) && Math.abs(walk() - h0) < 1e-6, walk()));
         then(12, this::use);
-        then(5, () -> { check("また覗ける", (boolean) call(a, "sight"), ""); p.leaveVehicle(); });
-        then(5, () -> { check("降りると拡大が戻る", !(boolean) call(a, "sight") && Math.abs(walk() - h0) < 1e-6, walk()); clear(); });
+        then(5, () -> { check("また覗ける", (boolean) call(a, "sight", p), ""); p.leaveVehicle(); });
+        then(5, () -> { check("降りると拡大が戻る", !(boolean) call(a, "sight", p) && Math.abs(walk() - h0) < 1e-6, walk()); clear(); });
         // 戦車砲の至近弾と、車両で轢く・押し出す
         then(5, () -> { p.teleport(at(40, 0)); z = zombie(at(4, 20)); z2 = zombie(at(0, 26)); Object wp = ((Map<?, ?>) get(call(mw, "defs"), "weapons")).get("tank_cannon");
             for (Entity e : new Entity[]{z, z2}) { ((LivingEntity) e).setAI(false); ((LivingEntity) e).getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).setBaseValue(200); ((LivingEntity) e).setHealth(200); ((LivingEntity) e).getEquipment().setHelmet((ItemStack) call(items, "create", "combat_helmet")); ((LivingEntity) e).getEquipment().setChestplate((ItemStack) call(items, "create", "light_vest")); }
@@ -1869,7 +1900,7 @@ public final class MWTest extends JavaPlugin {
                 for (int i = 0; i < arms.size() && !call(get(arms.get((int) call(a, "selected")), "w"), "id").equals(q[2]); i++) call(a, "cycle", p);
                 b = arms.get((int) call(a, "selected"));
                 h0 = num(get(b, "mag"));
-                call(a, "press", 12);
+                call(a, "press", p, 12);
             });
             then(6, () -> {
                 check(q[0] + " の " + q[1] + " が撃てる", call(get(b, "w"), "id").equals(q[2]) && num(get(b, "mag")) < h0, call(get(b, "w"), "name") + " " + h0 + " -> " + get(b, "mag"));

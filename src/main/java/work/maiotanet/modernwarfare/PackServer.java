@@ -35,6 +35,45 @@ public final class PackServer implements Listener {
     private final Map<UUID, String> hosts = new HashMap<>();
     private byte[] data, sha1;
     private HttpServer http;
+
+    /** アドオンのパック。本体のパックの後に送る */
+    private record Extra(org.bukkit.plugin.Plugin owner, UUID id, byte[] data, byte[] sha1) {
+        String path() { return "/" + HexFormat.of().formatHex(sha1) + ".zip"; }
+    }
+    private volatile java.util.List<Extra> extras = java.util.List.of();
+
+    void add(org.bukkit.plugin.Plugin owner, byte[] zip) {
+        try {
+            byte[] sha = MessageDigest.getInstance("SHA-1").digest(zip);
+            java.util.List<Extra> l = new java.util.ArrayList<>(extras);
+            Extra x = new Extra(owner, UUID.nameUUIDFromBytes(("modernwarfare:" + owner.getName() + l.stream().filter(o -> o.owner == owner).count()).getBytes(StandardCharsets.UTF_8)), zip, sha);
+            l.add(x);
+            extras = java.util.List.copyOf(l);
+            keep(owner.getName() + "-ResourcePack.zip", zip);
+            for (Player p : Bukkit.getOnlinePlayers()) send(p, x);
+        } catch (IOException | NoSuchAlgorithmException e) {
+            plugin.getLogger().log(Level.SEVERE, Lang.t("log.core.pack-prepare-failed"), e);
+        }
+    }
+
+    void remove(org.bukkit.plugin.Plugin owner) {
+        for (Extra x : extras) if (x.owner == owner) for (Player p : Bukkit.getOnlinePlayers()) p.removeResourcePack(x.id);
+        extras = extras.stream().filter(x -> x.owner != owner).toList();
+    }
+
+    private void send(Player p, Extra x) {
+        ConfigurationSection c = plugin.getConfig().getConfigurationSection("resource-pack");
+        if (c == null || !c.getBoolean("send")) return;
+        String url = c.getString("addons." + x.owner.getName(), ""), at = !url.isEmpty() ? url : http == null ? null : base(p);
+        if (at == null) { plugin.getLogger().warning(Lang.t("log.core.pack-addon-no-url", x.owner.getName())); return; }
+        Lang.as(p, () -> p.addResourcePack(x.id, url.isEmpty() ? at + x.path() : url, x.sha1, ChatColor.GREEN + Lang.t("pack.prompt"), c.getBoolean("required")));
+    }
+
+    /** 手動配布・外部公開用の写し */
+    private void keep(String name, byte[] data) throws IOException {
+        Path out = plugin.getDataFolder().toPath().resolve(name);
+        if (!Files.exists(out) || Files.size(out) != data.length || !java.util.Arrays.equals(Files.readAllBytes(out), data)) Files.write(out, data);
+    }
     private ExecutorService pool;
 
     PackServer(ModernWarfarePlugin plugin) { this.plugin = plugin; }
@@ -44,8 +83,7 @@ public final class PackServer implements Listener {
             if (in == null) { plugin.getLogger().severe(Lang.t("log.core.pack-missing")); return; }
             data = in.readAllBytes();
             sha1 = MessageDigest.getInstance("SHA-1").digest(data);
-            Path out = plugin.getDataFolder().toPath().resolve(NAME);       // 手動配布・外部公開用の写し
-            if (!Files.exists(out) || Files.size(out) != data.length || !java.util.Arrays.equals(Files.readAllBytes(out), data)) Files.write(out, data);
+            keep(NAME, data);
         } catch (IOException | NoSuchAlgorithmException e) {
             plugin.getLogger().log(Level.SEVERE, Lang.t("log.core.pack-prepare-failed"), e);
             return;
@@ -62,7 +100,9 @@ public final class PackServer implements Listener {
             http.setExecutor(pool);
             http.createContext("/", x -> {
                 try (x) {
-                    if (!x.getRequestURI().getPath().equals(path())) { x.sendResponseHeaders(404, -1); return; }
+                    String want = x.getRequestURI().getPath();
+                    byte[] data = want.equals(path()) ? this.data : extras.stream().filter(o -> o.path().equals(want)).map(Extra::data).findFirst().orElse(null);
+                    if (data == null) { x.sendResponseHeaders(404, -1); return; }
                     x.getResponseHeaders().set("Content-Type", "application/zip");
                     boolean head = x.getRequestMethod().equals("HEAD");
                     x.sendResponseHeaders(200, head ? -1 : data.length);
@@ -96,6 +136,7 @@ public final class PackServer implements Listener {
         ConfigurationSection c = plugin.getConfig().getConfigurationSection("resource-pack");
         UUID id = UUID.nameUUIDFromBytes("modernwarfare".getBytes(StandardCharsets.UTF_8));
         Lang.as(p, () -> p.addResourcePack(id, url, sha1, ChatColor.GREEN + Lang.t("pack.prompt"), c.getBoolean("required")));
+        for (Extra x : extras) send(p, x);
         return true;
     }
 
@@ -104,12 +145,18 @@ public final class PackServer implements Listener {
         if (c == null || !c.getBoolean("send")) return null;
         String url = c.getString("url", "");
         if (!url.isEmpty()) return url;
-        if (http == null) return null;
+        String at = http == null ? null : base(p);
+        return at == null ? null : at + path();
+    }
+
+    /** 同梱の配布サーバーの、この人から見たアドレス */
+    private String base(Player p) {
+        ConfigurationSection c = plugin.getConfig().getConfigurationSection("resource-pack");
         String host = c.getString("builtin.public-host", "");
         if (host.isEmpty()) host = hostOnly(hosts.get(p.getUniqueId()));
         if (host.isEmpty()) host = p.getAddress() != null && p.getAddress().getAddress().isLoopbackAddress() ? "127.0.0.1" : Bukkit.getIp();
         if (host.isEmpty()) { plugin.getLogger().warning(Lang.t("log.core.pack-no-address")); return null; }
-        return "http://" + host + ":" + http.getAddress().getPort() + path();
+        return "http://" + host + ":" + http.getAddress().getPort();
     }
 
     /** 接続時のアドレス "host:port" からポートと余分な印を除く */

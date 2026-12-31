@@ -32,20 +32,20 @@ final class Metro extends Plan {
     Metro(MapDef d) { super(d, 40, "stone", 81001); }
 
     // ---- 地形 ----
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66, a = Math.max(Math.abs(x) - 350, Math.abs(z) - 340);
         if (a > 0) h += Math.min(26, a * 0.3) * (0.6 + 0.4 * fbm(x, z, 50, 3, 5));
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         s.sub = Pal.of("stone");
         if (Math.abs(x) <= 312 && Math.abs(z) <= 312 && h == 66) s.top = Pal.pick(PAVE, x, 0, z);
         else { s.top = Pal.of("grass_block"); s.sub = Pal.of("dirt"); if (Pal.hash(x, 2, z) % 100 < 20) s.deco = Pal.of("short_grass"); }
     }
 
     // ---- 組み立て ----
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 66, 66, 66, 66, 66, 66);
         roads();
         for (int s : new int[]{-1, 1}) {

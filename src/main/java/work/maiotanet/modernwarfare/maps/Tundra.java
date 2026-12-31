@@ -34,7 +34,7 @@ final class Tundra extends Plan {
     private static double lake(int x, int z) { return Math.hypot(x / 108.0, (z - 160) / 76.0) + 0.09 * noise(x / 23.0, z / 23.0, 5); }
     private static double pond(int x, int z) { return Math.hypot((Math.abs(x) - 236) / 34.0, (z + 196 * Math.signum(x)) / 26.0) + 0.1 * noise(x / 11.0, z / 11.0, 6); }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66 + fbm(x, z, 80, 3, 11) * 2.4, az = Math.abs(z), ax = Math.abs(x);
         h += ease((az - 318) / 80) * (10 + 40 * ridge(x, z, 90, 4, 13)) + ease((ax - 372) / 60) * 24;
         h += 6 * bump(x, z, -232, -240, 50, 40) + 6 * bump(x, z, 232, 240, 50, 40) + 5 * bump(x, z, -240, 236, 46, 40) + 5 * bump(x, z, 240, -236, 46, 40);
@@ -44,7 +44,7 @@ final class Tundra extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 1000;
         double n = noise(x / 26.0, z / 26.0, 41) + noise(x / 7.0, z / 7.0, 42) * 0.4;
         s.sub = Pal.of("dirt");
@@ -58,7 +58,7 @@ final class Tundra extends Plan {
         if (r < 9) s.deco = Pal.of("short_dry_grass"); else if (r < 11) s.deco = Pal.of("dead_bush");
     }
 
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 66, 66, 66, 66, 66, ICEY);
         flat(0, -222, 200, 16, 66, 20);
         roads();

@@ -9,21 +9,24 @@ public final class Maps {
     private Maps() {}
 
     /** 本拠地がある辺。rot は西側の配置図を時計回りに何回 90 度まわすか */
-    enum Edge {
+    public enum Edge {
         WEST(0), NORTH(1), EAST(2), SOUTH(3);
         final int rot;
         Edge(int rot) { this.rot = rot; }
         /** v=辺から内側への距離、u=辺に沿った位置 */
-        int x(int v, int u) { int a = v - HALF; return switch (rot) { case 0 -> a; case 1 -> -u; case 2 -> -a; default -> u; }; }
-        int z(int v, int u) { int a = v - HALF; return switch (rot) { case 0 -> u; case 1 -> a; case 2 -> -u; default -> -a; }; }
-        float inward() { return wrap(-90 + rot * 90); }
-        float along() { return wrap(rot * 90); }
+        public int x(int v, int u) { int a = v - HALF; return switch (rot) { case 0 -> a; case 1 -> -u; case 2 -> -a; default -> u; }; }
+        public int z(int v, int u) { int a = v - HALF; return switch (rot) { case 0 -> u; case 1 -> a; case 2 -> -u; default -> -a; }; }
+        public float inward() { return wrap(-90 + rot * 90); }
+        public float along() { return wrap(rot * 90); }
         private static float wrap(int y) { return y > 180 ? y - 360 : y; }
     }
 
-    static final int HALF = 320;
+    public static final int HALF = 320;
     /** 地図1枚の登録: 定義・配置計画の作り方・気候(草や葉の色) */
-    record Entry(MapDef def, Function<MapDef, Plan> plan, String biome) {}
+    public record Entry(MapDef def, Function<MapDef, Plan> plan, String biome, int chart) {
+        /** 絵の番号は並び順 */
+        public Entry(MapDef def, Function<MapDef, Plan> plan, String biome) { this(def, plan, biome, -1); }
+    }
 
     /** 並び順は tools/extras.py の CHARTS と同じにする。最大 27 枚(開催画面の枠の数) */
     private static final List<Entry> ENTRIES = List.of(
@@ -47,25 +50,51 @@ public final class Maps {
             new Entry(Harbor.def(), Harbor::new, "beach"),
             new Entry(Airport.def(), Airport::new, "sunflower_plains"),
             new Entry(Dam.def(), Dam::new, "meadow"));
-    private static final List<MapDef> ALL = ENTRIES.stream().map(Entry::def).toList();
+    /** アドオンが足した地図。生成の処理は別のスレッドからも読むので、変えるときは丸ごと入れ替える */
+    private static volatile List<Entry> extra = List.of();
+    private static volatile List<MapDef> all = ENTRIES.stream().map(Entry::def).toList();
 
-    static Entry entry(String id) {
+    public static Entry entry(String id) {
         for (Entry e : ENTRIES) if (e.def().id().equals(id)) return e;
+        for (Entry e : extra) if (e.def().id().equals(id)) return e;
         throw new IllegalArgumentException(id);
     }
 
-    public static List<MapDef> all() { return ALL; }
+    /** アドオンの地図を足す。サーバーでは ContentRegistry#map を使う(この口は検査用) */
+    public static void register(Entry e) {
+        if (get(e.def().id()) != null) throw new IllegalArgumentException("duplicate map: " + e.def().id());
+        List<Entry> l = new ArrayList<>(extra);
+        l.add(e);
+        extra(l);
+    }
+
+    /** アドオンの地図を丸ごと入れ替える */
+    public static void extra(List<Entry> l) {
+        extra = List.copyOf(l);
+        all = java.util.stream.Stream.concat(ENTRIES.stream(), extra.stream()).map(Entry::def).toList();
+    }
+
+    /** 地図の絵の番号(リソースパックの字)。アドオンは 32〜63 を使う */
+    public static int chart(MapDef d) {
+        int c = entry(d.id()).chart();
+        return c >= 0 ? c : all.indexOf(d);
+    }
+
+    /** 同梱の地図の数。all() の先頭から並ぶ */
+    public static int builtin() { return ENTRIES.size(); }
+
+    public static List<MapDef> all() { return all; }
 
     public static MapDef get(String id) {
-        for (MapDef m : ALL) if (m.id().equals(id)) return m;
+        for (MapDef m : all) if (m.id().equals(id)) return m;
         return null;
     }
 
-    static MapDef.Flag flag(String k, String n, int x, int z, int r) { return new MapDef.Flag(k, n, x, z, r); }
+    public static MapDef.Flag flag(String k, String n, int x, int z, int r) { return new MapDef.Flag(k, n, x, z, r); }
 
     /** 旗は A〜G の順。青軍側から 第1区画=A・B 第2区画=F・C・G 第3区画=D・E。
      * d0=第1区画の防衛側、a1/d1=第2区画の攻撃側と防衛側、a2=第3区画の攻撃側の出撃地点。残りは両軍の本拠地 */
-    static MapDef def(String id, String name, String desc, List<MapDef.Flag> f, Edge b, Edge r, MapDef.Base d0, MapDef.Base a1, MapDef.Base d1,
+    public static MapDef def(String id, String name, String desc, List<MapDef.Flag> f, Edge b, Edge r, MapDef.Base d0, MapDef.Base a1, MapDef.Base d1,
             MapDef.Base a2, String s0, String s1, String s2, long time, boolean storm, String icon) {
         MapDef.Base blue = base(b), red = base(r);
         List<MapDef.Pad> pads = new ArrayList<>();

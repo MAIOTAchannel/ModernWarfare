@@ -30,7 +30,7 @@ final class Taiga extends Plan {
 
     private static double river(int x) { return 40 + 12 * Math.sin(x / 68.0) + 5 * noise(x / 31.0, 3, 7); }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66.4 + fbm(x, z, 72, 3, 17) * 4.5, ax = Math.abs(x), az = Math.abs(z);
         h += ease((ax - 300) / 80) * (14 + 30 * ridge(x, z, 90, 3, 19)) + ease((az - 372) / 60) * 20;
         h += 7 * bump(x, z, -80, -200, 44, 34) + 7 * bump(x, z, 80, 204, 44, 34) + 8 * bump(x, z, 88, -70, 40, 32) + 7 * bump(x, z, -96, 130, 34, 34) + 10 * bump(x, z, 262, 120, 44, 50) + 10 * bump(x, z, -262, -126, 44, 50);
@@ -40,7 +40,7 @@ final class Taiga extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 100;
         double n = noise(x / 22.0, z / 22.0, 41) + noise(x / 6.0, z / 6.0, 42) * 0.4;
         s.sub = Pal.of("dirt");
@@ -50,7 +50,7 @@ final class Taiga extends Plan {
         if (r < 24) s.deco = Pal.of("fern"); else if (r < 34) s.deco = Pal.of("short_grass"); else if (r < 37) s.deco = Pal.of("large_fern[half=lower]"); else if (r < 39) s.deco = Pal.of("sweet_berry_bush[age=2]"); else if (r < 40) s.deco = Pal.of("brown_mushroom");
     }
 
-    @Override void build() {
+    @Override public void build() {
         prepare(67, 67, 67, 67, 66, 66, 75, 67, 66);
         flat(-192, -8, 34, 30, 67, 12);
         flat(0, -12, 46, 30, 66, 8);

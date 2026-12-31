@@ -87,7 +87,7 @@ public final class Ballistics implements Listener {
         }
 
         void tick() {
-            if (++age > w.life()) { if (w.explosion() > 0) impact(pos.clone(), null, null); dead = true; return; }
+            if (++age > w.life()) { if (w.explosion() > 0) impact(pos.clone(), null); dead = true; return; }
             steer();
             double len = vel.length();
             if (len < 1e-4) { vel.setY(vel.getY() - w.gravity()); return; }
@@ -98,11 +98,11 @@ public final class Ballistics implements Listener {
             Vector stop = h == null ? end : h.point;
             effects(dir, pos.distance(stop));
             if (h != null) {
-                impact(stop, h.entity, h.vehicle);
+                impact(stop, h);
                 dead = true;
                 return;
             }
-            if (w.airburst() > 0 && nearAirTarget(end)) { impact(end, null, null); dead = true; return; }
+            if (w.airburst() > 0 && nearAirTarget(end)) { impact(end, null); dead = true; return; }
             pos.copy(end);
             vel.setY(vel.getY() - w.gravity());
             if (display != null) place(display, pos, dir, w.modelScale());
@@ -161,17 +161,18 @@ public final class Ballistics implements Listener {
             }
         }
 
-        private void impact(Vector at, LivingEntity e, Vehicle v) {
+        private void impact(Vector at, Hit h) {
             java.util.function.Supplier<String> before = cause;
             cause = w::name;
-            try { strike(at, e, v); } finally { cause = before; }
+            try { strike(at, h == null ? null : h.entity, h == null ? null : h.vehicle, h); } finally { cause = before; }
         }
 
-        private void strike(Vector at, LivingEntity e, Vehicle v) {
+        private void strike(Vector at, LivingEntity e, Vehicle v, Hit h) {
             Location l = at.toLocation(world);
             if (v != null) v.damage(w.vehicle(), shooter, at);
             boolean heavy = w.explosion() >= 3.5;           // 戦車砲・榴弾・大型の誘導弾は、歩兵にはほぼ致命傷になる
-            if (e != null) hurt(e, at, w, shooter, heavy ? 5 : 1);
+            if (e != null && h.crew) hurt(e, at, w, shooter, heavy ? 5 : 1, h.head);
+            else if (e != null) hurt(e, at, w, shooter, heavy ? 5 : 1);
             if (w.explosion() > 0) {
                 double was = blast;
                 blast = heavy ? 1.8 : 1;
@@ -185,7 +186,10 @@ public final class Ballistics implements Listener {
         }
     }
 
-    record Hit(Vector point, LivingEntity entity, Vehicle vehicle) {}
+    /** crew=銃座から身を出している人に当たった。head はそのとき頭だったか */
+    record Hit(Vector point, LivingEntity entity, Vehicle vehicle, boolean crew, boolean head) {
+        Hit(Vector point, LivingEntity entity, Vehicle vehicle) { this(point, entity, vehicle, false, false); }
+    }
 
     private final ModernWarfarePlugin plugin;
     private final List<Shot> shots = new ArrayList<>(), pending = new ArrayList<>();
@@ -198,8 +202,11 @@ public final class Ballistics implements Listener {
 
     static double sq(double d) { return d * d; }
 
+    static boolean finite(Vector v) { return Double.isFinite(v.getX()) && Double.isFinite(v.getY()) && Double.isFinite(v.getZ()); }
+
     /** 弾を撃つ。dir は正規化済み。散布と散弾はここで処理する */
     public void fire(Location from, Vector dir, Defs.Weapon w, double spreadFactor, Entity shooter, UUID owner, Vehicle vehicle, Target target) {
+        if (!finite(from.toVector()) || !finite(dir)) return;           // 壊れた向きの1発で、ほかの弾の処理まで止めない
         for (int i = 0; i < w.pellets(); i++) {
             Vector d = dir.clone();
             double s = Math.toRadians(w.spread() * spreadFactor);
@@ -293,17 +300,30 @@ public final class Ballistics implements Listener {
                 best = d;
                 hit = new Hit(pos.clone().add(dir.clone().multiply(d)), null, v);
             }
+            if (!v.stationed() || v.center().distanceSquared(pos) > sq(best + v.def().len() + 4)) continue;
+            // 身を出している射手。弾は車体の箱の内側にいても当たる。砲弾は手前の車体が先に受ける
+            double reach = hit != null && hit.vehicle == v && s.w.model() == null ? best + v.def().len() : best;       // 1tick 分の移動が車体の中で終わっても、その先の射手まで調べる
+            Vehicle.Struck c = v.strike(pos, dir, reach, x -> target(x, s));
+            if (c != null && (c.distance() < best || hit != null && hit.vehicle == v)) {
+                best = Math.min(best, c.distance());
+                hit = new Hit(pos.clone().add(dir.clone().multiply(c.distance())), c.entity(), null, true, c.head());
+            }
         }
         return hit;
     }
 
     private boolean hittable(Entity x, Shot s) {
+        if (!target(x, s)) return false;
+        Vehicle v = plugin.vehicles().riding(x);
+        if (v != null) return v != s.from && !v.def().enclosed() && !v.exposed(v.seat(x));          // 身を出している人は、席の位置で別に調べる
+        return !(plugin.game().fighter(x) instanceof Bot b) || b.vehicle == null || b.seat == 0 && b.vehicle != s.from;
+    }
+
+    /** 弾が当たってよい相手か(乗っている場所は見ない) */
+    private boolean target(Entity x, Shot s) {
         if (!(x instanceof LivingEntity le) || x instanceof ArmorStand || x == s.shooter || le.isDead() || le.getScoreboardTags().contains("mw_corpse")) return false;
         if (x instanceof Player p && p.getGameMode() == GameMode.SPECTATOR) return false;
-        if (s.shooter != null && plugin.game().allied(s.shooter, x)) return false;      // 対戦の味方には当たらず通り抜ける
-        Vehicle v = plugin.vehicles().riding(x);
-        if (v != null) return v != s.from && !v.def().enclosed();
-        return true;
+        return s.shooter == null || !plugin.game().allied(s.shooter, x);                // 対戦の味方には当たらず通り抜ける
     }
 
     /** 大口径の砲弾の爆風は、歩兵への威力を上げる */
@@ -313,7 +333,10 @@ public final class Ballistics implements Listener {
     }
 
     void hurt(LivingEntity e, Vector at, Defs.Weapon w, Entity shooter, double times) {
-        boolean head = at.getY() >= e.getEyeLocation().getY() - e.getHeight() * 0.1;
+        hurt(e, at, w, shooter, times, at.getY() >= e.getEyeLocation().getY() - e.getHeight() * 0.1);
+    }
+
+    private void hurt(LivingEntity e, Vector at, Defs.Weapon w, Entity shooter, double times, boolean head) {
         double dmg = w.damage() * times * (head ? 1.8 : 1) * plugin.items().bulletFactor(e, head);
         damage(e, dmg, shooter);
         if (w.burn() > 0) e.setFireTicks(Math.max(e.getFireTicks(), w.burn()));
@@ -332,7 +355,7 @@ public final class Ballistics implements Listener {
         DamageSource.Builder b = DamageSource.builder(e instanceof Enderman ? DamageType.MOB_ATTACK : DamageType.ARROW)      // エンダーマンは飛び道具を無効化する
                 ;
         if (shooter != null && shooter.isValid()) b.withCausingEntity(shooter).withDirectEntity(shooter);
-        e.setNoDamageTicks(0);      // 連射が無敵時間で消えないようにする
+        Nms.vulnerable(e);          // 連射が無敵時間で消えないようにする
         boolean prev = shooting;
         Entity before = culprit;
         shooting = true;

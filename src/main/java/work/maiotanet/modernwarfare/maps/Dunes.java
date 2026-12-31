@@ -32,7 +32,7 @@ final class Dunes extends Plan {
         return u - Math.floor(u);
     }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double t = phase(x, z), wave = t < 0.68 ? ease(t / 0.68) : 1 - ease((t - 0.68) / 0.32);
         double amp = 12.5 * Math.clamp(0.65 + 0.9 * noise(x / 120.0, z / 120.0, 5), 0.1, 1);
         double h = 65 + fbm(x, z, 70, 2, 6) * 2 + amp * wave + 2.5 * Math.max(0, noise(x / 24.0, z / 24.0, 7));
@@ -40,7 +40,7 @@ final class Dunes extends Plan {
         return h + 30 * ease(edge / 90) * (0.6 + 0.4 * ridge(x, z, 90, 3, 8));
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 1000;
         double t = phase(x, z), n = noise(x / 30.0, z / 30.0, 41) + 0.35 * noise(x / 7.0, z / 7.0, 42) + (r % 100 - 50) / 300.0;
         s.sub = Pal.of("sandstone");
@@ -54,7 +54,7 @@ final class Dunes extends Plan {
     }
 
     // ---- 組み立て ----
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 66, 66, 66, 66, 66, 66);
         for (MapDef.Flag f : def.flags()) flat(f.x(), f.z(), 30, 30, 66, 30);
         roads();

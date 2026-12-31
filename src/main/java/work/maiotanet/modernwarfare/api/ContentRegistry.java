@@ -2,7 +2,11 @@ package work.maiotanet.modernwarfare.api;
 
 import org.bukkit.configuration.ConfigurationSection;
 
+import work.maiotanet.modernwarfare.maps.MapDef;
+import work.maiotanet.modernwarfare.maps.Plan;
+
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * 兵器や訳を登録する窓口。{@link ModernWarfareApi#register} の中でだけ使う。
@@ -32,6 +36,28 @@ public interface ContentRegistry {
 
     /** attachments.yml の書式。 / attachments.yml format. */
     void attachment(String id, ConfigurationSection data);
+
+    /**
+     * 自分で作ったモデルの情報。同梱の models.json と同じ書式で、書いた ID の銃と車両は {@code base-model} が要らなくなる。
+     * 見た目は {@link #resourcePack} に {@code modernwarfare} の名前空間で入れる。
+     * <p>Your own model data, in the format of the bundled models.json. Guns and vehicles listed here need no
+     * {@code base-model}; put their item models under the {@code modernwarfare} namespace of your pack.
+     */
+    void models(String json);
+
+    /**
+     * 参加者へ追加で送るリソースパック(zip の中身)。本体のパックの後に重ねる。
+     * <p>An extra resource pack (zip bytes), sent after the main one and stacked on top of it.
+     */
+    void resourcePack(byte[] zip);
+
+    /**
+     * 対戦の地図を足す。作り方は本体の maps の地図と同じで、Plan を継いで書く。
+     * rules の項目: chart(地図の絵の番号 32〜63。必須)、biome、era、blue / red(id, skin, vehicles, arms, items)、depots。
+     * <p>Adds a match map. rules: chart (glyph number 32-63, required), biome, era, blue / red
+     * (id, skin, vehicles, arms, items) and depots.
+     */
+    void map(MapDef def, Function<MapDef, Plan> plan, ConfigurationSection rules);
 
     /**
      * 訳を足す。同じ鍵が ModernWarfare の言語ファイルにあれば、そちらが優先される。

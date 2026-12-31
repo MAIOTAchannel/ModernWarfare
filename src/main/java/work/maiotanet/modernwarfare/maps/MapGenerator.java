@@ -36,6 +36,9 @@ public final class MapGenerator extends ChunkGenerator {
         }
     }
 
+    /** 登録が外れた地図の配置計画を捨てる */
+    public static void forget(String id) { synchronized (PLANS) { PLANS.remove(id); } }
+
     /** 歩ける地面の y(その上が空気)。建物内は1階の床、橋は橋の上、トンネルは中の床。水面では水の y。壁の中では屋根など最初に立てる所 */
     public int surfaceY(int x, int z) {
         if (!Plan.in(x, z)) return Math.max(plan.sea, plan.y(x, z));

@@ -32,7 +32,7 @@ final class Steppe extends Plan {
     private static double river(double z) { return 74 + 7 * Math.sin(z / 60); }
     private static double balka(double z) { return -river(z); }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 66.6 + fbm(x, z, 105, 2, 11) * 3.6 + fbm(x, z, 34, 2, 15) * 1.8;
         double out = Math.max(Math.abs(x), Math.abs(z)), dr = Math.abs(x - river(z)), db = Math.abs(x - balka(z)), rail = Math.abs(z - (RAIL1 + RAIL2) / 2.0);
         if (out > 325) h += ease((out - 325) / 120) * (6 + 16 * ridge(x, z, 190, 3, 19)) * ease((dr - 14) / 70) * ease((rail - 9) / 50);
@@ -49,7 +49,7 @@ final class Steppe extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         double n = noise(x / 14.0, z / 14.0, 31);
         int r = Pal.hash(x, 9, z) % 100;
         s.sub = Pal.of("dirt");
@@ -64,7 +64,7 @@ final class Steppe extends Plan {
             NORTH = {-266, -40, -226, -60, -204, -116, -180, -152, -120, -152, -86, -164, -76, -192, -58, -204, 32, -204, 64, -180, 116, -164, 180, -166, 206, -120, 226, -60, 266, -40},
             SOUTH = {-266, 40, -226, 60, -208, 100, -180, 114, -110, 114, -84, 118, -70, 134, -70, 180, -58, 204, 32, 204, 52, 184, 52, 134, 64, 116, 110, 114, 180, 114, 208, 100, 226, 60, 266, 40};
 
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 66, 66, 66, 72, 66, 66);
         flat(-150, 134, 48, 32, 66, 14); flat(150, 138, 50, 36, 66, 14); flat(0, -4, 44, 40, 66, 12); flat(0, 190, 48, 26, 66, 12); flat(0, -190, 48, 26, 66, 12);
         road(MAIN, 7, CENTER); road(MAIN, 7, NORTH); road(MAIN, 7, SOUTH);

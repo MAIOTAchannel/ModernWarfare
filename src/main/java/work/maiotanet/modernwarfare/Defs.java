@@ -57,8 +57,17 @@ public final class Defs {
         double interval() { return 1200 / rpm; }
     }
 
-    /** モデルの1パーツ。座標は前=-Z 右=+X (m) */
-    public record Part(String name, String role, String parent, Vector pivot, List<Vector> muzzles, char axis, String model, double scale) {}
+    /** モデルの1パーツ。座標は前=-Z 右=+X (m)。station=動かす銃座の番号(0=操縦手)  crew=銃座から身を出す人の大きさ(人でなければ 0) */
+    public record Part(String name, String role, String parent, Vector pivot, List<Vector> muzzles, char axis, String model, double scale, int station, double crew) {}
+
+    /** 銃座。facing=正面の方位(車体や砲塔から見て右が正)  lo〜hi=そこから振れる範囲  exposed=体を外に出して撃つ */
+    public record Station(String key, List<Weapon> weapons, float facing, float lo, float hi, double pitchMin, double pitchMax, double turret, boolean exposed) {
+        String name() { return Lang.t("station." + key); }
+    }
+
+    /** 本体にある銃座の名前(station.*) */
+    static final List<String> STATIONS = List.of("commander", "loader", "gunner", "hull_mg", "rear_mg", "left_mg", "right_mg", "front_mg", "nose", "dorsal", "ventral", "tail",
+            "waist_left", "waist_right", "sponson_left", "sponson_right", "aa_mg");
 
     public record ModelInfo(String id, String kind, String group, double seat, double scale, double muzzle, double sight, List<Part> parts,
                             Set<String> mounts) {
@@ -66,7 +75,7 @@ public final class Defs {
         ModelInfo scaled(double k) {
             if (k == 1) return this;
             return new ModelInfo(id, kind, group, seat * k, scale, muzzle, sight, parts.stream().map(p -> new Part(p.name, p.role, p.parent, p.pivot.clone().multiply(k),
-                    p.muzzles.stream().map(m -> m.clone().multiply(k)).toList(), p.axis, p.model, p.scale * k)).toList(), mounts);
+                    p.muzzles.stream().map(m -> m.clone().multiply(k)).toList(), p.axis, p.model, p.scale * k, p.station, p.crew * k)).toList(), mounts);
         }
     }
 
@@ -74,7 +83,7 @@ public final class Defs {
                              double turn, double turret, double pitchMin, double pitchMax, double elevate, int seats, boolean enclosed,
                              boolean remote, boolean traverseBody, boolean intercept, double range, double recon, double len, double wid,
                              double hei, List<Weapon> weapons, List<Vector> muzzles, List<Vector> pods, ModelInfo model,
-                             String gear, double regen, double aps) {
+                             String gear, double regen, double aps, List<Station> stations, float lo, float hi, boolean prop, String era) {
         @Override public String name() { return Lang.or("item." + id + ".name", name); }
         boolean flies() { return drive == Drive.HELI || drive == Drive.QUAD || drive == Drive.PLANE; }
         boolean ground() { return drive == Drive.TRACKED || drive == Drive.WHEELED; }
@@ -175,10 +184,11 @@ public final class Defs {
             if (p.size() < 2) p = List.of(-90.0, 90.0);
             vehicles.put(id, new VehicleDef(id, s.getString("name", id), drive,
                     s.getDouble("health", 100), s.getDouble("armor"), s.getDouble("speed"), s.getDouble("climb", 0.4), s.getDouble("stall", 0.5),
-                    s.getDouble("turn", 4), s.getDouble("turret", 6), p.get(0), p.get(1), s.getDouble("elevate"), s.getInt("seats"),
+                    s.getDouble("turn", 4), s.getDouble("turret", 6), p.get(0), p.get(1), s.getDouble("elevate"), Math.max(s.getInt("seats"), s.getMapList("stations").isEmpty() ? 0 : s.getMapList("stations").size() + 1),
                     s.getBoolean("enclosed"), s.getBoolean("remote"), s.getBoolean("traverse-body"), s.getBoolean("intercept"),
                     s.getDouble("range", 32), s.getDouble("recon"), hb.get(0) * k, hb.get(1) * k, hb.get(2) * k, List.copyOf(ws),
-                    scale(vectors(s.getList("muzzles")), k), scale(vectors(s.getList("pods")), k), mi, "", 0, 0));
+                    scale(vectors(s.getList("muzzles")), k), scale(vectors(s.getList("pods")), k), mi, "", 0, 0,
+                    stations(id, s, mi), arc(s.getDoubleList("arc"), 0), arc(s.getDoubleList("arc"), 1), "prop".equals(s.getString("engine")), s.getString("era", "")));
             String cat = mi.group();
             items.put(id, new ItemDef(id, s.getString("name", id), "vehicle", cat, 1, 1, cost(s, id), s));
         }
@@ -213,6 +223,30 @@ public final class Defs {
             if (models.containsKey(id)) items.put(id, new ItemDef(id, s.getString("name", id), "gun", "guns", 1, 1, cost(s, id), s));
             else plugin.getLogger().warning(Lang.t("log.core.gun-no-model", id));
         }
+    }
+
+    private static float arc(List<Double> l, int i) { return l.size() < 2 ? i == 0 ? -180 : 180 : (float) (i == 0 ? Math.max(-180, l.get(0)) : Math.min(180, l.get(1))); }
+
+    /** 銃座。動かす部品がモデルに無いものは、番号がずれないよう武器を外して席だけ残す */
+    private List<Station> stations(String id, ConfigurationSection s, ModelInfo mi) {
+        List<Station> out = new ArrayList<>();
+        for (Map<?, ?> m : s.getMapList("stations")) {
+            ConfigurationSection o = new YamlConfiguration().createSection("s", m);
+            int n = out.size() + 1;
+            List<Weapon> ws = new ArrayList<>();
+            boolean gun = mi.parts().stream().anyMatch(p -> p.station() == n && !p.muzzles().isEmpty());
+            if (!gun) plugin.getLogger().warning(Lang.t("log.core.station-no-part", id, n));
+            else for (String w : o.getStringList("weapons")) {
+                if (weapons.containsKey(w)) ws.add(weapons.get(w));
+                else plugin.getLogger().warning(Lang.t("log.core.vehicle-bad-weapon", id, w));
+            }
+            List<Double> p = o.getDoubleList("pitch");
+            if (p.size() < 2) p = List.of(-10.0, 45.0);
+            String key = o.getString("key", "gunner");
+            out.add(new Station(STATIONS.contains(key) ? key : "gunner", List.copyOf(ws), (float) o.getDouble("facing"), arc(o.getDoubleList("arc"), 0), arc(o.getDoubleList("arc"), 1),
+                    p.get(0), p.get(1), o.getDouble("turret", 8), o.getBoolean("exposed")));
+        }
+        return List.copyOf(out);
     }
 
     /** 部品を反映した銃の性能。att は「slot=id,…」 */
@@ -258,6 +292,7 @@ public final class Defs {
         ConfigurationSection s = g.data();
         List<String> cls = s.getStringList("classes"), types = s.getStringList("types"), pri = s.getStringList("primary"), has = s.getStringList("has");
         ItemDef it = items.get(d.id());
+        if (!d.era().equals(s.getString("era", ""))) return false;            // 時代の違う装備は積めない
         if (d.drive() == Drive.DOG || !cls.isEmpty() && !cls.contains(it == null ? "other" : it.data().getString("class", "other"))) return false;
         if (!types.isEmpty() && !types.contains(d.drive().name().toLowerCase())) return false;
         if (!pri.isEmpty() && (d.weapons().isEmpty() || !pri.contains(kind(d.weapons().getFirst())))) return false;
@@ -322,7 +357,7 @@ public final class Defs {
         return new VehicleDef(d.id(), d.name, d.drive(), Math.round(d.health() * r.applyAsDouble("health")), d.armor() * r.applyAsDouble("armor"), d.speed() * r.applyAsDouble("speed"),
                 d.climb() * r.applyAsDouble("climb"), d.stall() * r.applyAsDouble("stall"), d.turn() * r.applyAsDouble("turn"), d.turret() * r.applyAsDouble("turret"),
                 d.pitchMin(), d.pitchMax(), d.elevate(), d.seats(), d.enclosed(), d.remote(), d.traverseBody(), d.intercept(), d.range(), recon, d.len(), d.wid(), d.hei(),
-                List.copyOf(ws), d.muzzles(), d.pods(), d.model(), gear, regen, aps);
+                List.copyOf(ws), d.muzzles(), d.pods(), d.model(), gear, regen, aps, d.stations(), d.lo(), d.hi(), d.prop(), d.era());
     }
 
     private static Weapon tune(Weapon w, Gear gear) {
@@ -417,24 +452,28 @@ public final class Defs {
 
     private void loadModels() {
         try (Reader r = new InputStreamReader(plugin.getResource("models.json"), StandardCharsets.UTF_8)) {
-            JsonObject root = new Gson().fromJson(r, JsonObject.class);
-            for (Map.Entry<String, JsonElement> e : root.entrySet()) {
-                JsonObject o = e.getValue().getAsJsonObject();
-                List<Part> parts = new ArrayList<>();
-                if (o.has("parts")) for (JsonElement pe : o.getAsJsonArray("parts")) {
-                    JsonObject p = pe.getAsJsonObject();
-                    List<Vector> mz = new ArrayList<>();
-                    if (p.has("muzzle")) for (JsonElement m : p.getAsJsonArray("muzzle")) mz.add(vec(m.getAsJsonArray()));
-                    parts.add(new Part(p.get("name").getAsString(), p.get("role").getAsString(), p.has("parent") ? p.get("parent").getAsString() : null,
-                            vec(p.getAsJsonArray("pivot")), List.copyOf(mz), p.has("axis") ? p.get("axis").getAsString().charAt(0) : 'y',
-                            p.get("model").getAsString(), p.get("scale").getAsDouble()));
-                }
-                models.put(e.getKey(), new ModelInfo(e.getKey(), o.get("kind").getAsString(), o.has("group") ? o.get("group").getAsString() : "",
-                        num(o, "seat"), num(o, "scale"), num(o, "muzzle"), num(o, "sight"), List.copyOf(parts),
-                        o.has("mounts") ? Set.copyOf(o.getAsJsonObject("mounts").keySet()) : Set.of()));
-            }
+            readModels(new Gson().fromJson(r, JsonObject.class));
         } catch (IOException e) {
             throw new IllegalStateException("Cannot read models.json", e);
+        }
+        for (JsonObject o : plugin.content().models()) readModels(o);
+    }
+
+    private void readModels(JsonObject root) {
+        for (Map.Entry<String, JsonElement> e : root.entrySet()) {
+            JsonObject o = e.getValue().getAsJsonObject();
+            List<Part> parts = new ArrayList<>();
+            if (o.has("parts")) for (JsonElement pe : o.getAsJsonArray("parts")) {
+                JsonObject p = pe.getAsJsonObject();
+                List<Vector> mz = new ArrayList<>();
+                if (p.has("muzzle")) for (JsonElement m : p.getAsJsonArray("muzzle")) mz.add(vec(m.getAsJsonArray()));
+                parts.add(new Part(p.get("name").getAsString(), p.get("role").getAsString(), p.has("parent") ? p.get("parent").getAsString() : null,
+                        vec(p.getAsJsonArray("pivot")), List.copyOf(mz), p.has("axis") ? p.get("axis").getAsString().charAt(0) : 'y',
+                        p.get("model").getAsString(), p.get("scale").getAsDouble(), (int) num(p, "station"), num(p, "crew")));
+            }
+            models.put(e.getKey(), new ModelInfo(e.getKey(), o.get("kind").getAsString(), o.has("group") ? o.get("group").getAsString() : "",
+                    num(o, "seat"), num(o, "scale"), num(o, "muzzle"), num(o, "sight"), List.copyOf(parts),
+                    o.has("mounts") ? Set.copyOf(o.getAsJsonObject("mounts").keySet()) : Set.of()));
         }
     }
 

@@ -25,14 +25,14 @@ final class Harbor extends Plan {
     Harbor(MapDef d) { super(d, 62, "stone", 81002); }
 
     // ---- 地形 ----
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         if (x > SHORE) return 52 + 2 * noise(x / 20.0, z / 20.0, 3);
         double h = 66, a = Math.max(-x - 318, Math.abs(z) - 336);
         if (a > 0) h += Math.min(22, a * 0.25) * (0.6 + 0.5 * fbm(x, z, 46, 3, 8));
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         s.sub = Pal.of("stone");
         int r = Pal.hash(x, 4, z) % 100;
         if (h < 60) { s.top = Pal.of(r < 50 ? "gravel" : "sand"); return; }
@@ -43,7 +43,7 @@ final class Harbor extends Plan {
     }
 
     // ---- 組み立て ----
-    @Override void build() {
+    @Override public void build() {
         prepare(66, 66, 66, 66, 66, 66, 66, 66, 66);
         roads();
         reserve();

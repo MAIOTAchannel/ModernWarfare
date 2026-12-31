@@ -1,7 +1,7 @@
 package work.maiotanet.modernwarfare.maps;
 
 /** 大きな施設の部品 */
-final class Works {
+public final class Works {
     private Works() {}
 
     private static short s(String n) { return Pal.of(n); }
@@ -10,7 +10,7 @@ final class Works {
     private static final short BARS = Pal.of("iron_bars"), DECK = Pal.of("smooth_stone_slab[type=top]");
 
     /** 高炉 15×15、高さ約 26。点検通路から見下ろせる */
-    static void furnace(Pen p) {
+    public static void furnace(Pen p) {
         p.fill(0, 0, 0, 14, 0, 14, Pal.mix("stone*2", "andesite", "gravel"));
         for (int x : new int[]{2, 12}) for (int z : new int[]{2, 12}) p.fill(x, 1, z, x, 20, z, RUST);
         p.cyl(7, 7, 4.2, 1, 5, Pal.mix("bricks*3", "deepslate_tiles*2"), true);
@@ -38,7 +38,7 @@ final class Works {
     }
 
     /** 蒸留塔 7×7 */
-    static void distill(Pen p, int hh, boolean burnt) {
+    public static void distill(Pen p, int hh, boolean burnt) {
         p.fill(0, 0, 0, 6, 0, 6, CONC);
         p.cyl(3, 3, 1.9, 1, hh, burnt ? RUST : Pal.mix("light_gray_concrete*3", "white_concrete"), true);
         p.cyl(3, 3, 1.4, hh + 1, hh + 1, STEEL, false);
@@ -51,14 +51,14 @@ final class Works {
     }
 
     /** 配管の棚。x 方向に n、下は歩いて通れる(高さ5) */
-    static void pipes(Pen p, int n) {
+    public static void pipes(Pen p, int n) {
         for (int x = 0; x < n; x += 6) { p.fill(x, 1, 0, x, 6, 0, s("gray_concrete")); p.fill(x, 1, 3, x, 6, 3, s("gray_concrete")); p.fill(x, 5, 1, x, 5, 2, s("gray_concrete")); }
         String[] c = {"white_concrete", "waxed_exposed_copper", "light_gray_concrete", "yellow_terracotta"};
         for (int z = 0; z < 4; z++) for (int x = 0; x < n; x++) if (p.rnd(x / 5, z, 3, 12) > 0) p.set(x, z % 2 == 0 ? 6 : 7, z, s(c[z]));
     }
 
     /** 駅のホーム。x 方向に n、高さ1、屋根つき */
-    static void platform(Pen p, int n) {
+    public static void platform(Pen p, int n) {
         p.fill(0, 1, 0, n - 1, 1, 4, Pal.mix("smooth_stone*3", "stone_bricks"));
         p.fill(0, 1, 4, n - 1, 1, 4, s("yellow_concrete"));
         for (int x : new int[]{0, n - 1}) for (int z = 0; z < 5; z++) p.set(x, 1, z, s("stone_brick_stairs[facing=" + (x == 0 ? "east" : "west") + "]"));
@@ -71,7 +71,7 @@ final class Works {
     }
 
     /** 埠頭の門形クレーン。x 方向に 30(海側へ張り出す)、z 方向 11 */
-    static void gantry(Pen p) {
+    public static void gantry(Pen p) {
         short a = s("orange_concrete"), b = s("red_concrete");
         for (int x : new int[]{0, 13}) for (int z : new int[]{0, 10}) p.fill(x, 1, z, x, 20, z, a);
         for (int x : new int[]{0, 13}) { p.fill(x, 8, 0, x, 8, 10, b); p.fill(x, 20, 0, x, 20, 10, b); }
@@ -87,7 +87,7 @@ final class Works {
     }
 
     /** 岸に着いた貨物船。z 方向に 62、幅 15。y=0 が水面 */
-    static void ship(Pen p) {
+    public static void ship(Pen p) {
         short[] hull = Pal.mix("red_terracotta"), up = Pal.mix("blue_concrete*5", "blue_terracotta"), deck = Pal.mix("gray_concrete*3", "cyan_terracotta");
         for (int z = 0; z < 62; z++) {
             int in = z < 10 ? (10 - z) * 7 / 10 : z > 57 ? z - 57 : 0;
@@ -112,10 +112,10 @@ final class Works {
     }
 
     /** 船への渡り板。x 方向に n、1段ずつ下がる */
-    static void gangway(Pen p, int n, int up) { for (int x = 0; x < n; x++) for (int z = 0; z < 3; z++) p.set(x, Math.min(up, x), z, s("spruce_planks")); }
+    public static void gangway(Pen p, int n, int up) { for (int x = 0; x < n; x++) for (int z = 0; z < 3; z++) p.set(x, Math.min(up, x), z, s("spruce_planks")); }
 
     /** 温室 9×n。骨組みとガラス、両端と横に口 */
-    static void greenhouse(Pen p, int n) {
+    public static void greenhouse(Pen p, int n) {
         String[] crop = {"carrots[age=7]", "potatoes[age=7]", "beetroots[age=3]", "wheat[age=5]"};
         short c = s(crop[p.rnd(1, 1, 1, 4)]);
         for (int z = 0; z < n; z++) {
@@ -135,20 +135,20 @@ final class Works {
     }
 
     /** 迎撃ミサイルの発射機 7×9 */
-    static void launcher(Pen p) {
+    public static void launcher(Pen p) {
         p.fill(1, 1, 0, 5, 1, 8, s("green_terracotta")); p.fill(1, 1, 0, 5, 1, 1, s("gray_concrete"));
         for (int z : new int[]{1, 4, 7}) { p.set(1, 1, z, s("black_concrete")); p.set(5, 1, z, s("black_concrete")); }
         for (int k = 0; k < 7; k++) { p.fill(1, 2 + k * 3 / 4, 7 - k, 5, 4 + k * 3 / 4, 7 - k, s(k == 6 ? "light_gray_concrete" : "green_concrete")); if (k == 6) for (int x = 1; x <= 5; x += 2) p.set(x, 7, 1, s("red_concrete")); }
     }
     /** 回転式レーダー 7×7 */
-    static void radar(Pen p) {
+    public static void radar(Pen p) {
         p.fill(1, 1, 1, 5, 3, 5, s("green_terracotta")); p.air(2, 1, 1, 4, 3, 4); p.set(3, 3, 3, House.LAMP);
         p.fill(3, 4, 3, 3, 6, 3, s("light_gray_concrete"));
         for (int x = -1; x <= 7; x++) for (int y = 6; y <= 10; y++) if (Math.abs(x - 3) + Math.abs(y - 8) < 6) p.set(x, y, Math.abs(x - 3) > 2 ? 2 : 3, s((x + y) % 2 == 0 ? "white_concrete" : "light_gray_concrete"));
         for (int k = 0; k < 3; k++) p.set(6, 1 + k, 4 - k, s("stone_brick_stairs[facing=north]"));
     }
     /** 半球のレーダードーム */
-    static void dome(Pen p, int r) {
+    public static void dome(Pen p, int r) {
         p.cyl(r, r, r, 0, 3, CONC, false); p.cyl(r, r, r - 1, 1, 3, Pal.mix("air"), false);
         for (int y = 0; y <= r; y++) { double q = Math.sqrt(r * r - y * y); if (q > 0.5) p.cyl(r, r, q, y + 4, y + 4, Pal.mix("white_concrete*5", "light_gray_concrete"), true); }
         p.cyl(r, r, 1, r + 4, r + 4, Pal.mix("white_concrete"), false);
@@ -156,7 +156,7 @@ final class Works {
     }
 
     /** コンクリートの高い壁。x 方向に n、高さ 7。上に通路はなく、所々に銃眼 */
-    static void wall(Pen p, int n) {
+    public static void wall(Pen p, int n) {
         for (int x = 0; x < n; x++) {
             p.fill(x, 0, 0, x, 7, 0, x % 4 == 0 ? Pal.mix("light_gray_concrete") : Pal.mix("smooth_stone*3", "light_gray_concrete*2"));
             p.set(x, 8, 0, BARS);
@@ -165,7 +165,7 @@ final class Works {
         }
     }
     /** 壁ぎわの監視塔 7×7、床は y=9、階段つき */
-    static void guard(Pen p) {
+    public static void guard(Pen p) {
         p.ring(0, 0, 0, 6, 8, 6, CONC); p.fill(0, 0, 0, 6, 0, 6, CONC); p.air(1, 1, 1, 5, 8, 5);
         int[][] q = {{1, 1}, {2, 1}, {3, 1}, {4, 1}, {5, 1}, {5, 2}, {5, 3}, {5, 4}, {5, 5}, {4, 5}, {3, 5}, {2, 5}, {1, 5}, {1, 4}, {1, 3}, {1, 2}};
         p.fill(0, 9, 0, 6, 9, 6, s("smooth_stone"));
@@ -177,14 +177,14 @@ final class Works {
         for (int y = 3; y < 8; y += 3) { p.set(0, y, 3, Pal.AIR); p.set(6, y, 3, Pal.AIR); p.set(3, y, 6, Pal.AIR); }
     }
     /** 検問の屋根。道(x 方向)をまたぐ 12×17 */
-    static void gate(Pen p) {
+    public static void gate(Pen p) {
         for (int x : new int[]{1, 10}) for (int z : new int[]{0, 16}) p.fill(x, 1, z, x, 6, z, s("light_gray_concrete"));
         p.fill(0, 7, -1, 11, 7, 17, s("white_concrete")); p.ring(0, 8, -1, 11, 8, 17, Pal.mix("blue_concrete*3", "white_concrete"));
         for (int z = 3; z < 16; z += 5) p.set(5, 6, z, House.LAMP);
         for (int z : new int[]{1, 14}) { p.ring(4, 1, z, 7, 3, z + 1, CONC); p.fill(4, 2, z, 7, 2, z + 1, s("glass_pane")); }
     }
     /** ミサイル陣地などを囲む土盛り。w×d、正面が開く */
-    static void revet(Pen p, int w, int d) {
+    public static void revet(Pen p, int w, int d) {
         for (int x = 0; x < w; x++) for (int z = 0; z < d; z++) {
             int e = Math.min(Math.min(x, w - 1 - x), d - 1 - z);
             if (e > 1) { p.mix(x, 0, z, Pal.mix("gravel*2", "coarse_dirt", "packed_mud")); p.air(x, 1, z, x, 3, z); continue; }
@@ -194,7 +194,7 @@ final class Works {
     }
 
     /** 旅客機の残骸。機首は -z。長さ 34、翼幅 31 */
-    static void plane(Pen p, String c) {
+    public static void plane(Pen p, String c) {
         short w = s("white_concrete"), g = s("light_gray_concrete");
         for (int z = 0; z < 34; z++) {
             double r = z < 5 ? 1.2 + z * 0.3 : z > 26 ? 2.6 - (z - 26) * 0.22 : 2.6;
@@ -215,7 +215,7 @@ final class Works {
     }
 
     /** 管制塔 9×9、展望室の床は y=hh。中をらせん階段で上がる */
-    static void control(Pen p, int hh) {
+    public static void control(Pen p, int hh) {
         p.ring(1, 0, 1, 7, hh, 7, Pal.mix("white_concrete*4", "light_gray_concrete")); p.fill(1, 0, 1, 7, 0, 7, CONC); p.air(2, 1, 2, 6, hh, 6);
         p.fill(-1, hh, -1, 9, hh, 9, s("smooth_stone"));
         int[][] q = {{2, 2}, {3, 2}, {4, 2}, {5, 2}, {6, 2}, {6, 3}, {6, 4}, {6, 5}, {6, 6}, {5, 6}, {4, 6}, {3, 6}, {2, 6}, {2, 5}, {2, 4}, {2, 3}};
@@ -228,7 +228,7 @@ final class Works {
     }
 
     /** 上陸用舟艇 5×11。前(北)が開く */
-    static void landing(Pen p) {
+    public static void landing(Pen p) {
         p.fill(0, 0, 1, 4, 0, 10, DARK); p.ring(0, 1, 1, 4, 2, 10, DARK); p.air(1, 1, 0, 3, 2, 2);
         for (int x = 1; x < 4; x++) p.set(x, 0, 0, s("iron_trapdoor[half=top]"));
         p.fill(1, 1, 8, 3, 3, 9, s("gray_concrete")); p.fill(1, 3, 8, 3, 3, 8, s("light_blue_stained_glass"));

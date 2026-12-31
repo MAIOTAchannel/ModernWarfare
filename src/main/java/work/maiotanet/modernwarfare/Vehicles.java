@@ -97,7 +97,7 @@ public final class Vehicles implements Listener {
     }
 
     void discard(Vehicle v) {
-        if (v.crew != null && v.health() > 0) v.crew.leaveVehicle();
+        if (v.health() > 0) v.bots().forEach(Bot::leaveVehicle);
         v.remove();
         all.remove(v.id());
         refresh();
@@ -120,9 +120,23 @@ public final class Vehicles implements Listener {
 
     Vehicle riding(Entity e) { return e == null ? null : riding.get(e.getUniqueId()); }
 
+    /** 操縦手か銃座の射手として、武器や舵を握っている車両 */
     Vehicle controlling(Player p) {
         Vehicle v = riding(p);
-        return v != null && p.equals(v.driver()) ? v : null;
+        return v != null && v.post(p) != null ? v : null;
+    }
+
+    /** 車体に守られているか(乗っていなければ false) */
+    boolean sheltered(Entity e) {
+        Vehicle v = riding(e);
+        if (v != null) return v.sheltered(v.seat(e));
+        return plugin.game().fighter(e) instanceof Bot b && b.vehicle != null && b.vehicle.sheltered(b.seat);
+    }
+
+    /** e が乗っている車両(NPC も含む) */
+    Vehicle aboard(Entity e) {
+        Vehicle v = riding(e);
+        return v != null ? v : plugin.game().fighter(e) instanceof Bot b ? b.vehicle : null;
     }
 
     int clear() {
@@ -172,7 +186,7 @@ public final class Vehicles implements Listener {
         Side mine = plugin.game().side(p), was = v.side;
         if (v.side != null || plugin.game().arena(v.world())) {
             if (mine == null) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.match-only")); return false; }
-            if (v.side != mine && (v.crew != null || !v.riders().isEmpty())) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.enemy-aboard")); return false; }
+            if (v.side != mine && v.manned()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.enemy-aboard")); return false; }
         }
         if (v.full()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.full")); return false; }
         if (ApiImpl.call(new work.maiotanet.modernwarfare.api.event.VehicleBoardEvent(plugin.api().view(v), p)).isCancelled() || v.removed()) return false;
@@ -180,14 +194,58 @@ public final class Vehicles implements Listener {
             v.side = mine;
             if (was != null) p.sendMessage(ChatColor.GREEN + Lang.t("vehicle.captured", v.def().name()));
         }
-        if (v.crew != null) v.crew.leaveVehicle();      // 味方の NPC は席を譲る
         if (v.riders().isEmpty() && plugin.game().match() != null) plugin.game().match().outfit(p, v);
         plugin.guns().stopAim(p);
         riding.put(p.getUniqueId(), v);
         if (!v.mount(p)) { riding.remove(p.getUniqueId()); v.side = was; return false; }
         strip(p);
+        align(p, v);
         boarding.put(p.getUniqueId(), plugin.now());
         return true;
+    }
+
+    // ---- 席替え。数字キーの番号と席の番号を揃えるため、武器を扱う席では手の位置も席に合わせる
+    private final Map<UUID, Integer> hands = new HashMap<>();
+
+    private void align(Player p, Vehicle v) {
+        int seat = v == null || !v.stationed() || v.post(p) == null ? -1 : v.seat(p);
+        if (seat >= 0) {
+            hands.putIfAbsent(p.getUniqueId(), p.getInventory().getHeldItemSlot());
+            p.getInventory().setHeldItemSlot(Math.min(8, seat));
+        } else {
+            Integer was = hands.remove(p.getUniqueId());
+            if (was != null) p.getInventory().setHeldItemSlot(was);
+        }
+    }
+
+    /** 席を移る。移れなければ false */
+    private boolean move(Player p, Vehicle v, int seat) {
+        if (seat == v.seat(p) || !v.move(p, seat)) return false;
+        boarding.put(p.getUniqueId(), plugin.now());
+        p.playSound(p, "modernwarfare:vehicle.switch", SoundCategory.PLAYERS, 0.8f, 0.8f);
+        Items.notice(p, ChatColor.YELLOW + "[" + (seat + 1) + "/" + v.def().seats() + "] " + ChatColor.WHITE + seatName(v.def(), seat)
+                + (v.exposed(seat) ? ChatColor.RED + "  " + Lang.t("vehicle.seat.exposed") : ""));
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (riding(p) != v) return;
+            align(p, v);
+            if (p.getGameMode() != org.bukkit.GameMode.CREATIVE) p.updateInventory();          // 手の物の見た目を戻してから、要る分だけ消す
+            strip(p);
+        });
+        return true;
+    }
+
+    static String seatName(Defs.VehicleDef d, int seat) {
+        return seat == 0 ? Lang.t("vehicle.seat.driver") : seat <= d.stations().size() ? d.stations().get(seat - 1).name() : Lang.t("vehicle.seat.passenger");
+    }
+
+    /** 数字キー: その番号の席へ。武器の無い席にいる間は、ふつうに手の物を選ぶ */
+    @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
+    public void onSlot(org.bukkit.event.player.PlayerItemHeldEvent e) {
+        Player p = e.getPlayer();
+        Vehicle v = riding(p);
+        if (v == null || !v.stationed() || v.post(p) == null) return;
+        if (Lang.as(p, () -> move(p, v, e.getNewSlot()))) return;
+        e.setCancelled(true);
     }
 
     private void help(Player p, Vehicle v) {
@@ -198,6 +256,11 @@ public final class Vehicles implements Listener {
             default -> Lang.t("vehicle.help.gun");
         };
         p.sendMessage(ChatColor.GREEN + "[" + v.def().name() + "] " + ChatColor.GRAY + s + "  " + Lang.t("vehicle.help.exit") + (plugin.game().lobby().in(p) ? "  " + Lang.t("vehicle.help.gear") : ""));
+        if (v.stationed()) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < v.def().seats(); i++) b.append(i == 0 ? "" : ChatColor.GRAY + " / ").append(ChatColor.YELLOW).append(i + 1).append(ChatColor.WHITE).append(' ').append(seatName(v.def(), i)).append(v.exposed(i) ? ChatColor.RED + "*" : "");
+            p.sendMessage(ChatColor.GRAY + Lang.t("vehicle.help.seats") + " " + b);
+        }
         if (!v.def().gear().isEmpty()) p.sendMessage(ChatColor.GRAY + Lang.t("vehicle.gear", plugin.defs().gearNames(v.def().gear())));
     }
 
@@ -234,6 +297,7 @@ public final class Vehicles implements Listener {
         Vehicle v = riding.remove(p.getUniqueId());
         if (v == null) return;
         v.unmounted(p);
+        align(p, null);
         boolean air = v.airborne();
         Location at = v.location();
         if (remote.dismounted(p, at)) return;
@@ -281,9 +345,9 @@ public final class Vehicles implements Listener {
     private void rightPress(Player p, Vehicle v) {
         int now = plugin.now();
         if (now - boarding.getOrDefault(p.getUniqueId(), -100) < 8) { boarding.put(p.getUniqueId(), now); return; }
-        if (!plugin.getConfig().getBoolean("hold-to-fire", true)) { v.press(5); return; }       // 長押し連射を切った設定では、右クリックの押し続けを射撃に使う
+        if (!plugin.getConfig().getBoolean("hold-to-fire", true)) { v.press(p, 5); return; }       // 長押し連射を切った設定では、右クリックの押し続けを射撃に使う
         boarding.put(p.getUniqueId(), now);                 // 押し続けても1回と数える
-        v.sight(p, !v.sight());
+        v.sight(p, !v.sight(p));
     }
 
     /** 爆発の間、乗員への爆発ダメージだけを無効にする */
@@ -329,7 +393,7 @@ public final class Vehicles implements Listener {
             default -> {
                 if (v.def().remote()) Items.hud(p, ChatColor.YELLOW + Lang.t("vehicle.use-controller"));
                 else if (v.def().drive() == Defs.Drive.AUTO) Items.hud(p, ChatColor.GRAY + Lang.t("vehicle.auto-status", v.def().name(), Math.round(v.health())));
-                else if (enter(p, v) && controlling(p) == v) help(p, v);
+                else if (enter(p, v) && (controlling(p) == v || v.stationed())) help(p, v);
             }
         }
         return true;
@@ -338,7 +402,7 @@ public final class Vehicles implements Listener {
     private void pack(Player p, Vehicle v) {
         if (v.side != null || v.target || plugin.game().arena(v.world())) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.no-pack-match")); return; }
         if (!p.getUniqueId().equals(v.owner()) && !p.hasPermission("modernwarfare.admin")) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.owner-only")); return; }
-        if (!v.riders().isEmpty()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.occupied")); return; }
+        if (v.manned()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.occupied")); return; }
         if (v.airborne()) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.land-first")); return; }
         ItemStack st = plugin.items().packed(v.def().id(), v.health(), v.def().health(), v.needsAmmo() ? v.ammo() : null);
         if (st == null) { Items.hud(p, ChatColor.RED + Lang.t("vehicle.type-gone")); return; }        // 登録したアドオンが止まっている
@@ -350,7 +414,7 @@ public final class Vehicles implements Listener {
     @EventHandler
     public void onSwing(PlayerAnimationEvent e) {
         Vehicle v = controlling(e.getPlayer());
-        if (v != null) v.click();
+        if (v != null) v.click(e.getPlayer());
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -434,21 +498,26 @@ public final class Vehicles implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     public void onSwap(PlayerSwapHandItemsEvent e) {
-        Vehicle v = controlling(e.getPlayer());
+        Player p = e.getPlayer();
+        Vehicle v = riding(p);
         if (v == null) return;
+        Vehicle.Mount m = v.post(p);
+        if (m == null && !v.stationed()) return;
         e.setCancelled(true);
-        v.cycle(e.getPlayer());
+        if (m != null && (m.arms.size() > 1 || m.seat == 0)) { v.cycle(p); return; }
+        for (int i = 1, n = v.def().seats(), at = v.seat(p); i < n; i++) { int to = (at + i) % n; if (Lang.as(p, () -> move(p, v, to))) return; }      // 武器が1つ以下の席では、次の空席へ
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onDamage(EntityDamageEvent e) {
         if (byEntity(e.getEntity()) != null) { e.setCancelled(true); return; }
         EntityDamageEvent.DamageCause c = e.getCause();
+        if (plugin.game().fighter(e.getEntity()) instanceof Bot b && b.vehicle != null && b.seat > 0 && b.vehicle.sheltered(b.seat)) { e.setCancelled(true); return; }
         if (shielded.contains(e.getEntity().getUniqueId()) && Platform.explosion(e)) { e.setCancelled(true); return; }
         Vehicle v = riding(e.getEntity());
         if (v == null) return;
         if (c == EntityDamageEvent.DamageCause.VOID || c == EntityDamageEvent.DamageCause.KILL) return;
-        if (v.def().enclosed() || c == EntityDamageEvent.DamageCause.SUFFOCATION || c == EntityDamageEvent.DamageCause.FALL) e.setCancelled(true);
+        if (v.sheltered(v.seat(e.getEntity())) || c == EntityDamageEvent.DamageCause.SUFFOCATION || c == EntityDamageEvent.DamageCause.FALL) e.setCancelled(true);
     }
 
     /** 操縦席から当たり判定(Interaction)や他人を素手で殴らない */

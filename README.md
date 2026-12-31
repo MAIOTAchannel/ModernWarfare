@@ -29,7 +29,7 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 
 ## Installation
 
-1. Put `ModernWarfare-1.4.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
+1. Put `ModernWarfare-1.5.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
 2. Players are sent the resource pack automatically when they join. The built-in pack server uses **TCP 8163**, so open that port too on a public server.
 3. If you cannot open the port, host the pack elsewhere and set its URL as `resource-pack.url` in `plugins/ModernWarfare/config.yml`.
    The pack itself is `ModernWarfare-ResourcePack.zip` in Releases.
@@ -238,7 +238,7 @@ To have your translation included in the next version, send a pull request that 
 
 ## API and add-ons
 
-Other plugins can create items and vehicles, start matches, listen to events such as kills, and add guns and vehicles. An add-on is an ordinary plugin that uses this API. See [docs/API.md](docs/API.md), which includes the Maven and Gradle setup.
+Other plugins can create items and vehicles, start matches, listen to events such as kills, and add guns and vehicles. An add-on is an ordinary plugin that uses this API. For a full example, see [ModernWarfare WW2](https://github.com/MAIOTAchannel/ModernWarfareWW2), which adds eight Second World War maps with period weapons and vehicles. See [docs/API.md](docs/API.md), which includes the Maven and Gradle setup.
 
 ## Limitations
 

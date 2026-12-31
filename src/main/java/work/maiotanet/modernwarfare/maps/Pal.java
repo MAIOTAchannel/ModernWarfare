@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** ブロックの状態を short の番号で扱う表。サーバーが無くても使え、BlockData は必要になった時に作る */
-final class Pal {
+public final class Pal {
     private Pal() {}
 
     private static final int MAX = 8192;
@@ -23,9 +23,9 @@ final class Pal {
     private static final BlockData[] DATA = new BlockData[MAX];
     private static int count;
 
-    static final short AIR = of("air"), WATER = of("water"), BEDROCK = of("bedrock");
+    public static final short AIR = of("air"), WATER = of("water"), BEDROCK = of("bedrock");
 
-    static short of(String s) {
+    public static short of(String s) {
         Short v = IDS.get(s);
         return v != null ? v : add(s);
     }
@@ -45,7 +45,7 @@ final class Pal {
         return id;
     }
 
-    static String base(String s) { int i = s.indexOf('['); return i < 0 ? s : s.substring(0, i); }
+    public static String base(String s) { int i = s.indexOf('['); return i < 0 ? s : s.substring(0, i); }
 
     private static boolean passName(String n) {
         return switch (n) {
@@ -63,15 +63,15 @@ final class Pal {
                 || n.equals("grindstone") || n.equals("bell") || n.equals("cactus") || n.equals("scaffolding") || n.equals("decorated_pot") || n.equals("barrier");
     }
 
-    static String name(short id) { return NAMES[id]; }
-    static boolean pass(short id) { return KIND[id] == 1; }
-    static boolean solid(short id) { return KIND[id] == 0; }
-    static boolean full(short id) { return FULL[id]; }
-    static int link(short id) { return LINK[id]; }
-    static short upper(short id) { return UPPER[id]; }
+    public static String name(short id) { return NAMES[id]; }
+    public static boolean pass(short id) { return KIND[id] == 1; }
+    public static boolean solid(short id) { return KIND[id] == 0; }
+    public static boolean full(short id) { return FULL[id]; }
+    public static int link(short id) { return LINK[id]; }
+    public static short upper(short id) { return UPPER[id]; }
 
     /** 上から見て時計回りに 90 度 × r まわした状態 */
-    static short turn(short id, int r) {
+    public static short turn(short id, int r) {
         if (r == 0) return id;
         short t = TURN[r][id];
         if (t != 0) return (short) (t - 1);
@@ -94,7 +94,7 @@ final class Pal {
     }
 
     /** 柵・板ガラス・塀を隣とつなげた状態。mask は北1 東2 南4 西8、up は上にブロックがあるか */
-    static short linked(short id, int mask, boolean up) {
+    public static short linked(short id, int mask, boolean up) {
         short[] t = LINKED[id];
         if (t == null) LINKED[id] = t = new short[32];
         int k = mask + (up ? 16 : 0);
@@ -113,7 +113,7 @@ final class Pal {
     }
 
     /** 26.3 より前のサーバーに無いブロックを、形が同じで色の近い物に替える。形が同じなので、歩ける所や当たり判定は変わらない */
-    static String known(String s) {
+    public static String known(String s) {
         String n = base(s);
         if (Material.matchMaterial(n) != null) return s;
         String to = switch (n) {
@@ -149,7 +149,7 @@ final class Pal {
         return to + s.substring(n.length());
     }
 
-    static BlockData data(short id) {
+    public static BlockData data(short id) {
         BlockData d = DATA[id];
         if (d == null) {
             String s = NAMES[id];
@@ -160,7 +160,7 @@ final class Pal {
     }
 
     /** "石*3" のように重みを付けて並べた素材表。場所ごとに pick で選ぶ */
-    static short[] mix(String... s) {
+    public static short[] mix(String... s) {
         short[] r = new short[64];
         int n = 0;
         for (String e : s) {
@@ -171,7 +171,7 @@ final class Pal {
         return java.util.Arrays.copyOf(r, n);
     }
 
-    static int hash(int x, int y, int z) {
+    public static int hash(int x, int y, int z) {
         int h = x * 0x2c1b3c6d + y * 0x297a2d39 + z * 0x1b56c4e9;
         h = (h ^ h >>> 15) * 0x2c1b3c6d;
         h = (h ^ h >>> 12) * 0x297a2d39;
@@ -179,7 +179,7 @@ final class Pal {
     }
 
     /** 材料を選ぶ。3ブロックほどのまだらになり、並びの前の方ほど広く出る */
-    static short pick(short[] p, int x, int y, int z) {
+    public static short pick(short[] p, int x, int y, int z) {
         if (p.length == 1) return p[0];
         int h = hash(x, y, z);
         double n = Math.abs(Plan.noise(x / 2.7 + y * 0.31, z / 2.7 + y * 0.43, 7)) * 1.25 + (h % 100 - 50) / 260.0;

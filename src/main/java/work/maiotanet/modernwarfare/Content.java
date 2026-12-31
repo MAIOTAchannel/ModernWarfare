@@ -4,6 +4,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 import work.maiotanet.modernwarfare.api.ContentRegistry;
+import work.maiotanet.modernwarfare.maps.MapDef;
+import work.maiotanet.modernwarfare.maps.Maps;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,6 +21,16 @@ final class Content {
     private final ModernWarfarePlugin plugin;
     private List<Entry> entries = List.of();
     private List<Text> texts = List.of();
+    private List<Model> models = List.of();
+    private List<Ground> grounds = List.of();
+
+    private record Model(Plugin owner, com.google.gson.JsonObject json) {}
+    private record Ground(Plugin owner, Maps.Entry map, Roster roster) {}
+
+    List<com.google.gson.JsonObject> models() { return models.stream().map(Model::json).toList(); }
+
+    /** 地図の編成。同梱の地図は現代 */
+    Roster roster(MapDef d) { return grounds.stream().filter(g -> g.map.def().id().equals(d.id())).map(Ground::roster).findFirst().orElse(Roster.MODERN); }
 
     Content(ModernWarfarePlugin plugin) { this.plugin = plugin; }
 
@@ -40,23 +52,43 @@ final class Content {
         b.check();
         List<Entry> oldEntries = entries;
         List<Text> oldTexts = texts;
+        List<Model> oldModels = models;
+        List<Ground> oldGrounds = grounds;
         entries = join(entries, b.entries);
         texts = join(texts, b.texts);
+        models = join(models, b.models);
+        grounds = join(grounds, b.grounds);
         try {
+            survey();
             plugin.refresh();
             for (Entry e : b.entries) if (!loaded(e)) throw new IllegalArgumentException(e.id + ": rejected, see the server log");
         } catch (RuntimeException e) {
             entries = oldEntries;
             texts = oldTexts;
+            models = oldModels;
+            grounds = oldGrounds;
+            survey();
             plugin.refresh();
             throw e;
         }
+        for (byte[] z : b.packs) plugin.packServer().add(owner, z);
         plugin.vehicles().adopt();
-        plugin.getLogger().info(owner.getName() + ": +" + b.entries.size());
+        plugin.getLogger().info(owner.getName() + ": +" + b.entries.size() + (b.grounds.isEmpty() ? "" : ", maps +" + b.grounds.size()));
     }
 
+    private void survey() { Maps.extra(grounds.stream().map(Ground::map).toList()); }
+
     void unregister(Plugin owner) {
-        if (entries.stream().noneMatch(e -> e.owner == owner) && texts.stream().noneMatch(t -> t.owner == owner)) return;
+        plugin.packServer().remove(owner);
+        if (entries.stream().noneMatch(e -> e.owner == owner) && texts.stream().noneMatch(t -> t.owner == owner)
+                && models.stream().noneMatch(m -> m.owner == owner) && grounds.stream().noneMatch(g -> g.owner == owner)) return;
+        Match m = plugin.game().match();
+        if (m != null && grounds.stream().anyMatch(g -> g.owner == owner && g.map.def().id().equals(m.map.id()))) plugin.game().close();      // 地図が無くなる前に試合を閉じる
+        for (Ground g : grounds) if (g.owner == owner) work.maiotanet.modernwarfare.maps.MapGenerator.forget(g.map.def().id());
+        for (Ground g : grounds) if (g.owner == owner) plugin.game().forget(g.map.def().id());
+        models = models.stream().filter(x -> x.owner != owner).toList();
+        grounds = grounds.stream().filter(g -> g.owner != owner).toList();
+        survey();
         entries = entries.stream().filter(e -> e.owner != owner).toList();
         texts = texts.stream().filter(t -> t.owner != owner).toList();
         plugin.refresh();
@@ -67,7 +99,8 @@ final class Content {
         return switch (e.file) {
             case "weapons.yml" -> d.weapons.containsKey(e.id);
             case "attachments.yml" -> d.attachments.containsKey(e.id);
-            case "vehicles.yml" -> d.vehicles.containsKey(e.id) && d.vehicles.get(e.id).weapons().size() == new YamlConfiguration().createSection("x", e.data).getStringList("weapons").size();
+            case "vehicles.yml" -> d.vehicles.containsKey(e.id) && d.vehicles.get(e.id).weapons().size() == new YamlConfiguration().createSection("x", e.data).getStringList("weapons").size()
+                    && d.vehicles.get(e.id).stations().stream().noneMatch(s -> s.weapons().isEmpty());
             default -> d.items.containsKey(e.id);
         };
     }
@@ -82,6 +115,9 @@ final class Content {
         final Plugin owner;
         final List<Entry> entries = new ArrayList<>();
         final List<Text> texts = new ArrayList<>();
+        final List<Model> models = new ArrayList<>();
+        final List<Ground> grounds = new ArrayList<>();
+        final List<byte[]> packs = new ArrayList<>();
         boolean closed;
 
         Batch(Plugin owner) { this.owner = owner; }
@@ -106,17 +142,47 @@ final class Content {
             texts.add(new Text(owner, l, Map.copyOf(m)));
         }
 
+        private void open() { if (closed) throw new IllegalStateException("use the registry only inside register()"); }
+
+        @Override public void models(String json) {
+            open();
+            models.add(new Model(owner, new com.google.gson.Gson().fromJson(json, com.google.gson.JsonObject.class)));
+        }
+
+        @Override public void resourcePack(byte[] zip) {
+            open();
+            if (zip == null || zip.length < 4 || zip[0] != 'P' || zip[1] != 'K') throw new IllegalArgumentException("resource pack is not a zip");
+            packs.add(zip.clone());
+        }
+
+        @Override public void map(MapDef def, java.util.function.Function<MapDef, work.maiotanet.modernwarfare.maps.Plan> plan, ConfigurationSection rules) {
+            open();
+            if (def == null || plan == null || !def.id().matches("[a-z0-9_]+")) throw new IllegalArgumentException("invalid map");
+            int chart = rules == null ? -1 : rules.getInt("chart", -1);
+            if (chart < 32 || chart > 63) throw new IllegalArgumentException(def.id() + ": chart must be 32 to 63");
+            if (Maps.get(def.id()) != null || grounds.stream().anyMatch(g -> g.map.def().id().equals(def.id()))) throw new IllegalArgumentException("duplicate map: " + def.id());
+            for (Ground g : join(Content.this.grounds, grounds)) if (g.map.chart() == chart) throw new IllegalArgumentException(def.id() + ": chart " + chart + " is used by " + g.map.def().id());
+            grounds.add(new Ground(owner, new Maps.Entry(def, plan, rules.getString("biome", "plains"), chart), Roster.of(rules)));
+        }
+
         /** 登録する前に分かる誤り */
         void check() {
             Defs d = plugin.defs();
+            java.util.Map<String, String> own = new HashMap<>();                    // 自分で持ってきたモデル
+            for (Model m : models) for (var o : m.json.entrySet()) {
+                if (d.models.containsKey(o.getKey()) || own.put(o.getKey(), o.getValue().getAsJsonObject().get("kind").getAsString()) != null) throw new IllegalArgumentException("duplicate model: " + o.getKey());
+            }
             java.util.Set<String> seen = new java.util.HashSet<>();
             for (Entry e : entries) {
                 if (!seen.add(e.id) || d.weapons.containsKey(e.id) || d.items.containsKey(e.id) || d.attachments.containsKey(e.id) || d.models.containsKey(e.id)) throw new IllegalArgumentException("duplicate id: " + e.id);
                 Object base = e.data.get("base-model");
                 boolean gun = e.file.equals("guns.yml"), car = e.file.equals("vehicles.yml");
                 Defs.ModelInfo m = base == null ? null : d.models.get(base.toString());
-                if (base == null && (gun || car)) throw new IllegalArgumentException(e.id + ": base-model is required");
-                if ((gun || car) && (m == null || !m.kind().equals(gun ? "gun" : "vehicle"))) throw new IllegalArgumentException(e.id + ": unknown base-model " + base);
+                boolean made = (gun ? "gun" : "vehicle").equals(own.get(e.id));
+                if (made && base != null) throw new IllegalArgumentException(e.id + ": has its own model, base-model is not allowed");
+                if (made) base = null;
+                if (base == null && (gun || car) && !made) throw new IllegalArgumentException(e.id + ": base-model is required");
+                if ((gun || car) && !made && (m == null || !m.kind().equals(gun ? "gun" : "vehicle"))) throw new IllegalArgumentException(e.id + ": unknown base-model " + base);
                 if (base != null && !d.base(base.toString()).equals(base.toString())) throw new IllegalArgumentException(e.id + ": base-model must be a built-in id, not " + base);
                 if (e.file.equals("items.yml") && "gun".equals(e.data.get("type"))) throw new IllegalArgumentException(e.id + ": register guns with gun()");
                 if (car && "dog".equalsIgnoreCase(String.valueOf(e.data.get("type")))) throw new IllegalArgumentException(e.id + ": type dog cannot be registered");

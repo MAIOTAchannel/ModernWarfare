@@ -36,7 +36,7 @@ final class Alpine extends Plan {
         return 60;
     }
 
-    @Override double land(int x, int z) {
+    @Override public double land(int x, int z) {
         double h = 72 + fbm(x, z, 70, 3, 23) * 2.6, ax = Math.abs(x), az = Math.abs(z);
         double w = ease((122 - ax - 8 * noise(z / 28.0, 1, 27)) / 80), c = crest(z), high = Math.max(0, Math.min(1, (c - 26) / 20));
         h += w * (c + 16 * high * (ridge(x, z, 46, 3, 29) - 0.45));
@@ -45,7 +45,7 @@ final class Alpine extends Plan {
         return h;
     }
 
-    @Override void skin(int x, int z, int h, int slope, Skin s) {
+    @Override public void skin(int x, int z, int h, int slope, Skin s) {
         int r = Pal.hash(x, 9, z) % 100;
         double n = noise(x / 24.0, z / 24.0, 41) + noise(x / 7.0, z / 7.0, 42) * 0.4;
         s.sub = Pal.of("dirt");
@@ -59,7 +59,7 @@ final class Alpine extends Plan {
 
     private static boolean piste(int x, int z) { return z < -196 && z > -300 && (Math.abs(x - 34 - 10 * Math.sin(z / 24.0)) < 15 || Math.abs(x + 36 + 8 * Math.sin(z / 19.0)) < 11); }
 
-    @Override void build() {
+    @Override public void build() {
         prepare(TUN, TUN, TUN, TUN, PASS, TUN, TUN, SKI, Double.NaN);
         flat(0, 0, 40, 40, PASS, 18);
         flat(0, -182, 46, 20, SKI, 16);

@@ -81,6 +81,12 @@ public final class ModernWarfarePlugin extends JavaPlugin {
     /** 64対64にする前の設定ファイルで、値が当時の初期値のままなら、新しい初期値で動かす(ファイルは書き換えない) */
     private void modernize() {
         var c = getConfig();
+        // 1.4.0 までの配分(NPC が段差やくぼみで詰まる前提だった)のままなら、新しい配分で動かす。1つでも変えてあれば触らない
+        java.util.Map<String, Double> before = java.util.Map.of("bot-damage", 0.55, "breakthrough-capture-speed", 0.15, "breakthrough-tickets", 600.0, "sector-bonus", 200.0);
+        if (before.entrySet().stream().allMatch(e -> c.contains("game." + e.getKey(), true) && c.getDouble("game." + e.getKey()) == e.getValue())) {
+            before.keySet().forEach(n -> c.set("game." + n, c.getDefaults().get("game." + n)));
+            getLogger().info(Lang.t("log.core.old-balance"));
+        }
         if (c.contains("game.conquest-drain", true)) return;
         java.util.Map<String, Object> old = java.util.Map.of("time-limit", 25, "conquest-tickets", 250, "breakthrough-tickets", 120, "team-size", 12, "bot-vehicles", 2,
                 "vehicle-limit.tank", 3, "vehicle-limit.ifv", 3, "vehicle-limit.heli", 2, "vehicle-limit.jet", 1, "wild-vehicles.max", 4);
