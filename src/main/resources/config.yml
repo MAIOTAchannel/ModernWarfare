@@ -77,6 +77,17 @@ lobby:
   on-join: true             # サーバーに参加した人を全員ここへ移す。生活用ワールドと併用するサーバーでは false に
   auto-join: true           # 試合が始まったら、ここにいる全員を自動で参加させる
 
+# 年越し。time の前に秒読みし、時刻になったら全員の頭上に花火を上げる(けがはしない)。/mw newyear ですぐに試せる
+# New Year countdown and fireworks for everyone online. Try it at once with /mw newyear
+new-year:
+  enabled: true
+  time: '01-01 00:00'       # 年が明ける日時(月-日 時:分)。引用符も必要
+  zone: ''                  # 時間帯。日本なら Asia/Tokyo。空ならサーバーの時計のまま
+  countdown: 10             # 秒読みを始める秒数(0〜60)
+  duration: 60              # 花火を上げ続ける秒数(0〜600)
+  sky-number: true          # 花火の間、新しい年の数字を、各自の見ている側の空に光で描く
+  night: true               # 花火の間、各自の画面だけを夜にする(ワールドの時刻は変えない)
+
 resource-pack:
   # 参加したプレイヤーへ自動で配布するか
   send: true

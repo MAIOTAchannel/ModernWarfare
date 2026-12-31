@@ -46,9 +46,13 @@ public final class MWTest extends JavaPlugin {
         /** この人に届いたチャットと、右の情報欄の題の書き換え */
         final List<String> got = new ArrayList<>(), titles = new ArrayList<>();
 
+        /** 空の数字の粒 */
+        final List<double[]> sparks = new ArrayList<>();
+
         /** 届いた一覧のパケットを反映する。実際に符号化して、壊れた行も見つける */
         void record(Packet<?> packet) {
             if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c && !c.overlay()) got.add(c.content().getString());
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket l && Compat.particle(l).getType() == net.minecraft.core.particles.ParticleTypes.END_ROD) sparks.add(Compat.at(l));
             if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetObjectivePacket o) titles.add(o.getDisplayName().getString());
             if (packet instanceof ClientboundPlayerInfoUpdatePacket u) {
                 infoPackets++;
@@ -181,6 +185,7 @@ public final class MWTest extends JavaPlugin {
             case "gear" -> { join(); gear(); sounds("grenade.smoke"); }
             case "extra" -> { join(); extra(); }
             case "update" -> { join(); update(); }
+            case "newyear" -> { join(); newYear(); }
             case "auto" -> { join(); auto(); sounds("gun.smg", "gun.gatling", "gun.laser", "dog.command", "explosion.small"); }
             default -> {
                 if (phase.equals("stance")) { stance(); water(); }
@@ -242,6 +247,69 @@ public final class MWTest extends JavaPlugin {
         });
         then(3, () -> { check("読めないファイルは勝手に消さない", read(conf("vehicles.yml")).equals("tank: {name: [}"), chat); Bukkit.dispatchCommand(p, "mw update reset"); });
         then(3, () -> check("初期値に戻せる", yml("vehicles.yml", "tank") != null && ((Map<?, ?>) get(defs(), "vehicles")).size() >= 60 && num(call(((Map<?, ?>) get(defs(), "weapons")).get("m4a1"), "damage")) == 7.7, ""));
+    }
+
+    /** 年越し: 設定の日時に始まるか、花火と夜空、けがをしないこと、終わりの片付け、/mw newyear、読めない日時 */
+    void newYear() {
+        org.bukkit.configuration.file.FileConfiguration[] c = new org.bukkit.configuration.file.FileConfiguration[1];
+        Object[] ny = new Object[1];
+        java.util.function.Supplier<List<org.bukkit.entity.Firework>> rockets = () -> w.getEntitiesByClass(org.bukkit.entity.Firework.class).stream().filter(f -> f.getScoreboardTags().contains("mw_new_year")).toList();
+        int[] seen = {0}; double[] low = {20};
+        then(3, () -> {
+            c[0] = (org.bukkit.configuration.file.FileConfiguration) call(mw, "getConfig"); ny[0] = call(mw, "newYear");
+            java.time.ZonedDateTime at = java.time.ZonedDateTime.now(java.time.ZoneId.of("Asia/Tokyo")).plusSeconds(6).withNano(0);
+            var next = java.time.Instant.ofEpochMilli((Long) get(ny[0], "target")).atZone(java.time.ZoneId.systemDefault());
+            check("書いていない設定は次の元日の0時", next.getMonthValue() == 1 && next.getDayOfMonth() == 1 && next.getHour() == 0 && next.getMinute() == 0, next);
+            c[0].set("new-year.time", at.format(java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss"))); c[0].set("new-year.zone", "Asia/Tokyo");
+            c[0].set("new-year.countdown", 3); c[0].set("new-year.duration", 5);
+            call(ny[0], "load");
+            check("指定した時間帯の時刻を待つ", Math.abs((Long) get(ny[0], "target") - at.toInstant().toEpochMilli()) < 1000, at);
+            chat.clear(); p.setHealth(20);
+            until = () -> { seen[0] = Math.max(seen[0], rockets.get().size()); return seen[0] > 0; }; waiting = 1200;
+        });
+        then(1, () -> {
+            check("時刻になると祝い、花火が上がる", seen[0] > 0 && chat.stream().anyMatch(x -> x.contains("あけまして")), seen[0] + " " + chat);
+            org.bukkit.entity.Firework f = rockets.get().getFirst();
+            f.teleport(p.getLocation().add(0, 1, 0)); f.detonate();
+            try { Field s = ny[0].getClass().getDeclaredField("shown"); s.setAccessible(true); s.set(ny[0], 2027); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); }
+            ((Map<?, ?>) get(ny[0], "skies")).clear(); client(p).sparks.clear();
+            until = () -> !p.isPlayerTimeRelative() && !client(p).sparks.isEmpty(); waiting = 200;
+        });
+        then(0, () -> {
+            // 届いた粒を、本人から見た左右と上下に並べ直して読む
+            Location eye = p.getEyeLocation(); org.bukkit.util.Vector ahead = eye.clone().getDirection().setY(0).normalize(), right = ahead.clone().crossProduct(new org.bukkit.util.Vector(0, 1, 0));
+            char[][] g = new char[7][23]; for (char[] r : g) java.util.Arrays.fill(r, '.');
+            double near = 1e9;
+            for (double[] s : client(p).sparks) {
+                org.bukkit.util.Vector v = new org.bukkit.util.Vector(s[0] - eye.getX(), s[1] - eye.getY(), s[2] - eye.getZ());
+                near = Math.min(near, v.dot(ahead)); g[(int) Math.round(3 - (v.getY() - 22) / 1.5)][(int) Math.round(v.dot(right) / 1.5 + 11)] = '#';
+            }
+            String got = String.join("\n", java.util.Arrays.stream(g).map(String::new).toList());
+            check("空に新しい年の数字が、本人から正しく読める向きで出る", near > 40 && got.equals(String.join("\n",
+                    ".###...###...###..#####", "#...#.#...#.#...#.....#", "....#.#..##.....#....#.", "...#..#.#.#....#....#..", "..#...##..#...#....#...", ".#....#...#..#.....#...", "#####..###..#####..#...")), near + "\n" + got);
+        });
+        then(20, () -> {
+            check("花火の間は本人の画面だけ夜", !p.isPlayerTimeRelative() && p.getPlayerTime() == 18000, p.getPlayerTime());
+            check("花火でけがをしない", p.getHealth() == 20, p.getHealth());
+            org.bukkit.entity.Firework f = rockets.get().getLast();        // 対照: 印の無い花火ならけがをする
+            f.removeScoreboardTag("mw_new_year"); f.teleport(p.getLocation().add(0, 1, 0)); f.detonate();
+            until = () -> { low[0] = Math.min(low[0], p.getHealth()); return p.isPlayerTimeRelative(); }; waiting = 1200;
+        });
+        then(1, () -> {
+            check("普通の花火ではけがをする(上の検査の対照)", low[0] < 20, low[0]);
+            check("終わると空の時刻が戻る", p.isPlayerTimeRelative() && p.getPlayerTimeOffset() == 0, p.getPlayerTimeOffset());
+            chat.clear(); p.setOp(false); Bukkit.dispatchCommand(p, "mw newyear");
+            check("権限の無い人は試せない", !(Boolean) get(ny[0], "trial"), chat);
+            p.setOp(true); Bukkit.dispatchCommand(p, "mw newyear");
+            check("コマンドで秒読みが始まる", (Boolean) get(ny[0], "trial"), chat);
+            until = () -> chat.stream().anyMatch(x -> x.contains("あけまして")); waiting = 1200;
+        });
+        then(1, () -> {
+            long left = (Long) get(ny[0], "target") - System.currentTimeMillis();
+            check("お試しの後は、設定の日時を待つ", !(Boolean) get(ny[0], "trial") && chat.stream().anyMatch(x -> x.contains("あけまして")) && left > 300L * 86400000, left / 86400000 + "日後");
+            c[0].set("new-year.time", "正月"); call(ny[0], "load");
+            check("読めない日時では止まる", (Long) get(ny[0], "target") == Long.MAX_VALUE, "");
+        });
     }
 
     // ---- 擬似プレイヤー

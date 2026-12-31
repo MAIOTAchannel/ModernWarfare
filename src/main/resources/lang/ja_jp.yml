@@ -71,6 +71,7 @@ command:
   match-stopped: "試合を終了しました"
   menu-in-match: "試合中は使えません。出撃画面は /mw play で開けます"
   need-coords: "座標を指定してください"
+  new-year: "年越しの秒読みを始めます(お試し)"
   no-match: "開催中の試合はありません"
   no-world: "ワールドがありません: {0}"
   not-in-match-or-lobby: "試合にも待機ワールドにもいません"
@@ -271,6 +272,7 @@ log:
     gun-no-stats: "items.yml: 銃 {0} の性能が weapons.yml にありません"
     loaded: "兵器 {0} / 車両・固定兵器 {1} / アイテム {2} を読み込みました"
     loadouts-save: "loadouts.yml を保存できません"
+    new-year-bad: "config.yml の new-year の日時が読めないため、年越しの催しを止めています(time: {0}  zone: {1})。time は '01-01 00:00' の形です"
     nms-downed: "倒れた人をあおむけに表示できません"
     nms-recoil: "視点の反動を使えません"
     nms-respawn: "復帰の処理を API で代用します"
@@ -292,6 +294,7 @@ log:
       game: "対戦"
       guns: "銃"
       items: "用具"
+      new-year: "年越し"
       stance: "姿勢"
       throwables: "投擲"
       vehicles: "車両"
@@ -538,6 +541,12 @@ mode:
   conquest:
     desc: "拠点を奪い合い、先に相手の戦力を尽きさせる"
     name: "コンクエスト"
+new-year:
+  chat: "あけましておめでとうございます！ {0}年もよろしくお願いします"
+  count: "{0}年まで"
+  soon: "まもなく{0}年です。あと1分！"
+  sub: "{0}年 あけましておめでとう"
+  title: "HAPPY NEW YEAR"
 pack:
   declined: "リソースパックを使わないと、兵器が紙や見えない物として表示されます。/mw pack でもう一度受け取れます"
   failed: "リソースパックを取得できませんでした。サーバー管理者に連絡してください"

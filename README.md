@@ -29,7 +29,7 @@ All 3D models and textures, the 72 sound effects, the soldier skins and the matc
 
 ## Installation
 
-1. Put `ModernWarfare-1.3.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
+1. Put `ModernWarfare-1.4.0.jar` from [Releases](../../releases/latest) into your server's `plugins/` folder and start the server.
 2. Players are sent the resource pack automatically when they join. The built-in pack server uses **TCP 8163**, so open that port too on a public server.
 3. If you cannot open the port, host the pack elsewhere and set its URL as `resource-pack.url` in `plugins/ModernWarfare/config.yml`.
    The pack itself is `ModernWarfare-ResourcePack.zip` in Releases.
@@ -172,6 +172,7 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 | `/mw lang` | Show your language and the ones you can choose |
 | `/mw lang <code>` / `/mw lang auto` | Change your own language / Follow your client again |
 | `/mw lang export <code>` | Write a language file to translate (admin) |
+| `/mw newyear` | Try the New Year countdown and fireworks now (admin) |
 | `/mw update` | Replace settings files from an older version, keeping the values you changed (admin) |
 
 | Permission | Default | Description |
@@ -182,7 +183,7 @@ All maps are fictional places. The only sides are the Blue and Red armies.
 | `modernwarfare.menu` | Everyone | Open the armory |
 | `modernwarfare.menu.match` | OP | Use `/mw menu` during a match |
 | `modernwarfare.free` | OP | Take items without materials |
-| `modernwarfare.admin` | OP | give / spawn / clear / reload / lang export |
+| `modernwarfare.admin` | OP | give / spawn / clear / reload / newyear / lang export |
 
 ## Configuration
 
@@ -203,6 +204,7 @@ A server updated from an older version does not get the `language` and `language
 - `game.depots` / `front-depot` / `vehicle-limit` / `vehicle-cooldown`: which flags offer vehicles and how many, team limits and waiting time
 - `game.supply-repair`: share of a vehicle's health restored each second at a supply point
 - `game.wild-vehicles`: number and types of empty vehicles placed at flags when a match starts
+- `new-year.*`: New Year countdown and fireworks: date and time (`time`, `'01-01 00:00'` by default), time zone (`zone`, e.g. `Asia/Tokyo`; empty uses the server clock), length of the countdown and fireworks, whether the new year's number is drawn in the sky (`sky-number`), and whether each player's sky turns to night meanwhile. The fireworks hurt no one
 - `vehicles.scale`: size of vehicles and aircraft (1.25 by default)
 - `vehicles.max-per-player`: how many vehicles each player can place
 
