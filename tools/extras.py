@@ -535,6 +535,61 @@ def ui_icons():
         out.save(A / "textures" / "item" / f"{n}.png")
         write_json(A / "models" / "item" / f"{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{n}"}})
         write_json(A / "items" / f"{n}.json", {"model": {"type": "minecraft:model", "model": f"{NS}:item/{n}"}})
+    seat_icons()
+
+
+DIGITS = ["", "010110010010111", "111001111100111", "111001011001111", "101101111001001", "111100111001111", "111100111101111", "111001001010010", "111101111101111", "111101111001111"]
+
+
+def seat_icons():
+    """乗車中のホットバーに出す席の絵。右下に数字キーの番号。手に持つ姿では何も描かない"""
+    from PIL import ImageFilter
+    khaki, dark, orange, red, pale = (206, 198, 160), (58, 60, 46), (255, 152, 44), (224, 72, 58), (246, 240, 222)
+
+    def drive(d):
+        d.ellipse((2, 2, 25, 25), outline=orange, width=4); d.ellipse((10, 10, 17, 17), fill=orange)
+        d.rectangle((4, 12, 23, 15), fill=orange); d.rectangle((12, 14, 15, 23), fill=orange)
+
+    def mg(d, y=0):
+        d.rectangle((1, 9 + y, 14, 11 + y), fill=khaki); d.rectangle((9, 7 + y, 24, 13 + y), fill=khaki); d.rectangle((24, 9 + y, 28, 11 + y), fill=dark)
+        d.rectangle((13, 13 + y, 19, 18 + y), fill=orange); d.polygon(((9, 14 + y), (12, 14 + y), (6, 25), (3, 25)), fill=dark)
+
+    def gun(d): mg(d)
+
+    def open_(d):
+        mg(d, 5); d.ellipse((18, 1, 26, 9), fill=red); d.rectangle((16, 7, 28, 9), fill=red)
+
+    def sit(d):
+        d.rectangle((5, 2, 10, 20), fill=khaki); d.rectangle((5, 16, 21, 21), fill=khaki); d.rectangle((6, 21, 9, 27), fill=dark); d.rectangle((17, 21, 20, 27), fill=dark)
+
+    def taken(d):
+        d.ellipse((8, 2, 18, 12), fill=(122, 122, 112)); d.pieslice((3, 13, 23, 37), 180, 360, fill=(122, 122, 112))
+
+    for name, draw in {"drive": drive, "gun": gun, "open": open_, "sit": sit, "taken": taken}.items():
+        for k in range(10):
+            if k == 0 and name != "drive":
+                continue
+            im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+            draw(ImageDraw.Draw(im))
+            if k:
+                num = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+                nd = ImageDraw.Draw(num)
+                for i, c in enumerate(DIGITS[k]):
+                    if c == "1":
+                        x, y = 22 + i % 3 * 3, 16 + i // 3 * 3
+                        nd.rectangle((x, y, x + 2, y + 2), fill=pale)
+                back = Image.new("RGBA", (32, 32), (14, 16, 13, 255))
+                back.putalpha(num.getchannel("A").filter(ImageFilter.MaxFilter(5)))
+                im.alpha_composite(back)
+                im.alpha_composite(num)
+            out = Image.new("RGBA", (32, 32), (14, 16, 13, 255))
+            out.putalpha(im.getchannel("A").filter(ImageFilter.MaxFilter(3)))
+            out.alpha_composite(im)
+            n = f"ui_seat_{name}" + (f"_{k}" if k else "")
+            out.save(A / "textures" / "item" / f"{n}.png")
+            write_json(A / "models" / "item" / f"{n}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{n}"}})
+            write_json(A / "items" / f"{n}.json", {"model": {"type": "minecraft:select", "property": "minecraft:display_context", "cases": [
+                {"when": "gui", "model": {"type": "minecraft:model", "model": f"{NS}:item/{n}"}}], "fallback": {"type": "minecraft:empty"}}})
 
 
 def build():

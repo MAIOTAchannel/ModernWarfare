@@ -2962,6 +2962,7 @@ vehicle:
   seat:
     driver: "Driver / main gun"
     passenger: "Passenger"
+    taken: "(taken)"
     exposed: "You are exposed and can be shot"
 weapon:
   aa_autocannon:

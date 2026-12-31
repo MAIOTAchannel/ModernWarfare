@@ -49,6 +49,14 @@ public final class MWTest extends JavaPlugin {
         /** 空の数字の粒 */
         final List<double[]> sparks = new ArrayList<>();
 
+        /** 本人の画面のホットバー(絵の名前か材質。空は "") */
+        final String[] bar = {"", "", "", "", "", "", "", "", ""};
+        private void bar(int slot, net.minecraft.world.item.ItemStack st) {
+            if (slot < 0 || slot > 8) return;
+            ItemStack b = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(st);
+            bar[slot] = st.isEmpty() ? "" : b.hasItemMeta() && b.getItemMeta().hasItemModel() ? b.getItemMeta().getItemModel().getKey() : b.getType().name();
+        }
+
         /** 届いた一覧のパケットを反映する。実際に符号化して、壊れた行も見つける */
         void record(Packet<?> packet) {
             if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket c && !c.overlay()) got.add(c.content().getString());
@@ -73,6 +81,9 @@ public final class MWTest extends JavaPlugin {
                     }
                 }
             }
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket s) bar(s.slot(), s.contents());
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket s && s.containerId() == 0) for (int i = 0; i < 9; i++) bar(i, s.items().get(36 + i));
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket s && s.getContainerId() == 0) bar(s.getSlot() - 36, s.getItem());
             if (packet instanceof ClientboundPlayerInfoRemovePacket r) r.profileIds().forEach(tab::remove);
             if (packet instanceof ClientboundTabListPacket t) { header = t.header().getString(); footer = t.footer().getString(); }
         }
@@ -368,6 +379,9 @@ public final class MWTest extends JavaPlugin {
     int seq;
     void use() { sp.connection.handleUseItem(Compat.use(new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, ++seq, sp.getYRot(), sp.getXRot()))); }
     void punch() { Compat.punch(sp); }
+    void drop() { sp.connection.handlePlayerAction(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.DROP_ITEM, BlockPos.ZERO, Direction.DOWN)); }
+    /** 本人の画面のホットバー */
+    String bar() { return String.join(",", client(p).bar); }
     void interact(Entity e) { Compat.interact(sp, ((org.bukkit.craftbukkit.entity.CraftEntity) e).getHandle(), p.isSneaking()); }
     void slot(int n) { sp.connection.handleSetCarriedItem(new net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket(n)); }
     void swap() { sp.connection.handlePlayerAction(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN)); }
