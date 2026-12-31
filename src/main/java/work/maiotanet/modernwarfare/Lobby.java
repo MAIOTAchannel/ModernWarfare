@@ -264,6 +264,8 @@ final class Lobby implements Listener {
         if (d != null && d.type().equals("gun") && d.data().getString("class", "").equals("launcher")) inv.setItem(3, null);
     }
 
+    static boolean tool(ModernWarfarePlugin plugin, ItemStack st) { return st.hasItemMeta() && st.getItemMeta().getPersistentDataContainer().has(plugin.key("lobby"), PersistentDataType.STRING); }
+
     private ItemStack tool(Material m, String id) {
         ItemStack st = new ItemStack(m);
         ItemMeta im = st.getItemMeta();
@@ -382,7 +384,7 @@ final class Lobby implements Listener {
         Player p = e.getPlayer();
         if (!in(p) || e.getItem() == null || !e.getItem().hasItemMeta() || e.getAction() == Action.PHYSICAL) return;
         String id = e.getItem().getItemMeta().getPersistentDataContainer().get(plugin.key("lobby"), PersistentDataType.STRING);
-        if (id == null) return;
+        if (id == null || plugin.vehicles().controlling(p) != null) return;         // 乗っている間は席の一覧が見えているので、道具は使わない
         e.setUseItemInHand(Event.Result.DENY);
         e.setCancelled(true);
         if (e.getHand() != EquipmentSlot.HAND || e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;

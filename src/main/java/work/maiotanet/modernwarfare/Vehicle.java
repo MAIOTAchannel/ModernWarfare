@@ -264,6 +264,10 @@ public final class Vehicle {
     }
 
     Player driver() { return at(0); }
+
+    /** 人が座っていて移れない席か。NPC の席は、移ると空く */
+    boolean taken(int seat) { return seat < riders.size() && riders.get(seat) != null; }
+
     boolean full() { return stationed() ? riders.stream().noneMatch(java.util.Objects::isNull) : riders.size() >= def.seats(); }
 
     /** 次に乗る人の席: 操縦席、空いている銃座、同乗席、NPC のいる銃座(譲らせる)の順。無ければ -1 */

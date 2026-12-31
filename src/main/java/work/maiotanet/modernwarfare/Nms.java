@@ -59,6 +59,29 @@ final class Nms {
         for (Object k : packets) m.invoke(c, k);
     }
 
+    private static java.lang.reflect.Constructor<?> slotPacket;
+    private static Method toNms;
+    private static boolean noHotbar;
+
+    /** 本人の画面のホットバーだけを差し替える(null は空)。サーバーの持ち物は変わらない。戻すには updateInventory */
+    static boolean hotbar(Player p, org.bukkit.inventory.ItemStack[] items) {
+        if (noHotbar) return false;
+        try {
+            if (slotPacket == null) {
+                toNms = Class.forName("org.bukkit.craftbukkit" + craft() + ".inventory.CraftItemStack").getMethod("asNMSCopy", org.bukkit.inventory.ItemStack.class);
+                slotPacket = type("net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket").getConstructor(int.class, type("net.minecraft.world.item.ItemStack"));
+            }
+            Object[] out = new Object[items.length];
+            for (int i = 0; i < out.length; i++) out[i] = slotPacket.newInstance(i, toNms.invoke(null, items[i]));
+            send(p, out);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            noHotbar = true;
+            org.bukkit.Bukkit.getLogger().warning("[ModernWarfare] " + e);
+            return false;
+        }
+    }
+
     /** このワールドで、人・車両をクライアントへ送る距離を range 以上にする。Spigot の初期値(人 48、NPC 64)では、遠くの兵士が画面に出ない */
     static void tracking(org.bukkit.World w, int range) {
         try {

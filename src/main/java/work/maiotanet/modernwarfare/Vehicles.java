@@ -283,13 +283,60 @@ public final class Vehicles implements Listener {
      * クリエイティブは画面側の持ち物がそのまま正になり、本当に消えるおそれがあるので触らない
      */
     void strip(Player p) {
+        boolean shown = hotbar(p);
         if (!hidden.contains(p.getUniqueId()) || p.getGameMode() == org.bukkit.GameMode.CREATIVE) return;
         ItemStack none = new ItemStack(org.bukkit.Material.AIR);
         Map<EquipmentSlot, ItemStack> m = new java.util.EnumMap<>(EquipmentSlot.class);
         for (EquipmentSlot s : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) m.put(s, none);
-        if (controlling(p) != null) { m.put(EquipmentSlot.HAND, none); m.put(EquipmentSlot.OFF_HAND, none); }
+        if (controlling(p) != null) { if (!shown) m.put(EquipmentSlot.HAND, none); m.put(EquipmentSlot.OFF_HAND, none); }
         p.sendEquipmentChange(p, m);
     }
+
+    /**
+     * 武器を扱う席では持ち物を使えないので、本人の画面のホットバーを席の一覧に替える。数字キーの番号と席が揃う。
+     * 席を移れない車両では、選んでいる枠にだけ印を出す(手が空だと、空へ向けた右クリックがクライアントから届かない)
+     */
+    private boolean hotbar(Player p) {
+        Vehicle v = controlling(p);
+        if (v == null || p.getGameMode() == org.bukkit.GameMode.CREATIVE) return false;
+        ItemStack[] l = new ItemStack[9];
+        Lang.as(p, () -> {
+            if (!v.stationed()) { l[p.getInventory().getHeldItemSlot()] = seatIcon("drive", 0, v.def().name()); return; }
+            for (int i = 0, n = Math.min(l.length, v.def().seats()), mine = v.seat(p); i < n; i++) {
+                boolean taken = i != mine && v.taken(i);
+                String kind = taken ? "taken" : i == 0 ? "drive" : v.exposed(i) ? "open" : i <= v.def().stations().size() ? "gun" : "sit";
+                l[i] = seatIcon(kind, i + 1, seatName(v.def(), i) + (taken ? ChatColor.GRAY + " " + Lang.t("vehicle.seat.taken") : ""));
+            }
+        });
+        return Nms.hotbar(p, l);
+    }
+
+    /** 絵は tools/extras.py の seat_icons。number が 0 なら番号なし */
+    private ItemStack seatIcon(String kind, int number, String name) {
+        ItemStack st = new ItemStack(org.bukkit.Material.PAPER);
+        org.bukkit.inventory.meta.ItemMeta im = st.getItemMeta();
+        im.setItemModel(plugin.key("ui_seat_" + kind + (number == 0 ? "" : "_" + number)));
+        im.setItemName(ChatColor.WHITE + name);
+        st.setItemMeta(im);
+        return st;
+    }
+
+    /** 本体が持ち物を送り直した後(次の tick の終わり)に、席の一覧へ戻す */
+    private void restrip(Player p) { Bukkit.getScheduler().runTaskLater(plugin, () -> { if (controlling(p) != null) strip(p); }, 2); }
+
+    /** 席の一覧に見えている枠から、本当の持ち物を落とさない */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDrop(org.bukkit.event.player.PlayerDropItemEvent e) {
+        if (controlling(e.getPlayer()) == null) return;
+        e.setCancelled(true);
+        restrip(e.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onHeld(org.bukkit.event.player.PlayerItemHeldEvent e) { if (controlling(e.getPlayer()) != null) restrip(e.getPlayer()); }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onClick(org.bukkit.event.inventory.InventoryClickEvent e) { if (e.getWhoClicked() instanceof Player p && controlling(p) != null) restrip(p); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDismount(EntityDismountEvent e) {
@@ -298,6 +345,7 @@ public final class Vehicles implements Listener {
         if (v == null) return;
         v.unmounted(p);
         align(p, null);
+        if (p.getGameMode() != org.bukkit.GameMode.CREATIVE) p.updateInventory();        // 席の一覧を、本当の持ち物へ戻す
         boolean air = v.airborne();
         Location at = v.location();
         if (remote.dismounted(p, at)) return;
@@ -425,6 +473,10 @@ public final class Vehicles implements Listener {
         boolean right = e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK;
         if (v != null) {                    // 運転中は手の物やブロックを使わない
             e.setCancelled(true);
+            // 取り消すと本体が持ち物を送り直し、席の一覧が一瞬消える。使っても何も起きない物なら、取り消さずに素通りさせる
+            ItemStack st = e.getItem();
+            if (e.getAction() == Action.RIGHT_CLICK_AIR && st != null && (st.getType() == org.bukkit.Material.PAPER ? !(st.hasItemMeta() && st.getItemMeta().hasEquippable()) : Lobby.tool(plugin, st))) e.setUseItemInHand(org.bukkit.event.Event.Result.DEFAULT);
+            else if (right) restrip(p);
             if (right && e.getHand() == EquipmentSlot.HAND) rightPress(p, v);
             return;
         }

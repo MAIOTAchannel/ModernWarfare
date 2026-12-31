@@ -810,6 +810,7 @@ vehicle:
   seat:
     driver: "操縦・主砲"
     passenger: "同乗席"
+    taken: "(使用中)"
     exposed: "体が外に出ます。撃たれると倒れます"
 station:
   commander: "車長機銃"

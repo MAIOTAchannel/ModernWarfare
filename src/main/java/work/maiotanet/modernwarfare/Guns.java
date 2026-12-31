@@ -166,6 +166,7 @@ public final class Guns implements Listener {
         if (e.getAction() == Action.PHYSICAL) return;
         Player p = e.getPlayer();
         if (e.getClickedBlock() != null && holding.contains(p.getUniqueId())) state(p).veilDirty = true;     // 取り消したクリックで、目印が本来の空気に戻される
+        if (plugin.vehicles().controlling(p) != null) return;       // 車両側で処理
         Defs.ItemDef d = plugin.items().held(p);
         if (d == null) return;
         boolean right = e.getAction() == Action.RIGHT_CLICK_AIR || e.getAction() == Action.RIGHT_CLICK_BLOCK;
