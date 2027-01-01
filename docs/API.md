@@ -21,7 +21,7 @@ repositories {
 
 dependencies {
     compileOnly("org.spigotmc:spigot-api:1.21.11-R0.2-SNAPSHOT")
-    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.5.2:api")
+    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.6.0:api")
 }
 ```
 
@@ -36,7 +36,7 @@ repositories {
 
 dependencies {
     compileOnly 'org.spigotmc:spigot-api:1.21.11-R0.2-SNAPSHOT'
-    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.5.2:api'
+    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.6.0:api'
 }
 ```
 
@@ -54,7 +54,7 @@ dependencies {
     <dependency>
         <groupId>com.github.MAIOTAchannel</groupId>
         <artifactId>ModernWarfare</artifactId>
-        <version>v1.5.2</version>
+        <version>v1.6.0</version>
         <classifier>api</classifier>
         <scope>provided</scope>
     </dependency>
@@ -63,7 +63,7 @@ dependencies {
 
 ### From a local build
 
-Run `mvn install` in this repository and use `work.maiotanet:ModernWarfare:1.5.2:api` (with Gradle, add `mavenLocal()`).
+Run `mvn install` in this repository and use `work.maiotanet:ModernWarfare:1.6.0:api` (with Gradle, add `mavenLocal()`).
 
 ### plugin.yml
 
@@ -126,7 +126,9 @@ ModernWarfareApi.get().register(this, c -> {
 
 - `base-model` (required for guns and vehicles): the id of a built-in weapon whose look, size and attachment points are reused. Ids added by add-ons cannot be used.
 - `item-model` (optional): the model shown in the inventory and hand, such as `myaddon:my_gun` from your own resource pack. Your model must react to `custom_model_data` itself to show aiming poses and attachments.
-- To give a vehicle a new weapon, add it first with `c.weapon(...)`. There are also `c.item(...)` and `c.attachment(...)`.
+- To give a vehicle a new weapon, add it first with `c.weapon(...)`. There are also `c.item(...)`, `c.attachment(...)` and `c.gear(...)` (since 1.6.0).
+- `c.gear(...)` adds vehicle gear in the `vehicle_gear.yml` format. `vehicles: [my_tank]` limits it to those vehicles, and `on: station` changes every weapon on the gun stations.
+- Guns, attachments, vehicles and gear only combine with others of the same `era`. An attachment with `guns: [my_rifle]` fits only those guns. `optic` on a gun is the sight it comes with.
 - If any entry is invalid, `IllegalArgumentException` is thrown and nothing is registered.
 - Content is removed when your plugin is disabled. Vehicles already placed keep working until the server stops but cannot be packed up. They stay in the save data and return the next time the type is registered.
 
