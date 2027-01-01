@@ -77,6 +77,7 @@ final class Bot extends Fighter {
     private int dodge = -1, dodgeEnd, thinkAt;
     private Vector anchor;                  // 最後に進めた場所
     private int anchorAt;
+    private int[] flow;                     // いま従っている距離表。拠点へ歩いているときだけ
     private double fall;
     // 操縦
     Vehicle vehicle;
@@ -341,6 +342,7 @@ final class Bot extends Fighter {
         Flag goal = squad == null ? null : squad.goal;
         boolean hold = goal != null && goal.inside(at);
         pace = 0.23;
+        flow = null;
         Vector want = plan(nav, at, c, now, sees, goal, hold);
         double left = want == null ? 0 : want.length();
         if (left < 0.08) want = new Vector();
@@ -355,20 +357,9 @@ final class Bot extends Fighter {
         }
         vel.multiply(0.6).add(want.multiply(0.4));
         if (push != null) { vel = push; push = null; }              // 車両に押された
-        double nx = at.getX() + vel.getX(), nz = at.getZ() + vel.getZ();
+        double[] to = nav.slide(flow, c, at.getX(), at.getZ(), vel.getX(), vel.getZ());
+        double nx = to[0], nz = to[1];
         int n = nav.cell(nx, nz);
-        if (n != c && !nav.step(c, n, false)) {          // 片方の軸だけ進めるなら壁沿いに滑る
-            if (nav.step(c, nav.cell(nx, at.getZ()), false)) { nz = at.getZ(); }
-            else if (nav.step(c, nav.cell(at.getX(), nz), false)) { nx = at.getX(); }
-            else { nx = nav.x(c) + 0.5 + (at.getX() - nav.x(c) - 0.5) * 0.7; nz = nav.z(c) + 0.5 + (at.getZ() - nav.z(c) - 0.5) * 0.7; }
-            n = nav.cell(nx, nz);
-        }
-        if (!nav.walkable(n)) n = c;
-        double bx = nav.x(n), bz = nav.z(n);                // 体(幅0.6)が隣の壁へめり込まないように
-        if (nav.solid(n, 1, 0)) nx = Math.min(nx, bx + 0.69);
-        if (nav.solid(n, -1, 0)) nx = Math.max(nx, bx + 0.31);
-        if (nav.solid(n, 0, 1)) nz = Math.min(nz, bz + 0.69);
-        if (nav.solid(n, 0, -1)) nz = Math.max(nz, bz + 0.31);
         double floor = nav.y(n), y = at.getY();
         if (y < floor) { y = Math.min(floor, y + 0.42); fall = 0; }
         else if (y > floor) { fall = Math.min(1.5, fall + 0.08); y = Math.max(floor, y - fall); }
@@ -395,8 +386,8 @@ final class Bot extends Fighter {
         if (body.getPose() != p) body.setPose(p);
         // 同じ所から進めないまま続くなら動き直す。くぼみの中で押し合っていると動いて見えるので、速さではなく場所で見る
         if (anchor == null || anchor.distanceSquared(at.toVector()) > 2.25) { anchor = at.toVector(); anchorAt = now; }
-        else if (goal == null || hold || state != State.ADVANCE) anchorAt = now;
-        else if (now - anchorAt > (sees ? 200 : 60)) { anchorAt = now; dodge = -1; dodgeEnd = 0; teleportNear(nav, c); }
+        else if (goal == null || hold || reviving || state != State.ADVANCE) anchorAt = now;
+        else if (now - anchorAt > (sees ? 200 : 60)) { anchorAt = now; dodge = -1; dodgeEnd = 0; unstick(nav, n); }
     }
 
     // ---- 遮蔽を使った動き
@@ -531,8 +522,8 @@ final class Bot extends Fighter {
         int[] f = lead instanceof Trooper && lead.present() && squad.order == null && lead.location().distanceSquared(at) > 144 ? match.follow(squad, lead) : null;
         if (f == null || f[c] == Nav.FAR) f = match.route(goal, false, squad.lane);
         if (f == null || f[c] == Nav.FAR) return null;
-        int k = nav.follow(f, c, 2, false);
-        if (k != c && !straight(nav, c, k)) k = nav.follow(f, c, 1, false);         // 折れ曲がった段差で、壁へまっすぐ向かわない
+        flow = f;
+        int k = nav.aim(f, c);
         return k == c ? null : to(nav, k, at).normalize();
     }
 
@@ -632,10 +623,15 @@ final class Bot extends Fighter {
         pathAt = 0;
     }
 
-    /** 孤立した足場に閉じ込められたとき、経路のある近くの足場へ移す */
-    private void teleportNear(Nav nav, int c) {
+    /** 道があれば次のマスの中央へ、孤立した足場に閉じ込められていれば経路のある近くの足場へ移す */
+    private void unstick(Nav nav, int c) {
         int[] f = match.route(squad.goal, false);
-        if (f == null || f[c] != Nav.FAR) return;
+        if (f == null) return;
+        if (f[c] != Nav.FAR) {
+            int k = nav.follow(flow != null && flow[c] != Nav.FAR ? flow : f, c, 1, false);
+            if (k != c) { vel = new Vector(); body.teleport(new Location(body.getWorld(), nav.x(k) + 0.5, nav.y(k), nav.z(k) + 0.5, yaw, 0)); }
+            return;
+        }
         for (int i = 0; i < 200; i++) {
             int k = nav.cell(nav.x(c) + random.nextInt(25) - 12, nav.z(c) + random.nextInt(25) - 12);
             if (k >= 0 && f[k] != Nav.FAR) { body.teleport(new Location(body.getWorld(), nav.x(k) + 0.5, nav.y(k), nav.z(k) + 0.5, yaw, 0)); return; }
