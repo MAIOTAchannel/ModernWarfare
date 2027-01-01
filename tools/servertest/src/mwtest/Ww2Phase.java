@@ -36,6 +36,79 @@ final class Ww2Phase {
     }
 
     /** 乗っている間、本人の画面のホットバーが席の一覧になる。持ち物そのものは変わらない */
+    private static final List<String> CLS = List.of("battle", "sniper", "assault", "smg", "lmg", "shotgun", "pistol", "launcher");
+
+    /** アドオンの銃・部品・車両の装備を、選べるか・付くかまで全部試す */
+    private void arsenal() {
+        t.then(5, () -> {
+            t.clear();
+            Object defs = call(t.mw, "defs"), load = call(call(t.mw, "game"), "loadouts");
+            Map<?, ?> items = (Map<?, ?>) get(defs, "items"), atts = (Map<?, ?>) get(defs, "attachments"), cars = (Map<?, ?>) get(defs, "vehicles"), gears = (Map<?, ?>) get(defs, "gears");
+            Map<String, List<String>> guns = new java.util.TreeMap<>();
+            for (Object id : items.keySet()) if (id.toString().startsWith("ww2_") && "gun".equals(call(items.get(id), "type")))
+                guns.computeIfAbsent(((org.bukkit.configuration.ConfigurationSection) call(items.get(id), "data")).getString("class"), k -> new java.util.ArrayList<>()).add(id.toString());
+            int n = guns.values().stream().mapToInt(List::size).sum();
+            t.check("銃が元の46丁の3倍ある", n >= 138 && CLS.containsAll(guns.keySet()), n);
+            List<String> few = new java.util.ArrayList<>(), bad = new java.util.ArrayList<>();
+            int fits = 0;
+            for (List<String> l : guns.values()) for (String g : l) {
+                java.util.Set<Object> slots = new java.util.TreeSet<>();
+                for (Object a : atts.values()) if ((boolean) call(defs, "fits", g, a)) {
+                    fits++;
+                    slots.add(call(a, "slot"));
+                    if (!call(a, "id").toString().startsWith("ww2_")) bad.add(g + "+" + call(a, "id"));
+                    ItemStack st = (ItemStack) call(t.items, "create", g);
+                    call(t.items, "attach", st, call(a, "slot"), call(a, "id"));
+                    if (!call(t.items, "attachments", st).toString().contains(call(a, "id").toString()) || num(call(call(defs, "weapon", g, call(t.items, "attachments", st)), "damage")) <= 0) bad.add(g + "!" + call(a, "id"));
+                }
+                if (slots.size() < (guns.getOrDefault("pistol", List.of()).contains(g) ? 1 : 2) && !guns.getOrDefault("launcher", List.of()).contains(g)) few.add(g + slots);
+            }
+            t.check("発射器のほかは、2か所以上(拳銃は1か所以上)に部品が付く", few.isEmpty(), few);
+            t.check("付く部品は当時の物だけで、付けると効く", bad.isEmpty() && fits > 1000, fits + " " + bad);
+            for (String g : guns.get("sniper")) if (!call(t.items, "attachments", call(t.items, "create", g)).toString().contains("optic=ww2_")) bad.add(g);
+            t.check("狙撃銃は眼鏡付きで受け取る", bad.isEmpty(), bad);
+            List<String> thin = new java.util.ArrayList<>();
+            int sets = 0;
+            for (Object id : cars.keySet()) if (id.toString().startsWith("ww2_")) {
+                java.util.Set<Object> slots = new java.util.TreeSet<>();
+                for (Object g : gears.values()) if ((boolean) call(defs, "fits", cars.get(id), g)) {
+                    sets++;
+                    slots.add(call(g, "slot"));
+                    String on = call(g, "slot") + "=" + call(g, "id");
+                    Object d = call(defs, "vehicle", id, on);
+                    if (!call(g, "id").toString().startsWith("ww2_") || !on.equals(call(d, "gear")) || d == cars.get(id)) bad.add(id + "+" + call(g, "id"));
+                }
+                if (slots.size() < 2) thin.add(id + "" + slots);
+            }
+            t.check("どの車両にも2枠以上の装備がある", thin.isEmpty(), thin);
+            t.check("車両の装備は当時の物だけで、付けると性能に入る", bad.isEmpty() && sets > 300, sets + " " + bad);
+            java.util.Set<?> forces = ((Map<?, ?>) call(call(t.mw, "content"), "forces")).keySet();
+            t.check("試合の外で選べる軍", forces.size() == 6 && forces.contains("ww2_jp"), forces);
+            for (int i = 0; i < 6 && !"ww2_de".equals(call(call(load, "force", t.p.getUniqueId()), "id")); i++) call(load, "turn", t.p.getUniqueId(), 1);
+            call(call(call(t.mw, "game"), "menu"), "armory", t.p);
+        });
+        t.then(3, () -> { t.check("装備の画面が選んだ軍の銃になる", model(9).startsWith("ww2_"), model(9)); rclick(9); });
+        t.then(3, () -> { int s = -1; for (int i = 9; i < 45 && s < 0; i++) if (model(i).startsWith("ww2_")) s = i;
+            t.check("右クリックで部品の画面が開く", s > 0 && model(0).startsWith("ww2_"), model(0) + " " + s); if (s > 0) t.click(t.p, s); });
+        t.then(3, () -> { Object load = call(call(t.mw, "game"), "loadouts"); String on = call(t.items, "attachments", call(load, "build", t.p.getUniqueId(), model(0))).toString();
+            t.check("選んだ部品が装備に残る", on.contains("ww2_"), on); t.click(t.p, 48); });
+        t.then(3, () -> { t.check("戻ると装備の画面", model(9).startsWith("ww2_"), model(9)); call(call(call(t.mw, "game"), "menu"), "garage", t.p, null); });
+        t.then(3, () -> { t.check("車両の画面も当時の車両", model(18).startsWith("ww2_"), model(18)); t.click(t.p, 18); });
+        t.then(3, () -> { t.check("車両の装備を選べる", t.p.getOpenInventory().getTopInventory().getItem(19) != null, model(0)); t.click(t.p, 19); });
+        t.then(3, () -> { Object load = call(call(t.mw, "game"), "loadouts"); String on = call(load, "gear", t.p.getUniqueId(), model(0)).toString(); t.check("選んだ車両の装備が残る", on.contains("ww2_"), model(0) + " " + on);
+            while (!"".equals(call(call(load, "force", t.p.getUniqueId()), "id"))) call(load, "turn", t.p.getUniqueId(), 1); t.p.closeInventory(); });
+    }
+
+    private String model(int slot) {
+        ItemStack st = t.p.getOpenInventory().getTopInventory().getItem(slot);
+        return st == null || !st.hasItemMeta() || !st.getItemMeta().hasItemModel() ? "" : st.getItemMeta().getItemModel().getKey();
+    }
+
+    private void rclick(int slot) {
+        org.bukkit.Bukkit.getPluginManager().callEvent(new org.bukkit.event.inventory.InventoryClickEvent(t.p.getOpenInventory(), org.bukkit.event.inventory.InventoryType.SlotType.CONTAINER, slot,
+                org.bukkit.event.inventory.ClickType.RIGHT, org.bukkit.event.inventory.InventoryAction.PICKUP_HALF));
+    }
+
     private void seats() {
         t.then(5, () -> { t.p.getInventory().setItem(0, (ItemStack) call(t.items, "create", "assault_rifle")); t.clear(); v = t.spawn("ww2_sherman", t.at(0, 0), 0); t.p.teleport(t.at(5, 0)); });
         t.then(20, () -> { t.look(t.loc(v).add(0, 1, 0)); t.interact(t.box(v)); });
@@ -101,6 +174,7 @@ final class Ww2Phase {
         t.then(5, () -> { t.check("F で空いている席へ", seat() == 0, seat()); t.p.leaveVehicle(); });
         t.then(5, () -> { t.check("降りると席が空き、手の位置と持ち物が戻る", ((List<?>) get(v, "riders")).stream().allMatch(java.util.Objects::isNull) && t.p.getInventory().getHeldItemSlot() == 5 && t.p.getInventory().contains(Material.DIAMOND), t.p.getInventory().getHeldItemSlot()); t.clear(); });
         seats();
+        arsenal();
         // 突撃砲: 主砲の射界
         t.then(5, () -> { v = t.spawn("ww2_stug3", t.at(0, 0), 0); t.p.teleport(t.at(5, 0)); });
         t.then(20, () -> { t.look(t.loc(v).add(0, 1, 0)); t.interact(t.box(v)); });

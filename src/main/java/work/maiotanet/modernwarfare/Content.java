@@ -32,6 +32,14 @@ final class Content {
     /** 地図の編成。同梱の地図は現代 */
     Roster roster(MapDef d) { return grounds.stream().filter(g -> g.map.def().id().equals(d.id())).map(Ground::roster).findFirst().orElse(Roster.MODERN); }
 
+    /** 試合の前に装備を選べる軍。先頭は現代。地図ごとに武器が違う軍は、1つにまとめる */
+    Map<String, Roster.Force> forces() {
+        Map<String, Roster.Force> out = new java.util.LinkedHashMap<>();
+        out.put("", Roster.MODERN.blue());
+        for (Ground g : grounds) for (Roster.Force f : List.of(g.roster.blue(), g.roster.red())) if (!f.id().isEmpty()) out.merge(f.id(), f, Roster.Force::join);
+        return out;
+    }
+
     Content(ModernWarfarePlugin plugin) { this.plugin = plugin; }
 
     List<Entry> of(String file) { return entries.stream().filter(e -> e.file.equals(file)).toList(); }
@@ -99,6 +107,7 @@ final class Content {
         return switch (e.file) {
             case "weapons.yml" -> d.weapons.containsKey(e.id);
             case "attachments.yml" -> d.attachments.containsKey(e.id);
+            case "vehicle_gear.yml" -> d.gears.containsKey(e.id);
             case "vehicles.yml" -> d.vehicles.containsKey(e.id) && d.vehicles.get(e.id).weapons().size() == new YamlConfiguration().createSection("x", e.data).getStringList("weapons").size()
                     && d.vehicles.get(e.id).stations().stream().noneMatch(s -> s.weapons().isEmpty());
             default -> d.items.containsKey(e.id);
@@ -134,6 +143,7 @@ final class Content {
         @Override public void vehicle(String id, ConfigurationSection s) { add("vehicles.yml", id, s); }
         @Override public void item(String id, ConfigurationSection s) { add("items.yml", id, s); }
         @Override public void attachment(String id, ConfigurationSection s) { add("attachments.yml", id, s); }
+        @Override public void gear(String id, ConfigurationSection s) { add("vehicle_gear.yml", id, s); }
 
         @Override public void translations(String locale, Map<String, String> m) {
             if (closed) throw new IllegalStateException("use the registry only inside register()");
@@ -174,7 +184,7 @@ final class Content {
             }
             java.util.Set<String> seen = new java.util.HashSet<>();
             for (Entry e : entries) {
-                if (!seen.add(e.id) || d.weapons.containsKey(e.id) || d.items.containsKey(e.id) || d.attachments.containsKey(e.id) || d.models.containsKey(e.id)) throw new IllegalArgumentException("duplicate id: " + e.id);
+                if (!seen.add(e.id) || d.weapons.containsKey(e.id) || d.items.containsKey(e.id) || d.attachments.containsKey(e.id) || d.gears.containsKey(e.id) || d.models.containsKey(e.id)) throw new IllegalArgumentException("duplicate id: " + e.id);
                 Object base = e.data.get("base-model");
                 boolean gun = e.file.equals("guns.yml"), car = e.file.equals("vehicles.yml");
                 Defs.ModelInfo m = base == null ? null : d.models.get(base.toString());

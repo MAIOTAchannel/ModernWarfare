@@ -21,7 +21,7 @@ repositories {
 
 dependencies {
     compileOnly("org.spigotmc:spigot-api:1.21.11-R0.2-SNAPSHOT")
-    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.5.2:api")
+    compileOnly("com.github.MAIOTAchannel:ModernWarfare:v1.6.0:api")
 }
 ```
 
@@ -36,7 +36,7 @@ repositories {
 
 dependencies {
     compileOnly 'org.spigotmc:spigot-api:1.21.11-R0.2-SNAPSHOT'
-    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.5.2:api'
+    compileOnly 'com.github.MAIOTAchannel:ModernWarfare:v1.6.0:api'
 }
 ```
 
@@ -54,7 +54,7 @@ dependencies {
     <dependency>
         <groupId>com.github.MAIOTAchannel</groupId>
         <artifactId>ModernWarfare</artifactId>
-        <version>v1.5.2</version>
+        <version>v1.6.0</version>
         <classifier>api</classifier>
         <scope>provided</scope>
     </dependency>
@@ -63,7 +63,7 @@ dependencies {
 
 ### 手元でビルドして使う
 
-このリポジトリで `mvn install` を実行し、`work.maiotanet:ModernWarfare:1.5.2:api` を使います（Gradle では `mavenLocal()` を加える）。
+このリポジトリで `mvn install` を実行し、`work.maiotanet:ModernWarfare:1.6.0:api` を使います（Gradle では `mavenLocal()` を加える）。
 
 ### plugin.yml
 
@@ -126,7 +126,9 @@ ModernWarfareApi.get().register(this, c -> {
 
 - `base-model`（銃と車両では必須）: 見た目・大きさ・部品の取付位置を借りる、同梱の兵器のID。アドオンが足したIDは指せません。
 - `item-model`（任意）: 持ち物や手に出るモデル。`myaddon:my_gun` のように、自分のリソースパックのものを指せます。銃を構えた姿勢や部品の見た目は、自分のモデル側で `custom_model_data` に応じて切り替えます。
-- 車両に新しい武器を積むときは `c.weapon(...)` で先に足します。ほかに `c.item(...)`、`c.attachment(...)` があります。
+- 車両に新しい武器を積むときは `c.weapon(...)` で先に足します。ほかに `c.item(...)`、`c.attachment(...)`、`c.gear(...)`（1.6.0 から）があります。
+- `c.gear(...)` は車両の装備です。`vehicle_gear.yml` と同じ書式で、`vehicles: [my_tank]` を書くとその車両だけに付き、`on: station` は銃座の武器すべてに効きます。
+- 銃・部品・車両・装備に `era` を書くと、同じ `era` どうしだけが組み合わさります。部品に `guns: [my_rifle]` を書くと、その銃だけに付きます。銃の `optic` は、最初から付けておく照準器です。
 - 誤りが1つでもあれば `IllegalArgumentException` になり、何も登録されません。
 - プラグインが無効になると自動で外れます。設置済みの車両はサーバーを止めるまで使えますが、収納はできません。保存データには残り、次に登録されたときに戻ります。
 

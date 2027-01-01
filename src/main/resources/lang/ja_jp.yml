@@ -423,6 +423,9 @@ material:
   white_wool: "白色の羊毛"
 menu:
   armory:
+    force: "装備を選ぶ軍: {0}"
+    force-desc: "武器と車両の装備は、軍ごとに覚えます"
+    force-turn: "クリックで次、右クリックで前の軍"
     current: "この兵科で出撃します"
     title: "兵科ごとの武器を選ぶ"
     use: "クリックでこの兵科にする"
@@ -453,7 +456,7 @@ menu:
     title: "{0}のガジェット {1}"
     used: "ほかの枠で選んでいます"
   gun:
-    parts: "部品は銃を持って しゃがみ+Q で変えられ、次からも引き継がれます"
+    parts: "右クリックで部品を選ぶ（銃を持って しゃがみ+Q でも変えられます）"
     pick-launcher: "クリックで発射器を選ぶ"
     pick-main: "クリックで主武器を選ぶ"
     pick-melee: "クリックで近接武器を選ぶ(全兵科で共通)"
@@ -830,3 +833,5 @@ station:
   sponson_left: "左張り出し銃座"
   sponson_right: "右張り出し銃座"
   aa_mg: "対空機銃"
+force:
+  modern: "現代"

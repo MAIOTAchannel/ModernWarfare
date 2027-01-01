@@ -39,6 +39,15 @@ final class Loadouts {
 
     void kit(UUID u, Kit k) { set(u + ".kit", k.name()); }
 
+    /** 試合の外で装備を選んでいる軍 */
+    Roster.Force force(UUID u) { return plugin.content().forces().getOrDefault(y.getString(u + ".force", ""), Roster.MODERN.blue()); }
+
+    /** 前後の軍へ切り替える */
+    void turn(UUID u, int step) {
+        List<String> l = List.copyOf(plugin.content().forces().keySet());
+        set(u + ".force", l.get(Math.floorMod(l.indexOf(force(u).id()) + step, l.size())));
+    }
+
     /** 軍ごとに分けた記録の鍵。現代は分けない */
     private static String key(UUID u, Roster.Force f, String k) { return f.id().isEmpty() ? u + "." + k : u + ".forces." + f.id() + "." + k; }
 
@@ -47,7 +56,7 @@ final class Loadouts {
         return d != null && d.type().equals("gun") && f.allows(d) && classes.contains(d.data().getString("class", ""));
     }
 
-    String gun(UUID u, Kit k) { return gun(u, k, Roster.MODERN.blue()); }
+    String gun(UUID u, Kit k) { return gun(u, k, force(u)); }
 
     String gun(UUID u, Kit k, Roster.Force f) {
         String g = y.getString(key(u, f, "gun." + k.name()));
@@ -56,7 +65,7 @@ final class Loadouts {
         return d != null ? d : k.gun(plugin.defs());
     }
 
-    String second(UUID u, Kit k) { return second(u, k, Roster.MODERN.blue()); }
+    String second(UUID u, Kit k) { return second(u, k, force(u)); }
 
     String second(UUID u, Kit k, Roster.Force f) {
         String g = y.getString(key(u, f, "second." + k.name()));
@@ -68,7 +77,7 @@ final class Loadouts {
     void choose(UUID u, Kit k, boolean second, String id, Roster.Force f) { set(key(u, f, (second ? "second." : "gun.") + k.name()), id); }
 
     /** 拳銃。選んでいなければ軍ごとの標準 */
-    String sidearm(UUID u, Side side) { return sidearm(u, side, Roster.MODERN.blue()); }
+    String sidearm(UUID u, Side side) { return sidearm(u, side, force(u)); }
 
     String sidearm(UUID u, Side side, Roster.Force f) {
         String g = y.getString(key(u, f, "sidearm"));
@@ -81,7 +90,7 @@ final class Loadouts {
 
     void sidearm(UUID u, String id, Roster.Force f) { set(key(u, f, "sidearm"), id); }
 
-    String melee(UUID u) { return melee(u, Roster.MODERN.blue()); }
+    String melee(UUID u) { return melee(u, force(u)); }
 
     String melee(UUID u, Roster.Force f) {
         String g = y.getString(key(u, f, "melee"));

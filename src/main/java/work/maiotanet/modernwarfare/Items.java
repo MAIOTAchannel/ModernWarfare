@@ -77,9 +77,9 @@ public final class Items implements Listener {
                 m.setLore(lore(d, m));
                 st.setItemMeta(m);
                 Platform.gun(st, 64);          // 最短 64 = 手前の生き物を選ばず、その奥のブロックを指す
-                String optic = d.data().getString("class", "").equals("marksman") ? "acog" : "sniper_scope";
+                String optic = d.data().getString("optic", d.data().getString("class", "").equals("marksman") ? "acog" : "sniper_scope");
                 Defs.Attachment o = plugin.defs().attachments.get(optic);
-                if (d.data().contains("scope") && o != null && plugin.defs().fits(id, o)) attach(st, "optic", optic);     // 狙撃銃は照準器付きで渡す
+                if ((d.data().contains("scope") || d.data().contains("optic")) && o != null && plugin.defs().fits(id, o)) attach(st, "optic", optic);     // 狙撃銃は照準器付きで渡す
                 return st;
             }
             case "melee" -> {

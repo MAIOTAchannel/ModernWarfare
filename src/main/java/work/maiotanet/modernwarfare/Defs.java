@@ -287,6 +287,9 @@ public final class Defs {
         return w.explosion() > 0 ? "autocannon" : "mg";
     }
 
+    /** 装備が効く武器。引用符の無い on は、YAML では true という鍵になる */
+    private static String on(ConfigurationSection s) { return s.getString("on", s.getString("true", "primary")); }
+
     /** 車両 d(装備なし)に積めるか */
     boolean fits(VehicleDef d, Gear g) {
         ConfigurationSection s = g.data();
@@ -297,6 +300,9 @@ public final class Defs {
         if (!types.isEmpty() && !types.contains(d.drive().name().toLowerCase())) return false;
         if (!pri.isEmpty() && (d.weapons().isEmpty() || !pri.contains(kind(d.weapons().getFirst())))) return false;
         if (!has.isEmpty() && d.weapons().stream().noneMatch(w -> has.contains(kind(w)))) return false;
+        List<String> only = s.getStringList("vehicles");
+        if (!only.isEmpty() && !only.contains(d.id())) return false;
+        if (on(s).equals("station") && d.stations().stream().allMatch(x -> x.weapons().isEmpty())) return false;
         String add = s.getString("add");
         return add == null || d.weapons().stream().noneMatch(w -> w.id().equals(add));
     }
@@ -343,13 +349,18 @@ public final class Defs {
         }
         Map<String, Double> b = new HashMap<>();
         double recon = d.recon(), regen = 0, aps = 0;
+        List<Station> st = d.stations();
         for (Gear g : on) {
             ConfigurationSection s = g.data(), body = s.getConfigurationSection("body");
             if (body != null) for (String k : body.getKeys(false)) b.merge(k, body.getDouble(k, 1), (x, y) -> x * y);
             recon = Math.max(recon, s.getDouble("recon"));
             regen += s.getDouble("regen");
             aps = Math.max(aps, s.getDouble("aps"));
-            String to = s.getString("on", "primary");
+            String to = on(s);
+            if (to.equals("station")) {                         // 銃座の武器すべて
+                st = st.stream().map(x -> new Station(x.key(), x.weapons().stream().map(w -> tune(w, g)).toList(), x.facing(), x.lo(), x.hi(), x.pitchMin(), x.pitchMax(), x.turret(), x.exposed())).toList();
+                continue;
+            }
             if (s.contains("weapon") || s.contains("set")) for (int i = 0; i < ws.size(); i++)
                 if (to.equals("all") || to.equals("primary") && i == 0 || to.equals(kind(ws.get(i)))) ws.set(i, tune(ws.get(i), g));
         }
@@ -357,7 +368,7 @@ public final class Defs {
         return new VehicleDef(d.id(), d.name, d.drive(), Math.round(d.health() * r.applyAsDouble("health")), d.armor() * r.applyAsDouble("armor"), d.speed() * r.applyAsDouble("speed"),
                 d.climb() * r.applyAsDouble("climb"), d.stall() * r.applyAsDouble("stall"), d.turn() * r.applyAsDouble("turn"), d.turret() * r.applyAsDouble("turret"),
                 d.pitchMin(), d.pitchMax(), d.elevate(), d.seats(), d.enclosed(), d.remote(), d.traverseBody(), d.intercept(), d.range(), recon, d.len(), d.wid(), d.hei(),
-                List.copyOf(ws), d.muzzles(), d.pods(), d.model(), gear, regen, aps, d.stations(), d.lo(), d.hi(), d.prop(), d.era());
+                List.copyOf(ws), d.muzzles(), d.pods(), d.model(), gear, regen, aps, st, d.lo(), d.hi(), d.prop(), d.era());
     }
 
     private static Weapon tune(Weapon w, Gear gear) {
@@ -379,7 +390,9 @@ public final class Defs {
     boolean fits(String gun, Attachment a) {
         ModelInfo m = models.get(gun);
         ItemDef d = items.get(gun);
-        if (m == null || d == null || !a.classes().isEmpty() && !a.classes().contains(d.data().getString("class", ""))) return false;
+        if (m == null || d == null || !Roster.era(d).equals(a.data().getString("era", ""))) return false;       // 時代の違う部品は付かない
+        List<String> only = a.data().getStringList("guns");
+        if (!only.isEmpty() && !only.contains(gun) || !a.classes().isEmpty() && !a.classes().contains(d.data().getString("class", ""))) return false;
         Weapon w = weapons.get(gun);
         if (a.slot().equals("mag")) return w.homing() == Homing.NONE && w.beam() == null && w.explosion() == 0
                 && (w.mag() > 2 || !a.data().contains("mag"));

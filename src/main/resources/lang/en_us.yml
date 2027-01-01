@@ -2575,6 +2575,9 @@ material:
   white_wool: "White Wool"
 menu:
   armory:
+    force: "Loadout for: {0}"
+    force-desc: "Weapons and vehicle gear are saved for each force"
+    force-turn: "Click for the next force, right click for the previous one"
     current: "You deploy as this class"
     title: "Weapons per class"
     use: "Click to use this class"
@@ -2605,7 +2608,7 @@ menu:
     title: "{0} gadget {1}"
     used: "Already in another slot"
   gun:
-    parts: "Sneak+Q holding the gun to change parts (saved)"
+    parts: "Right click to choose attachments (or Sneak+Q with the gun in hand)"
     pick-launcher: "Click to choose launcher"
     pick-main: "Click to choose primary"
     pick-melee: "Click to choose melee weapon (shared by all classes)"
@@ -3077,3 +3080,5 @@ station:
   sponson_left: "Left sponson"
   sponson_right: "Right sponson"
   aa_mg: "AA gun"
+force:
+  modern: "Modern"

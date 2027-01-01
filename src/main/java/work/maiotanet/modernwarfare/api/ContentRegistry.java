@@ -38,6 +38,14 @@ public interface ContentRegistry {
     void attachment(String id, ConfigurationSection data);
 
     /**
+     * 車両の装備。vehicle_gear.yml の書式。era を書くと同じ時代の車両だけ、vehicles を書くとその車両だけに付く。
+     * <p>Vehicle gear in the vehicle_gear.yml format. era limits it to vehicles of that era, vehicles to those ids.
+     *
+     * @since 1.6.0
+     */
+    void gear(String id, ConfigurationSection data);
+
+    /**
      * 自分で作ったモデルの情報。同梱の models.json と同じ書式で、書いた ID の銃と車両は {@code base-model} が要らなくなる。
      * 見た目は {@link #resourcePack} に {@code modernwarfare} の名前空間で入れる。
      * <p>Your own model data, in the format of the bundled models.json. Guns and vehicles listed here need no
@@ -63,7 +71,7 @@ public interface ContentRegistry {
      * 訳を足す。同じ鍵が ModernWarfare の言語ファイルにあれば、そちらが優先される。
      * 登録した兵器の名前と説明は {@code item.<ID>.name} / {@code item.<ID>.desc}。
      * <p>Adds translations. Names of registered content use {@code item.<id>.name} and {@code item.<id>.desc}
-     * ({@code weapon.<id>.name}, {@code attachment.<id>.name} for the others).
+     * ({@code weapon.<id>.name}, {@code attachment.<id>.name}, {@code gear.<id>.name} for the others).
      *
      * @param locale "en_us" など。 / Such as "en_us".
      */

@@ -1939,6 +1939,10 @@ public final class MWTest extends JavaPlugin {
             check("使われない装備が無い", used.size() == gears.size(), gears.size() + "種 " + gears.keySet().stream().filter(k -> !used.contains(k)).toList());
             check("どの車両も3枠以上選べる", few.isEmpty(), few);
             check("合わない装備は無視する", call(defs(), "gear", "f16", "primary=shell_ap,armor=armor_era,x=y").equals(""), "");
+            List<?> w0 = (List<?>) call(cars.get("m1a2"), "weapons"), w1 = (List<?>) call(call(defs(), "vehicle", "m1a2", "support=sup_ammo"), "weapons");
+            boolean more = w0.size() > 1;
+            for (int i = 0; i < w0.size(); i++) if (num(call(w0.get(i), "total")) > 0) more &= num(call(w1.get(i), "total")) > num(call(w0.get(i), "total"));
+            check("予備弾薬庫は副武装にも効く", more, w0.stream().map(w -> call(w, "total")).toList() + " -> " + w1.stream().map(w -> call(w, "total")).toList());
             Bukkit.dispatchCommand(p, "mw garage");
         });
         then(3, () -> { check("一覧が開く", p.getOpenInventory().getTitle().contains("車両を選ぶ"), p.getOpenInventory().getTitle()); Bukkit.dispatchCommand(p, "mw garage m1a2"); });
